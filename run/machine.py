@@ -9,11 +9,14 @@ Only agents this benchmark started are touched: the runner's (OMAR agents named
 that infra/bootstrap.sh configures).
 """
 import fcntl
+import glob
 import json
 import os
 import re
 import signal
+import sqlite3
 import subprocess
+import threading
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -147,7 +150,7 @@ def usage(folders=(), sessions=(), since=0.0, expect=0, settle=6):
 
     `metered` is how many agents had such a record, of how many there were
     (`expect`, or the agents' folders, or else as many as were found). Codex
-    keeps no such record here: its columns stay empty.
+    keeps its record only while an agent lives: `CodexMeter`, below.
 
     Returns the row's columns, and the records themselves for the raw log."""
     home = os.path.expanduser("~")
@@ -189,6 +192,102 @@ def usage(folders=(), sessions=(), since=0.0, expect=0, settle=6):
         return {**{key: "" for key in USAGE}, "metered": f"0/{count}" if count else ""}, detail
     total["cost_usd"] = round(total["cost_usd"], 6)
     return {**total, "models": " ".join(sorted(models)), "metered": f"{len(mine)}/{count}"}, detail
+
+
+def _codex_threads():
+    """Codex's own record of the threads it holds: id -> (folder, model,
+    reasoning effort, tokens used, session file, when it began)."""
+    home = os.environ.get("CODEX_HOME") or os.path.join(os.path.expanduser("~"), ".codex")
+    found = sorted(glob.glob(os.path.join(home, "state_*.sqlite")),
+                   key=lambda path: int(re.search(r"state_(\d+)", path).group(1)))
+    if not found:
+        return {}
+    try:
+        db = sqlite3.connect(f"file:{found[-1]}?mode=ro", uri=True, timeout=2)
+        try:
+            return {row[0]: row[1:] for row in db.execute(
+                "select id, cwd, model, reasoning_effort, tokens_used, rollout_path, created_at from threads")}
+        finally:
+            db.close()
+    except sqlite3.Error:  # being written as it is read
+        return {}
+
+
+def _codex_totals(session_file):
+    """The running totals a Codex session file ends on, as Codex wrote them."""
+    try:
+        with open(session_file, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            f.seek(max(0, f.tell() - 262144))
+            lines = f.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return None
+    for line in reversed(lines):
+        if '"token_count"' in line:
+            try:
+                totals = json.loads(line)["payload"]["info"]["total_token_usage"]
+            except (ValueError, KeyError, TypeError):  # cut off by the window, or a count with no totals
+                continue
+            if isinstance(totals, dict):
+                return totals
+    return None
+
+
+class CodexMeter:
+    """What the Codex agents of one trial used, read while they live.
+
+    Codex keeps a record of every thread: its folder, its model and reasoning
+    effort, and in the thread's session file the tokens it has used so far.
+    OMAR deletes an agent's thread as it ends the agent, and the record goes
+    with it, so there is nothing to read afterwards as there is for Claude
+    Code (`usage`). The records are read every second while a trial runs, and
+    the last reading of each thread is kept. An agent's last response can be
+    missing from its last reading, in either arm."""
+
+    def __init__(self, every=1.0):
+        self.before, self.seen = set(_codex_threads()), {}
+        self._done = threading.Event()
+        self._watcher = threading.Thread(target=self._watch, args=(every,), daemon=True)
+        self._watcher.start()
+
+    def _watch(self, every):
+        while not self._done.wait(every):
+            self.read()
+
+    def read(self):
+        for thread, (folder, model, effort, tokens, session_file, began) in _codex_threads().items():
+            if thread in self.before:
+                continue  # it was there before the trial
+            was = self.seen.get(thread, {})
+            totals = was.get("totals")
+            if session_file and (not totals or totals.get("total_tokens") != tokens):
+                totals = _codex_totals(session_file) or totals
+            self.seen[thread] = {"folder": folder or "", "model": model or "", "effort": effort or "",
+                                 "began": began or 0, "totals": totals}
+
+    def stop(self, folders=(), sessions=(), since=0.0, expect=0):
+        """The row's columns for the trial that just ran, like `usage`, and the
+        readings for the raw log. A thread is the trial's if it began at or
+        after `since` in one of the trial's folders (`folders`, the agent
+        arm's; `sessions`, the names OMAR printed for the dsl arm's)."""
+        self._done.set()
+        self._watcher.join(timeout=10)
+        self.read()
+        roots = tuple(os.path.join(os.path.expanduser("~"), ".omar", "sessions", name) + os.sep for name in sessions)
+        mine = [r for r in self.seen.values() if r["began"] >= int(since)
+                and (r["folder"] in folders or (roots and r["folder"].startswith(roots)))]
+        read = [r for r in mine if r["totals"]]
+        count = expect or len(folders) or len(mine)
+        agents = [{"folder": r["folder"], "model": r["model"], "effort": r["effort"], "usage": r["totals"]}
+                  for r in sorted(mine, key=lambda r: r["folder"])]
+        detail = {"agents": agents, "other_threads": len(self.seen) - len(mine), "without_record": len(mine) - len(read)}
+        if not read:
+            return {**{key: "" for key in USAGE}, "metered": f"0/{count}" if count else ""}, detail
+        total = lambda key: sum(r["totals"].get(key, 0) for r in read)
+        return {"tokens_in": total("input_tokens") - total("cached_input_tokens"), "tokens_out": total("output_tokens"),
+                "tokens_cache_read": total("cached_input_tokens"), "tokens_cache_write": total("cache_write_input_tokens"),
+                "cost_usd": "",  # Codex records none
+                "models": " ".join(sorted({r["model"] for r in mine})), "metered": f"{len(read)}/{count}"}, detail
 
 
 def stop_dsl(omar_dsl, printed):

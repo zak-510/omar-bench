@@ -164,7 +164,8 @@ def every_agent_metered(row):
 def tokens(cells, planned):
     """What a trial's agents used, as their CLI recorded it, over the counted
     trials whose every agent had a record. Cached input is most of what an
-    agent reads, so it is shown apart; cost is the CLI's own figure."""
+    agent reads, so it is shown apart; cost is the CLI's own figure, which
+    only Claude Code gives."""
     rows = []
     for (model, bench, arm), trials in sorted(cells.items()):
         n_plan = planned.get((bench, arm), 0)
@@ -173,23 +174,27 @@ def tokens(cells, planned):
         if not metered:
             continue
         mean = lambda key: sum(float(r[key] or 0) for r in metered) / len(metered)
+        # Codex records no cost: the column is left empty rather than shown as zero.
+        cost = mean("cost_usd") if any(r["cost_usd"] for r in metered) else None
         rows.append((model, bench, arm, len(metered), len(counted), mean("tokens_out"), mean("tokens_in"),
-                     mean("tokens_cache_write"), mean("tokens_cache_read"), mean("cost_usd"),
+                     mean("tokens_cache_write"), mean("tokens_cache_read"), cost,
                      " ".join(sorted({r["models"] for r in metered}))))
     if not rows:
         return
     print("\nTOKENS AND COST per trial (mean over the counted trials whose every agent was metered; cost as the CLI records it)")
     print(f"{'model':18} {'benchmark':16} {'arm':6} {'metered':>9} {'output':>9} {'input':>8} {'cache write':>12} "
-          f"{'cache read':>12} {'cost $':>8}  ran on")
+          f"{'cache read':>12} {'cost $':>8} {'all tokens':>12}  ran on")
     for model, bench, arm, n, of, out, inp, cw, cr, cost, models in rows:
         print(f"{model:18} {bench:16} {arm:6} {f'{n}/{of}':>9} {out:>9,.0f} {inp:>8,.0f} {cw:>12,.0f} {cr:>12,.0f} "
-              f"{cost:>8.3f}  {models}")
-    by = {(model, bench, arm): (out, cost) for model, bench, arm, _, _, out, _, _, _, cost, _ in rows}
-    for (model, bench, arm), (out, cost) in sorted(by.items()):
-        dsl_out, dsl_cost = by.get((model, bench, "dsl"), (0, 0))
-        if arm == "agent" and dsl_out and dsl_cost:
+              f"{'-' if cost is None else format(cost, '.3f'):>8} {out + inp + cw + cr:>12,.0f}  {models}")
+    by = {(model, bench, arm): (out, cost, out + inp + cw + cr)
+          for model, bench, arm, _, _, out, inp, cw, cr, cost, _ in rows}
+    for (model, bench, arm), (out, cost, every) in sorted(by.items()):
+        dsl_out, dsl_cost, dsl_every = by.get((model, bench, "dsl"), (0, None, 0))
+        if arm == "agent" and dsl_out and dsl_every:
             print(f"{'':18} {bench:16} agent arm over dsl arm: {out / dsl_out:.1f}x the output tokens, "
-                  f"{cost / dsl_cost:.1f}x the cost")
+                  + (f"{cost / dsl_cost:.1f}x the cost, " if cost and dsl_cost else "")
+                  + f"{every / dsl_every:.1f}x all tokens")
 
 
 EXPECT = {("all", f): "no" for f in "123"}

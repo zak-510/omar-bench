@@ -19,8 +19,8 @@ the scorer failed on, is named in $VOID_FILE, for the scheduler to list and
 run again.
 
 Each row also carries what the trial's agents used, as their CLI recorded it
-(run/machine.py, `usage`): tokens, the cost the CLI worked out for them, and
-the models they ran on. A trial any of whose agents ran on another model than the tier's
+(run/machine.py, `usage` and `CodexMeter`): tokens, on Claude the cost the CLI
+worked out for them, and the models they ran on. A trial any of whose agents ran on another model than the tier's
 is voided the same way: it is not a trial of this study.
 
 Run by hand, a sweep takes the machine's lock like a scheduler, since it
@@ -217,6 +217,7 @@ def main():
         if trial in done:
             continue
         machine.clear()
+        meter = machine.CodexMeter() if BACKEND == "Codex" else None
         try:
             if ARM == "agent":
                 result, rc, err, t0, attempts = agent_trial()
@@ -228,10 +229,17 @@ def main():
                 raw, folders = {"outputs": outputs}, []
         finally:
             machine.clear()
-        # Only Claude Code keeps the record this reads. The dsl arm's programs
-        # have one agent for each of spec.N workers: the coordinator is the runtime.
-        used, raw["usage"] = (machine.usage(folders, sessions, since=t0, expect=0 if ARM == "agent" else spec.N)
-                              if BACKEND == "Claude" and (folders or sessions) else ({}, {}))
+        # Claude Code keeps its record after an agent has gone, Codex only while it
+        # lives. The dsl arm's programs have one agent for each of spec.N workers:
+        # the coordinator is the runtime.
+        expect = 0 if ARM == "agent" else spec.N
+        read = meter.stop(folders, sessions, since=t0, expect=expect) if meter else None
+        if BACKEND == "Claude" and (folders or sessions):
+            used, raw["usage"] = machine.usage(folders, sessions, since=t0, expect=expect)
+        elif read and (folders or sessions):
+            used, raw["usage"] = read
+        else:
+            used, raw["usage"] = {}, {}
         # The record is kept before it is scored, so that a trial the scorer
         # cannot read is still there to be read.
         with open(RAW, "a") as f:

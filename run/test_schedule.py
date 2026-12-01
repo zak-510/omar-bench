@@ -280,6 +280,55 @@ used, detail = S.machine.usage(folders, since=began + 3600, settle=1)
 assert used == {**{k: "" for k in S.machine.USAGE}, "metered": "0/3"} and detail["earlier_records"] == 2, (used, detail)
 print("token use: read per agent, per trial, with the model it ran on; earlier runs' records left out")
 
+# Codex keeps its record of an agent only while the agent lives, so it is read
+# during the trial and the last reading of each thread is kept.
+import sqlite3  # noqa: E402
+codex = sqlite3.connect(os.path.join(os.environ["CODEX_HOME"], "state_5.sqlite"))
+codex.execute("create table threads (id text primary key, cwd text, model text, reasoning_effort text, "
+              "tokens_used integer, rollout_path text, created_at integer)")
+
+
+def thread(name, folder, tokens, started, model="gpt-6-luna", session_file=True):
+    path = os.path.join(os.environ["CODEX_HOME"], name + ".jsonl")
+    if session_file:
+        totals = {"input_tokens": tokens - 10, "cached_input_tokens": tokens - 110, "cache_write_input_tokens": 0,
+                  "output_tokens": 10, "reasoning_output_tokens": 4, "total_tokens": tokens}
+        count = lambda info: json.dumps({"type": "event_msg", "payload": {"type": "token_count", "info": info}}) + "\n"
+        open(path, "w").write(count({"total_token_usage": {**totals, "total_tokens": 1}}) + count({"total_token_usage": totals})
+                              + count(None) + json.dumps({"type": "response_item", "payload": {"type": "message"}}) + "\n")
+    codex.execute("insert or replace into threads values (?,?,?,?,?,?,?)",
+                  (name, folder, model, None, tokens, path, int(started)))
+    codex.commit()
+
+
+thread("earlier", folders[0], 9000, began - 3600)   # an agent of an earlier trial that was left alive
+meter = S.machine.CodexMeter(every=3600)            # read by hand here, not on its timer
+thread("a1", folders[0], 1000, began + 5)
+thread("a2", folders[1], 2000, began + 6)
+thread("a3", folders[2], 300, began + 7, session_file=False)   # nothing written for it yet
+thread("x1", "/wd/agents/massffff-actor-1", 700, began + 8)    # not one of this trial's folders
+meter.read()
+thread("a1", folders[0], 1500, began + 5)           # it worked on
+meter.read()
+codex.execute("delete from threads where id = 'a1'")           # OMAR ends the agent, and its record goes
+codex.commit()
+os.remove(os.path.join(os.environ["CODEX_HOME"], "a1.jsonl"))
+used, detail = meter.stop(folders, since=began)
+assert used == {"tokens_in": 200, "tokens_out": 20, "tokens_cache_read": 1390 + 1890, "tokens_cache_write": 0,
+                "cost_usd": "", "models": "gpt-6-luna", "metered": "2/3"}, used
+assert (detail["without_record"], detail["other_threads"], len(detail["agents"])) == (1, 1, 3), detail
+# The dsl arm's agents are found by the session name OMAR printed, and a trial that began later has none of them.
+thread("d1", tmp + "/.omar/sessions/calm-otter/workspace/w1", 400, began + 9, model="gpt-6.1-sol")
+meter = S.machine.CodexMeter(every=3600)
+thread("d2", tmp + "/.omar/sessions/calm-otter/workspace/w2", 500, began + 9, model="gpt-6.1-sol")
+used, detail = meter.stop(sessions=["calm-otter"], since=began, expect=5)
+assert (used["models"], used["tokens_out"], used["metered"], detail["other_threads"]) == ("gpt-6.1-sol", 10, "1/5", 0), (used, detail)
+meter = S.machine.CodexMeter(every=3600)
+thread("a4", folders[0], 100, began + 10)
+assert meter.stop(folders, since=began + 3600)[0] == {**{k: "" for k in S.machine.USAGE}, "metered": "0/3"}
+codex.close()
+print("codex token use: read while the agents live, the last reading kept, earlier agents left out")
+
 # The report's test of all a model's benchmarks together, stratified by benchmark.
 # With one benchmark it is the Fisher test; with several, what counting every
 # way the failures could have fallen gives.

@@ -49,6 +49,7 @@ is in [`runner/`](runner/#action-rules).
 | Tier | Model | Agent CLI |
 |------|-------|-----------|
 | `sol` | `gpt-6.1-sol` | Codex CLI 0.162.0 |
+| `luna` | `gpt-6-luna` | Codex CLI 0.162.0 |
 | `haiku55` | `claude-haiku-5-5` | Claude Code 2.1.326 |
 
 ## Installation

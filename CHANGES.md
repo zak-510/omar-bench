@@ -472,3 +472,43 @@ trials were successes, one after a delivery that failed and was sent again.
 Of the three `agent`-arm trials, Philosophers was a success, Banking ended
 with wrong final balances, and BoundedBuffer overflowed its buffer and hit
 the message cap.
+
+**`prereg-v12`, 2026-12-01: what Codex agents use.** Codex trials had empty
+token columns. OMAR deletes an agent's Codex thread as it ends the agent, and
+Codex's record of the thread goes with it. While the thread lives Codex does
+keep that record, so the harness now reads it every second during a trial and
+keeps the last reading of each agent (`CodexMeter` in `run/machine.py`).
+
+1. *Tokens.* A Codex trial's row carries its agents' tokens as Codex counted
+   them: input, cached input and output. Codex records no cost, so none is
+   given. An agent's last response can be missing from its last reading, in
+   either arm.
+2. *The model, read back.* The same record names the model each agent ran
+   on. As on Claude, a trial with an agent on another model than its cell's
+   is voided and run again.
+3. *The report* also gives all tokens per trial, and their ratio between the
+   arms.
+
+Nothing else changes: the prompts, programs, checker, causes, retries and
+exclusions are those of `prereg-v11`.
+
+*Run under this tag* (entered before it starts): `gpt-6-luna` and
+`gpt-6.1-sol` on two of the four Codex machines each: Philosophers, Banking
+and BoundedBuffer at 30 rounds, both arms, 60 trials planned per arm and
+benchmark, each machine taking every second pick of one shuffled schedule,
+stopping at 2026-12-02 01:00 UTC or at 98% of the week's Codex use. It is run
+to meter Codex and is expected to stop well short of its planned trials. Each
+model's test is the one named for the earlier runs: its three benchmarks
+together, stratified by benchmark. Its trials are not pooled with those of
+earlier tags.
+
+*Validated* on this tag's code before it was committed. With no model, on a
+benchmark machine: the runner's 119 tests and the scorer, harness, probe-sweep
+and scheduler tests, which now also check that Codex's records are read while
+agents live, that the last reading is kept when a record is deleted, and that
+an earlier trial's agents are left out. As pilots through the scheduler,
+Banking in both arms on each model: every agent was metered (six of six in the
+`agent` arm, five of five in the `dsl` arm) and read back on its model. On
+`gpt-6-luna` the `agent` arm used 8.9 million tokens and ended with wrong
+final balances, and the `dsl` arm used 1.3 million and succeeded. On
+`gpt-6.1-sol` both succeeded, on 8.9 million and 1.1 million.

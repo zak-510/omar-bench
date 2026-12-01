@@ -512,3 +512,8 @@ Banking in both arms on each model: every agent was metered (six of six in the
 `gpt-6-luna` the `agent` arm used 8.9 million tokens and ended with wrong
 final balances, and the `dsl` arm used 1.3 million and succeeded. On
 `gpt-6.1-sol` both succeeded, on 8.9 million and 1.1 million.
+
+*Before the run started* (added 2026-12-01): its stop is moved to 2026-12-02
+12:00 UTC, and it runs on four new machines of the same type and image, two
+for each model. No trial had run: the machines first prepared for it powered
+themselves off, on a safety timer, before the tag reached GitHub.

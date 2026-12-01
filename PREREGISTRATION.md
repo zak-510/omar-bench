@@ -243,7 +243,7 @@ Raw logs, CSVs and each run's command are published with the results.
 | `prereg-v11` | `claude-haiku-5-5` | Philosophers-90 | 1 x 8 GiB | 2026-11-29 00:00 UTC |
 | `prereg-v11` | `claude-haiku-5-5` | Philosophers, Banking, BoundedBuffer | 2 x 8 GiB | 2026-11-27 21:00 UTC |
 | `prereg-v11` | `gpt-6-luna` | Philosophers, Banking, BoundedBuffer | 4 x 8 GiB | 2026-11-29 00:00 UTC, or 98% of the week's Codex use |
-| `prereg-v12` | `gpt-6-luna`, `gpt-6.1-sol` | Philosophers, Banking, BoundedBuffer | 2 x 8 GiB each | 2026-12-02 01:00 UTC, or 98% of the week's Codex use |
+| `prereg-v12` | `gpt-6-luna`, `gpt-6.1-sol` | Philosophers, Banking, BoundedBuffer | 2 x 8 GiB each | 2026-12-02 12:00 UTC, or 98% of the week's Codex use |
 
 Runs under earlier tags were stopped or replaced, for the reasons in
 CHANGES.md. Every tag's trials are kept and are published under

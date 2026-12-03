@@ -20,7 +20,7 @@ import spec  # noqa: E402
 BIN = os.environ.get("OMAR_MASS_BIN", os.path.join(os.path.dirname(HERE), "runner", "target", "release", "omar-mass"))
 ADAPTER = os.path.join(HERE, "bare_agents.py")
 # Deliveries each protocol takes when it is followed exactly.
-EXACT = {"philosophers": 120, "banking": 95, "boundedbuffer": 160}
+EXACT = {"philosophers": 120, "banking": 95, "boundedbuffer": 160, "philosophers-90": 336}
 FAKE = r'''#!/usr/bin/env python3
 """A stand-in for `codex exec [resume ID] --json ... -`: one answer a call, with a session's running totals."""
 import json, os, subprocess, sys, uuid

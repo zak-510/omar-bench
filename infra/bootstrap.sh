@@ -32,22 +32,38 @@ fi
 PATH=$OPT/node/bin:$HOME/.cargo/bin:$PATH
 npm install -g --prefix "$OPT/node" "@openai/codex@$CODEX_CLI_VERSION" "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
 
-if [ ! -x "$OPT/omar-$OMAR_VERSION/omar" ]; then
-    fetch "https://github.com/omar-os/omar/releases/download/v$OMAR_VERSION/omar-linux-amd64.tar.gz" "$OMAR_SHA256" /tmp/omar.tgz
-    mkdir -p "$OPT/omar-$OMAR_VERSION" && tar -xzf /tmp/omar.tgz -C "$OPT/omar-$OMAR_VERSION" --strip-components 1
+# Rust, pinned: OMAR and the agent arm's runner are built with it.
+command -v rustup >/dev/null 2>&1 || curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+rustup toolchain install "$RUST_VERSION" --profile minimal
+rustup default "$RUST_VERSION"   # OMAR builds code reactions with plain `cargo`
+
+# OMAR: its main branch at the pinned commit, built as `omar upgrade dev` builds
+# it (make build omarc) and laid out as a release is. omarc needs elan, the Lean
+# toolchain manager.
+SHORT=$(printf %s "$OMAR_COMMIT" | cut -c1-12)
+OMAR_DIR=$OPT/omar-main-$SHORT
+if [ ! -x "$OMAR_DIR/omar" ]; then
+    command -v lake >/dev/null 2>&1 || curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+    PATH=$HOME/.elan/bin:$PATH
+    SRC=$HOME/src/omar-$SHORT
+    mkdir -p "$SRC"
+    (cd "$SRC" && { [ -d .git ] || git init -q; } \
+        && git fetch -q --depth 1 https://github.com/omar-os/omar.git "$OMAR_COMMIT" \
+        && git checkout -q --force --detach FETCH_HEAD && make build omarc)
+    mkdir -p "$OMAR_DIR/lib/lean/Omar"
+    cp "$SRC/target/release/omar" "$SRC/lang/.lake/build/bin/omarc" "$OMAR_DIR/"
+    cp "$SRC"/lang/.lake/build/lib/lean/Omar/*.olean "$SRC"/lang/.lake/build/lib/lean/Omar/*.ilean "$OMAR_DIR/lib/lean/Omar/"
+    printf '%s\n' "$OMAR_COMMIT" > "$OMAR_DIR/COMMIT"
 fi
 
 # Both DSL arms call local/bin/omar-dsl and local/bin/omarc, with a config per tier.
 LOCAL=$ROOT/local
 mkdir -p "$LOCAL/bin"
-ln -sfn "$OPT/omar-$OMAR_VERSION/omar" "$LOCAL/bin/omar-dsl"
-ln -sfn "$OPT/omar-$OMAR_VERSION/omarc" "$LOCAL/bin/omarc"
-ln -sfn "$OPT/omar-$OMAR_VERSION/lib" "$LOCAL/bin/lib"
+ln -sfn "$OMAR_DIR/omar" "$LOCAL/bin/omar-dsl"
+ln -sfn "$OMAR_DIR/omarc" "$LOCAL/bin/omarc"
+ln -sfn "$OMAR_DIR/lib" "$LOCAL/bin/lib"
 
 # The agent arm's runner, built once with the pinned compiler.
-command -v rustup >/dev/null 2>&1 || curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
-rustup toolchain install "$RUST_VERSION" --profile minimal
-rustup default "$RUST_VERSION"   # OMAR builds code reactions with plain `cargo`
 (cd runner && cargo "+$RUST_VERSION" build --release --locked)
 
 # Codex reads its model from CODEX_HOME (infra/codex-model.sh sets another
@@ -65,9 +81,9 @@ for tier in sol terra luna stub haiku55; do
 done
 
 cat > "$HOME/omar-rerun.env" <<EOF
-export PATH=$OPT/node/bin:$HOME/.cargo/bin:$OPT/omar-$OMAR_VERSION:\$PATH
+export PATH=$OPT/node/bin:$HOME/.cargo/bin:$OMAR_DIR:\$PATH
 export CODEX_HOME=$HOME/codex-home
-export OMAR_BIN=$OPT/omar-$OMAR_VERSION/omar
+export OMAR_BIN=$OMAR_DIR/omar
 export OMAR_MASS_BIN=$ROOT/runner/target/release/omar-mass
 export RESULTS_DIR=$ROOT/results
 export DISABLE_AUTOUPDATER=1   # keep Claude Code at the pinned version

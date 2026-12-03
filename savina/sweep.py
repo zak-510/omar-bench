@@ -233,7 +233,7 @@ def dsl_trial():
     program = os.path.join(HERE, "programs", name + suffix)
     local = os.environ.get("OMAR_LOCAL", os.path.join(ROOT, "local"))  # installed by infra/bootstrap.sh
     cmd = [os.path.join(local, "bin", "omar-dsl"), "-c", os.path.join(local, f"config-{TIER}.toml"), "run",
-           program, "--replace", "--fg", "--timeout-seconds", str(TIMEOUT)]
+           program, "--replace", "--fg"]  # OMAR has no time limit for a run: `run` below ends it
     env = dict(os.environ, OMARC_BIN=os.path.join(local, "bin", "omarc"))
     for attempt in range(1, RETRIES + 1):
         rc, out, err, t0, killed = run(cmd, TIMEOUT + GRACE, env)

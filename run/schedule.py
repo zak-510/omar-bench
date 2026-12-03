@@ -35,6 +35,7 @@ import json
 import os
 import random
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -64,6 +65,18 @@ def revision():
     return open(path).read().strip() if os.path.exists(path) else ""
 
 
+def omar_commit():
+    """The commit of OMAR's main that the `omar` on the path and the dsl arm's
+    were built from, as bootstrap.sh recorded it beside each."""
+    builds = (shutil.which("omar") or "",
+              os.path.join(os.environ.get("OMAR_LOCAL", os.path.join(ROOT, "local")), "bin", "omar-dsl"))
+    found = set()
+    for path in builds:
+        record = os.path.join(os.path.dirname(os.path.realpath(path)), "COMMIT")
+        found.add(open(record).read().strip() if os.path.exists(record) else "no record")
+    return " ".join(sorted(found))
+
+
 def version_drift():
     """Installed CLI versions that differ from versions.env, as 'name: want, have'."""
     pins = dict(line.strip().split("=", 1) for line in open(os.path.join(ROOT, "versions.env"))
@@ -77,6 +90,8 @@ def version_drift():
             have = ""
         if pins.get(name, "") not in have:
             drift.append(f"{name}: want {pins.get(name)}, have {have.strip() or 'nothing'}")
+    if pins.get("OMAR_COMMIT") and omar_commit() != pins["OMAR_COMMIT"]:
+        drift.append(f"OMAR_COMMIT: want {pins['OMAR_COMMIT']}, have {omar_commit()}")
     return drift
 
 
@@ -157,7 +172,7 @@ def manifest(results, tier):
     m = {"started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "tier": tier, "argv": sys.argv[1:],
          "revision": revision(), "seed": SEED, **meta,
          "versions": open(os.path.join(ROOT, "versions.env")).read(),
-         "omar": out(["omar", "--version"]), "codex": out(["codex", "--version"]), "codex_model": codex_model(), "claude_model": claude_model(),
+         "omar": out(["omar", "--version"]), "omar_commit": omar_commit(), "codex": out(["codex", "--version"]), "codex_model": codex_model(), "claude_model": claude_model(),
          "claude": out(["claude", "--version"]), "rustc": out(["rustc", "--version"]),
          "kernel": out(["uname", "-r"])}
     with open(os.path.join(results, f"manifest-{m['started']}.json"), "w") as f:

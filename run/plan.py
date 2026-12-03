@@ -73,10 +73,12 @@ def units():
 
 
 def bare():
-    """The bare arm of the three 30-round jobs: each agent a plain session. Run
-    by `--arms bare,dsl`, beside the dsl arm's units of the same names."""
-    return [Unit(name, "bare", 60, 6, cost, cost, 7200, [SAVINA, "--bench", name, "--arm", "bare"])
-            for name, cost in (("philosophers", PHIL_AGENT), ("banking", BANK_AGENT), ("boundedbuffer", BUFFER_AGENT))]
+    """The bare arm: each agent a plain session. Run by `--arms bare,dsl`, beside
+    the dsl arm's units of the same names."""
+    return [Unit(name, "bare", trials, 6, cost, cost, timeout, [SAVINA, "--bench", name, "--arm", "bare"])
+            for name, trials, cost, timeout in (
+                ("philosophers", 60, PHIL_AGENT, 7200), ("banking", 60, BANK_AGENT, 7200),
+                ("boundedbuffer", 60, BUFFER_AGENT, 7200), ("philosophers-90", 30, PHIL90_AGENT, 14400))]
 
 
 def totals(selected=None):

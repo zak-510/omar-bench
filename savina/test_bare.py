@@ -1,0 +1,148 @@
+"""The bare arm with no model: bare_agents.py over a stand-in for the Codex CLI.
+
+The stand-in answers a call by playing the scripted agents (mock_agents.py) over
+every message so far, so a whole run goes through the real delivery loop
+(`omar-mass simulate`), the real adapter and the real scorer.
+
+Run: python3 savina/test_bare.py   (the whole-run test needs the runner built)"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import check  # noqa: E402
+import spec  # noqa: E402
+
+BIN = os.environ.get("OMAR_MASS_BIN", os.path.join(os.path.dirname(HERE), "runner", "target", "release", "omar-mass"))
+ADAPTER = os.path.join(HERE, "bare_agents.py")
+# Deliveries each protocol takes when it is followed exactly.
+EXACT = {"philosophers": 120, "banking": 95, "boundedbuffer": 160}
+FAKE = r'''#!/usr/bin/env python3
+"""A stand-in for `codex exec [resume ID] --json ... -`: one answer a call, with a session's running totals."""
+import json, os, subprocess, sys, uuid
+state, args = os.environ["FAKE_STATE"], sys.argv[1:]
+assert args[0] == "exec" and args[-1] == "-" and "--json" in args, args
+resumed = args[1] == "resume"
+session = args[2] if resumed else str(uuid.uuid4())
+node = int(os.path.basename(os.getcwd()).split("-")[1])
+log = os.path.join(state, "prompts.jsonl")
+with open(log, "a") as f:
+    f.write(json.dumps({"node": node, "session": session, "resumed": resumed, "text": sys.stdin.read()}) + "\n")
+if os.path.exists(os.path.join(state, "fail-once")):
+    os.remove(os.path.join(state, "fail-once"))
+    sys.exit(1)
+calls = [json.loads(line) for line in open(log)]
+mine = sum(1 for c in calls if c["session"] == session)
+reply = f"answer {mine} from node {node}"
+if os.environ.get("FAKE_BENCH"):
+    # Play the scripted agents over every message so far: the last answer is this call's.
+    lines, seen = [], {}
+    for n, c in enumerate(calls, 1):
+        tail = c["text"][c["text"].rindex("New message from "):].split("\n\nHow to act.")[0]
+        who, body = tail[len("New message from "):].split(":\n\n", 1)
+        seen[c["node"]] = seen.get(c["node"], 0) + 1
+        lines.append(json.dumps({"n": n, "from": 0 if who == "the experimenter" else int(who.split()[1]),
+                                 "to": c["node"], "round": seen[c["node"]], "body": body}))
+    played = subprocess.run([sys.executable, os.path.join(os.environ["FAKE_HERE"], "mock_agents.py"),
+                             os.environ["FAKE_BENCH"]], input="\n".join(lines) + "\n", capture_output=True, text=True)
+    reply = json.loads(played.stdout.strip().splitlines()[-1])["reply"]
+print(json.dumps({"type": "thread.started", "thread_id": session}))
+print(json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": reply}}))
+print(json.dumps({"type": "turn.completed", "usage": {"input_tokens": 1000 * mine, "cached_input_tokens": 800 * mine,
+                                                      "output_tokens": 10 * mine, "reasoning_output_tokens": 0}}))
+'''
+
+
+def stage(folder, fail_once=False):
+    """The stand-in CLI and its state in `folder`; returns the adapter's command and environment."""
+    fake, state = os.path.join(folder, "codex"), os.path.join(folder, "state")
+    with open(fake, "w") as f:
+        f.write(FAKE)
+    os.chmod(fake, 0o755)
+    os.makedirs(state)
+    if fail_once:
+        open(os.path.join(state, "fail-once"), "w").close()
+    env = dict(os.environ, BARE_CODEX=fake, FAKE_STATE=state, FAKE_HERE=HERE, BARE_RETRY_WAIT="0",
+               CODEX_HOME=os.path.join(folder, "no-codex-home"))
+    cmd = [sys.executable, ADAPTER, "--model", "m", "--dir", os.path.join(folder, "agents"),
+           "--calls", os.path.join(folder, "calls.jsonl")]
+    return cmd, env
+
+
+def read(folder):
+    """The adapter's record of each delivery, and the prompts the CLI was given."""
+    lines = lambda path: [json.loads(line) for line in open(path)] if os.path.exists(path) else []  # noqa: E731
+    return lines(os.path.join(folder, "calls.jsonl")), lines(os.path.join(folder, "state", "prompts.jsonl"))
+
+
+def drive(requests, deadline=None, fail_once=False):
+    with tempfile.TemporaryDirectory() as folder:
+        cmd, env = stage(folder, fail_once)
+        p = subprocess.run(cmd + (["--deadline", str(deadline)] if deadline else []), env=env, capture_output=True,
+                           text=True, input="".join(json.dumps(r) + "\n" for r in requests))
+        records, prompts = read(folder)
+        return [json.loads(line)["reply"] for line in p.stdout.splitlines()], records, prompts
+
+
+def request(n, sender, to, body):
+    who = "the experimenter" if sender == 0 else f"node {sender}"
+    return {"n": n, "from": sender, "to": to, "round": n, "body": body,
+            "payload": f"You are node {to}. Do the job.\n\nNew message from {who}:\n\n{body}\n\nHow to act. The rules."}
+
+
+THREE = [request(1, 0, 1, "start"), request(2, 2, 1, "hello"), request(3, 1, 2, "over to you")]
+
+
+def test_the_first_message_is_the_whole_prompt_and_later_ones_the_message_alone():
+    replies, records, prompts = drive(THREE)
+    assert replies == ["answer 1 from node 1", "answer 2 from node 1", "answer 1 from node 2"], replies
+    assert prompts[0]["text"] == THREE[0]["payload"] and not prompts[0]["resumed"]
+    assert prompts[1]["text"] == "New message from node 2:\n\nhello" and prompts[1]["resumed"]
+    assert prompts[1]["session"] == prompts[0]["session"] != prompts[2]["session"]
+    assert prompts[2]["text"] == THREE[2]["payload"] and not prompts[2]["resumed"]
+    assert [r["first"] for r in records] == [True, False, True] and all(r["answered"] for r in records)
+
+
+def test_a_delivery_is_charged_the_difference_in_its_sessions_running_totals():
+    _, records, _ = drive(THREE)
+    assert [(r["input_tokens"], r["cached_input_tokens"], r["output_tokens"]) for r in records] == [(1000, 800, 10)] * 3
+
+
+def test_nothing_is_sent_past_the_time_limit():
+    replies, records, prompts = drive(THREE[:1], deadline=time.time() - 1)
+    assert replies == [None] and records[0]["skipped"] and not prompts
+
+
+def test_a_call_that_fails_before_the_model_answers_is_made_once_more():
+    replies, records, prompts = drive(THREE[:1], fail_once=True)
+    assert replies == ["answer 1 from node 1"] and records[0]["retried"] and len(prompts) == 2
+
+
+def test_whole_runs_through_the_runner_are_scored_as_the_agent_arm_is():
+    for bench, deliveries in EXACT.items():
+        with tempfile.TemporaryDirectory() as folder:
+            cmd, env = stage(folder)
+            out = subprocess.run([BIN, "simulate", "--spec", os.path.join(HERE, "specs", f"{bench}.json"),
+                                  "--max-messages", str(spec.FUSE[bench]), "--agents", " ".join(cmd)],
+                                 env=dict(env, FAKE_BENCH=bench), capture_output=True, text=True).stdout
+            result = json.loads(out[out.index("{"):])
+            score = check.agent(bench, result, 0, "")
+            records, prompts = read(folder)
+            assert score["cause"] == "success" and result["hops"] == deliveries, (bench, score, result.get("hops"))
+            assert len(records) == deliveries and sum(r["first"] for r in records) == spec.N + 1, bench
+            # One whole prompt for each agent, and the message alone every time after.
+            assert sum("How to act." in p["text"] for p in prompts) == spec.N + 1, bench
+
+
+if __name__ == "__main__":
+    tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
+    skipped = [t for t in tests if "runner" in t.__name__ and not os.path.exists(BIN)]
+    for t in tests:
+        if t not in skipped:
+            t()
+    print(f"bare: {len(tests) - len(skipped)} tests pass"
+          + (f" ({len(skipped)} skipped: build the runner first, looked for {BIN})" if skipped else ""))

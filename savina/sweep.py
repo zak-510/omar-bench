@@ -2,12 +2,15 @@
 """Run Savina trials in one arm and score each with check.py.
 
 Usage:
-  python3 savina/sweep.py --bench philosophers|philosophers-90|banking|boundedbuffer --arm agent|dsl --tier sol|terra|luna|haiku55|stub|mock
+  python3 savina/sweep.py --bench philosophers|philosophers-90|banking|boundedbuffer --arm agent|dsl|bare --tier sol|terra|luna|haiku55|stub|mock
                           [--trials N] [--timeout SECS]
 
 Two tiers use no model, to try the harness itself: `stub` runs the dsl arm on
 OMAR's stub backend, and `mock` runs the agent arm against scripted agents
 (mock_agents.py, with $MOCK_FAULT naming a fault to play).
+
+The `bare` arm is the agent arm's delivery loop over plain Codex sessions, with
+no OMAR and no files (bare_agents.py).
 
 One CSV row per trial in $RESULTS_DIR/savina-<bench>-<model>-<arm>.csv, the
 full delivery log or trace in the matching .jsonl, and every failed boot
@@ -31,6 +34,7 @@ import csv
 import json
 import os
 import re
+import shlex
 import signal
 import subprocess
 import sys
@@ -40,6 +44,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "run"))
+import bare_agents  # noqa: E402
 import check  # noqa: E402
 import machine  # noqa: E402
 import spec  # noqa: E402
@@ -55,7 +60,7 @@ ARM = flag("--arm", "dsl")
 TIER = flag("--tier", "sol")
 TRIALS = int(flag("--trials", "3"))
 TIMEOUT = int(flag("--timeout", "3600"))
-assert BENCH in spec.FUSE and ARM in ("agent", "dsl"), (BENCH, ARM)
+assert BENCH in spec.FUSE and ARM in ("agent", "dsl", "bare"), (BENCH, ARM)
 TIERS = {"sol": ("gpt-6.1-sol", "Codex"), "terra": ("gpt-6.1-terra", "Codex"), "luna": ("gpt-6-luna", "Codex"),
          "haiku55": ("claude-haiku-5-5", "Claude"),
          "opus55": ("claude-opus-5-5", "Claude"), "stub": ("stub", "Stub"), "mock": ("mock", "Mock")}
@@ -174,6 +179,52 @@ def agent_trial():
     return None, rc, err, t0, RETRIES
 
 
+def bare_trial(trial):
+    """The agent arm's delivery loop, with each agent a plain Codex session (bare_agents.py)."""
+    assert BACKEND == "Codex", "the bare arm runs plain Codex sessions"
+    spec_file = os.path.join(HERE, "specs", f"{BENCH}.json")
+    runner = os.environ.get("OMAR_MASS_BIN", os.path.join(ROOT, "runner", "target", "release", "omar-mass"))
+    calls = os.path.join(RESULTS, "bare-calls", f"{BENCH}-{SLUG}-t{trial}.jsonl")
+    os.makedirs(os.path.dirname(calls), exist_ok=True)
+    if os.path.exists(calls):
+        os.remove(calls)  # left by a sweep that crashed before it wrote this trial's row
+    # An empty folder for each agent, under the workdir the other arms' agents start in.
+    base = os.path.join(machine.workdir(TIER) or RESULTS, "agents", f"bare-{BENCH}-t{trial}-{int(time.time())}")
+    agents = " ".join(shlex.quote(x) for x in (
+        sys.executable, os.path.join(HERE, "bare_agents.py"), "--model", MODEL, "--dir", base, "--calls", calls,
+        "--deadline", str(time.time() + TIMEOUT)))
+    cmd = [runner, "simulate", "--spec", spec_file, "--max-messages", str(FUSE), "--agents", agents]
+    rc, out, err, t0, _ = run(cmd, TIMEOUT + GRACE + KILL_AFTER)
+    try:
+        result = json.loads(out[out.index("{"):])
+    except ValueError:
+        result = None
+    return result, rc, err, t0, 1, calls
+
+
+def bare_usage(path):
+    """What a bare trial's sessions used, from the record bare_agents.py keeps of each delivery."""
+    nodes, models = {}, set()
+    for line in open(path) if os.path.exists(path) else []:
+        try:
+            call = json.loads(line)
+        except ValueError:
+            break  # a torn last line
+        node = nodes.setdefault(call["node"], {"deliveries": 0, **{k: 0 for k in bare_agents.KEYS}})
+        node["deliveries"] += 1
+        for k in bare_agents.KEYS:
+            node[k] += call.get(k, 0)
+        if "model" in call:
+            models.add(call["model"])
+    detail = {"agents": [{"node": n, **nodes[n]} for n in sorted(nodes)]}
+    if not nodes:
+        return {**{key: "" for key in machine.USAGE}}, detail
+    total = lambda k: sum(n[k] for n in nodes.values())  # noqa: E731
+    return {"tokens_in": total("input_tokens") - total("cached_input_tokens"), "tokens_out": total("output_tokens"),
+            "tokens_cache_read": total("cached_input_tokens"), "tokens_cache_write": 0, "cost_usd": "",
+            "models": " ".join(sorted(models)), "metered": f"{len(nodes)}/{len(nodes)}"}, detail
+
+
 def dsl_trial():
     assert BACKEND != "Mock", "the mock tier plays the agent arm; use --tier stub for the dsl arm"
     suffix = {"Codex": ".codex.omar", "Claude": ".omar", "Stub": ".stub.omar"}[BACKEND]
@@ -217,9 +268,15 @@ def main():
         if trial in done:
             continue
         machine.clear()
-        meter = machine.CodexMeter() if BACKEND == "Codex" else None
+        meter = machine.CodexMeter() if BACKEND == "Codex" and ARM != "bare" else None
+        calls = None
         try:
-            if ARM == "agent":
+            if ARM == "bare":
+                result, rc, err, t0, attempts, calls = bare_trial(trial)
+                raw = {k: result[k] for k in ("messages", "output", "end", "end_node", "evidence")
+                       if result and k in result}
+                folders, sessions = [], []
+            elif ARM == "agent":
                 result, rc, err, t0, attempts = agent_trial()
                 raw = {k: result[k] for k in ("messages", "output", "end", "end_node", "evidence")
                        if result and k in result}
@@ -234,7 +291,9 @@ def main():
         # the coordinator is the runtime.
         expect = 0 if ARM == "agent" else spec.N
         read = meter.stop(folders, sessions, since=t0, expect=expect) if meter else None
-        if BACKEND == "Claude" and (folders or sessions):
+        if calls:
+            used, raw["usage"] = bare_usage(calls)
+        elif BACKEND == "Claude" and (folders or sessions):
             used, raw["usage"] = machine.usage(folders, sessions, since=t0, expect=expect)
         elif read and (folders or sessions):
             used, raw["usage"] = read
@@ -245,7 +304,7 @@ def main():
         with open(RAW, "a") as f:
             f.write(json.dumps({"trial": trial, **raw}) + "\n")
         try:
-            score = (check.agent(BENCH, result, rc, err) if ARM == "agent"
+            score = (check.agent(BENCH, result, rc, err) if ARM in ("agent", "bare")
                      else check.dsl(BENCH, outputs, completed, rc, err))
         except Exception as e:  # noqa: BLE001: whatever it is, the trial must not vanish
             score = {"success": False, "cause": "harness", "reason": f"the scorer failed: {e!r}"[:200]}

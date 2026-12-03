@@ -13,7 +13,7 @@ the original study's; what changed is in [CHANGES.md](../probes/CHANGES.md).
 |---------|----------|
 | `graph --kind chain\|ring\|scatter-gather` | The coordination probes |
 | `graph --kind custom --spec FILE` | Savina, with each agent's prompt from `savina/specs/` |
-| `simulate --spec FILE --agents CMD` | The same delivery loop against scripted agents, with no model |
+| `simulate --spec FILE --agents CMD` | The same delivery loop against agents in another process: scripted ones with no model, or the `bare` arm's plain sessions (`savina/bare_agents.py`) |
 | `simulate --spec FILE --replay LOG` | A recorded run played back, under `--rules v1` or `v2` |
 | `run`, `bench`, `grade` | The original study's other experiments; kept, not used here |
 

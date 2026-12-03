@@ -556,9 +556,10 @@ pub mod sim {
         }
     }
 
-    /// Scripted agents in another process: for each delivery it is sent one
-    /// JSON line `{"n", "from", "to", "round", "body"}` and answers with one
-    /// JSON line `{"reply": "..."}` (or `{"reply": null}` to stay silent).
+    /// Agents in another process: for each delivery it is sent one JSON line
+    /// `{"n", "from", "to", "round", "body", "payload"}`, where `payload` is
+    /// the full prompt a live agent is sent, and answers with one JSON line
+    /// `{"reply": "..."}` (or `{"reply": null}` to stay silent).
     pub struct Script {
         child: Child,
         stdin: ChildStdin,
@@ -591,7 +592,7 @@ pub mod sim {
             self.n += 1;
             let line = serde_json::json!({
                 "n": self.n, "from": request.from, "to": request.to,
-                "round": request.round, "body": request.body,
+                "round": request.round, "body": request.body, "payload": request.payload,
             });
             writeln!(self.stdin, "{line}").context("writing to the scripted agents")?;
             self.stdin.flush().context("writing to the scripted agents")?;

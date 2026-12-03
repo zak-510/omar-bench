@@ -17,6 +17,7 @@ minutes during it on Claude, before and after it on Codex), or the sweep found
 the provider at fault or could not score the trial (savina/check.py, `cause`).
 
   python3 run/schedule.py --tier sol|terra|luna|haiku55 [--max-agents N] [--units a,b] [--quota 98]
+                          [--arms bare,dsl] [--trials N]
                           [--until 2026-11-25T18:00] [--shard 0/2] [--name NAME] [--pilot 3] [--dry-run]
 
 --max-agents keeps units this machine has memory for; both arms of a unit
@@ -179,13 +180,16 @@ def main():
         if drift:
             sys.exit("installed versions differ from versions.env: " + "; ".join(drift))
 
-    units = plan.units()
+    arms = set(flag("--arms", "agent,dsl").split(","))
+    cap = int(flag("--trials", "0"))  # a run that names fewer trials a cell than the plan's
+    planned = plan.units() + (plan.bare() if "bare" in arms else [])
+    units = planned
     keep = set(flag("--units", "").split(",")) - {""}
     max_agents = int(flag("--max-agents", "1000"))
     fits = {u.name for u in units if all(v.agents <= max_agents for v in units if v.name == u.name)}
-    units = [u for u in units if u.name in fits and (not keep or u.name in keep)]
+    units = [u for u in units if u.name in fits and (not keep or u.name in keep) and u.arm in arms]
 
-    order = [u for u in plan.units() for _ in range(pilot or u.trials)]
+    order = [u for u in planned for _ in range(pilot or (min(u.trials, cap) if cap else u.trials))]
     random.Random(SEED).shuffle(order)
     order = [u for u in order if u in units][shard::shards]
     share = collections.Counter((u.name, u.arm) for u in order)
@@ -203,7 +207,8 @@ def main():
             if row["rc"] == "0" and (row["unit"], row["arm"], row["trial"]) not in gone:
                 finished[(row["unit"], row["arm"])] += 1
     if "--dry-run" in sys.argv:
-        for arm, (trials, steps, calls) in plan.totals(units).items():
+        for arm, (trials, steps, calls) in plan.totals(
+                [u._replace(trials=min(u.trials, cap)) if cap else u for u in units]).items():
             print(f"{arm:6} {trials:4} trials, {steps:6} sequential steps, {calls:6} agent calls")
         print(f"{len(order)} picks; already finished: {sum(finished.values())}")
         return

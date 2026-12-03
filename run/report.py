@@ -87,7 +87,7 @@ def excluded(folder):
 
 
 def savina(roots):
-    planned = {(u.name, u.arm): u.trials for u in plan.units()}
+    planned = {(u.name, u.arm): u.trials for u in plan.units() + plan.bare()}
     cells = collections.defaultdict(list)
     void = collections.defaultdict(list)
     old = 0
@@ -108,6 +108,10 @@ def savina(roots):
         print(f"({old} rows have no cause: they were written before prereg-v8; see run/audit.py)\n")
     if not cells and not void:
         return
+    # A bare check runs its dsl arm for as many trials as its bare arm.
+    for model, bench, arm in list(cells) + list(void):
+        if arm == "bare":
+            planned[(model, bench, "dsl")] = planned[(bench, "bare")]
     print("SAVINA")
     print(f"{'model':18} {'benchmark':16} {'arm':6} {'plan':>4} {'run':>4} {'not':>4} {'cnt':>4} "
           + " ".join(f"{h:>10}" for h, _ in HEADINGS) + f"  {'ok/counted (95% CI)':22} {'mean s':>6}")
@@ -115,9 +119,9 @@ def savina(roots):
         together = []
         for bench in sorted({k[1] for k in list(cells) + list(void) if k[0] == model}):
             fails = {}
-            for arm in ("agent", "dsl"):
+            for arm in ("agent", "bare", "dsl"):
                 key = (model, bench, arm)
-                n_plan = planned.get((bench, arm), 0)
+                n_plan = planned.get(key, planned.get((bench, arm), 0))
                 rows = sorted(cells.get(key, []), key=lambda r: r["started_at"])
                 if not rows and not void.get(key):
                     fails[arm] = (0, 0, 0)
@@ -141,6 +145,8 @@ def savina(roots):
                       f"p = {fisher(fa, na, fd, nd):.3f}; leaving runtime failures out: {fa - ra}/{na - ra} vs "
                       f"{fd - rd}/{nd - rd}, p = {fisher(fa - ra, na - ra, fd - rd, nd - rd):.3f}")
                 together.append((fa, na, ra, fd, nd, rd))
+            if fails["bare"][1] and nd:
+                print(f"{'':18} {bench:16} failures, bare vs dsl: {fails['bare'][0]}/{fails['bare'][1]} vs {fd}/{nd}")
         if len(together) > 1:
             fa, na, ra, fd, nd, rd = (sum(column) for column in zip(*together))
             print(f"{'':18} {'all ' + str(len(together)) + ' together':16} failures, agent vs dsl: {fa}/{na} vs {fd}/{nd}, "
@@ -168,7 +174,7 @@ def tokens(cells, planned):
     only Claude Code gives."""
     rows = []
     for (model, bench, arm), trials in sorted(cells.items()):
-        n_plan = planned.get((bench, arm), 0)
+        n_plan = planned.get((model, bench, arm), planned.get((bench, arm), 0))
         counted = sorted(trials, key=lambda r: r["started_at"])[:n_plan or None]
         metered = [r for r in counted if every_agent_metered(r)]
         if not metered:
@@ -191,8 +197,8 @@ def tokens(cells, planned):
           for model, bench, arm, _, _, out, inp, cw, cr, cost, _ in rows}
     for (model, bench, arm), (out, cost, every) in sorted(by.items()):
         dsl_out, dsl_cost, dsl_every = by.get((model, bench, "dsl"), (0, None, 0))
-        if arm == "agent" and dsl_out and dsl_every:
-            print(f"{'':18} {bench:16} agent arm over dsl arm: {out / dsl_out:.1f}x the output tokens, "
+        if arm in ("agent", "bare") and dsl_out and dsl_every:
+            print(f"{'':18} {bench:16} {arm} arm over dsl arm: {out / dsl_out:.1f}x the output tokens, "
                   + (f"{cost / dsl_cost:.1f}x the cost, " if cost and dsl_cost else "")
                   + f"{every / dsl_every:.1f}x all tokens")
 

@@ -14,8 +14,9 @@ job, the message and the action rules. Every later message is sent alone, as
 
 One line per delivery goes to the --calls file: the node, the seconds it took
 and the tokens its CLI recorded. Codex reports a session's running totals, so
-a delivery's tokens are the difference from the one before. Claude Code
-reports each call's own tokens, and the session's running cost and models.
+a delivery's tokens are the difference from the one before. So does Claude
+Code (`modelUsage`), with the session's cost and the models it ran on: the
+same record the other arms' Claude agents are read from.
 """
 import glob
 import json
@@ -71,8 +72,8 @@ def call(codex, model, session, folder, text, limit):
 
 def call_claude(claude, model, session, folder, text, limit):
     """One delivery to a Claude Code session. Returns the reply (None if there was
-    none), the session's id, what the call used (its own tokens, and the
-    session's cost so far) and the end of any error."""
+    none), the session's id, its running totals (tokens and cost over every
+    model it used) and the end of any error."""
     cmd = [claude, "-p", "--output-format", "json", "--model", model, *(["--resume", session] if session else [])]
     # A session is resumed from its saved transcript, so saving has to be on.
     env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_SKIP_PROMPT_HISTORY"}
@@ -88,9 +89,12 @@ def call_claude(claude, model, session, folder, text, limit):
         out = next((e for e in reversed(out) if isinstance(e, dict) and e.get("type") == "result"), {})
     session = out.get("session_id") or session
     used = None
-    if isinstance(out.get("usage"), dict):
-        used = {k: out["usage"].get(k) or 0 for k in CLAUDE_KEYS}
-        used.update(cost_usd=out.get("total_cost_usd") or 0, model=" ".join(sorted(out.get("modelUsage") or {})))
+    models = out.get("modelUsage") if isinstance(out.get("modelUsage"), dict) else {}
+    if models:
+        total = lambda key: sum((m or {}).get(key) or 0 for m in models.values())  # noqa: E731
+        used = {"input_tokens": total("inputTokens"), "cache_creation_input_tokens": total("cacheCreationInputTokens"),
+                "cache_read_input_tokens": total("cacheReadInputTokens"), "output_tokens": total("outputTokens"),
+                "cost_usd": total("costUSD"), "model": " ".join(sorted(models))}
     if out.get("is_error") or not isinstance(out.get("result"), str):
         return None, session, used, str(out.get("result") or out.get("subtype") or p.stderr)[-300:]
     return out["result"], session, used, p.stderr[-300:]
@@ -154,9 +158,12 @@ def main():
                     if session:
                         sessions[node] = session
                     if totals:
-                        spent = totals["cost_usd"] - before.get(node, 0)
-                        before[node] = totals["cost_usd"]
-                        record.update(totals, cost_usd=round(spent if spent >= 0 else totals["cost_usd"], 8))
+                        last = before.get(node, {})
+                        if any(totals[k] < last.get(k, 0) for k in CLAUDE_KEYS):
+                            last = {}  # a session started again: its totals did too
+                        record.update({k: totals[k] - last.get(k, 0) for k in CLAUDE_KEYS})
+                        record.update(cost_usd=round(totals["cost_usd"] - last.get("cost_usd", 0), 8), model=totals["model"])
+                        before[node] = totals
                 else:
                     if session and node not in sessions:
                         sessions[node] = session

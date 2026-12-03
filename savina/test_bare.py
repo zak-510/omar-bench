@@ -23,7 +23,7 @@ ADAPTER = os.path.join(HERE, "bare_agents.py")
 EXACT = {"philosophers": 120, "banking": 95, "boundedbuffer": 160, "philosophers-90": 336}
 FAKE = r'''#!/usr/bin/env python3
 """A stand-in for `codex exec [resume ID] --json ... -` and for `claude -p --output-format json [--resume ID]`:
-one answer a call, with a session's running totals as Codex gives them or the call's own as Claude Code does."""
+one answer a call, with the session's running totals as each CLI gives them."""
 import json, os, subprocess, sys, uuid
 state, args = os.environ["FAKE_STATE"], sys.argv[1:]
 claude = args[0] == "-p"
@@ -61,7 +61,10 @@ if claude:
     print(json.dumps({"type": "result", "subtype": "success" if reply is not None else "error_during_execution",
                       "is_error": reply is None, "result": reply, "session_id": session, "total_cost_usd": 0.002 * mine,
                       "usage": {"input_tokens": 3, "cache_creation_input_tokens": 100,
-                                "cache_read_input_tokens": 20000, "output_tokens": 10}, "modelUsage": {"m": {}}}))
+                                "cache_read_input_tokens": 20000, "output_tokens": 10},
+                      "modelUsage": {"m": {"inputTokens": 3 * mine, "cacheCreationInputTokens": 100 * mine,
+                                           "cacheReadInputTokens": 20000 * mine, "outputTokens": 10 * mine,
+                                           "costUSD": 0.002 * mine}}}))
     sys.exit(0)
 print(json.dumps({"type": "thread.started", "thread_id": session}))
 if reply is not None:
@@ -126,7 +129,7 @@ def test_a_delivery_is_charged_the_difference_in_its_sessions_running_totals():
     assert [(r["input_tokens"], r["cached_input_tokens"], r["output_tokens"]) for r in records] == [(1000, 800, 10)] * 3
 
 
-def test_claude_code_sessions_get_the_same_messages_and_each_call_is_charged_its_own():
+def test_claude_code_sessions_get_the_same_messages_and_a_delivery_is_charged_the_difference():
     replies, records, prompts = drive(THREE, backend="claude")
     assert replies == ["answer 1 from node 1", "answer 2 from node 1", "answer 1 from node 2"], replies
     assert [p["text"] for p in prompts] == [THREE[0]["payload"], "New message from node 2:\n\nhello", THREE[2]["payload"]]

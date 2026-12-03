@@ -518,7 +518,7 @@ final balances, and the `dsl` arm used 1.3 million and succeeded. On
 for each model. No trial had run: the machines first prepared for it powered
 themselves off, on a safety timer, before the tag reached GitHub.
 
-**`prereg-v13`, 2026-12-03: the comparison run again, with a `bare` arm in the `agent` arm's place.**
+**`prereg-v13`, 2026-12-03: the comparison run again, with a `bare` arm in the `agent` arm's place and the `dsl` arm on OMAR's newest code.**
 The `agent` arm's results include its harness. Its agents run on OMAR's
 `spawn_agent`, get each message as a file that restates their whole job, and
 answer by writing a file. A call-by-call record of one Banking run on
@@ -532,29 +532,77 @@ record shows no such note on Codex. So the `agent` arm's tokens are not the
 cost of self-coordination itself, and the arm is not how a self-coordinating
 team would be built without OMAR.
 
-v13 adds the `bare` arm (PREREGISTRATION.md, "The bare arm") and runs the
-comparison again with it. The `dsl` arm is unchanged, and the `agent` arm is
-not run. The runner gains one field in the line it sends an agent process:
-`payload`, the full prompt. `run/schedule.py` gains `--arms` and `--trials`,
-and without them runs what it ran before.
+What v13 changes:
+
+1. *The `bare` arm* (PREREGISTRATION.md, "The bare arm") takes the `agent`
+   arm's place: the same protocols and delivery loop over plain Codex or
+   Claude Code sessions. The `agent` arm is not run.
+2. *OMAR.* The `dsl` arm moves from OMAR 0.4.4 to OMAR's main branch at commit
+   `1954f56` (2026-12-03), built from source as `omar upgrade dev` builds it.
+   It waits 30 seconds for Codex where 0.4.4 waited three, and tells a silent
+   agent again after 300 seconds: the two faults the earlier runs found in the
+   `dsl` arm. It has no time limit for a run, so the harness ends a `dsl`
+   trial two minutes past its limit, as it already did when OMAR did not. The
+   programs are unchanged.
+3. *Claude Code's prompt suggestions are off* on every machine. OMAR runs
+   Claude Code interactively, and Claude Code then makes one more model
+   request after each turn to suggest the next prompt. In a recorded Banking
+   run on `claude-haiku-5-5` they were 29 of 102 requests, and with them off
+   the run used 2.0 million tokens where it had used 3.3 million. The `bare`
+   arm's sessions never make them.
+4. *Philosophers-90* is run in both arms, 30 trials each.
+5. *The report* gives `bare` against `dsl` the tests it gave `agent` against
+   `dsl`, and the tokens each arm spent per correct trial.
+6. *Model calls are recorded.* `run/record_calls.py` runs beside each run and
+   keeps a line for every model call (PREREGISTRATION.md, Analysis). On Claude
+   Code that needs its telemetry switched on in the run's environment and sent
+   to the recorder on the same machine.
+
+`run/schedule.py` gains `--arms` and `--trials`, and without them runs what it
+ran before. The runner gains one field in the line it sends an agent process:
+`payload`, the full prompt. The probes' sweeps are untouched, still expect
+OMAR 0.4.4's options, and are not run.
 
 *Run under this tag* (entered before it starts): `gpt-6.1-sol` and
-`gpt-6-luna` on two machines each: Philosophers, Banking and BoundedBuffer at
-30 rounds in the `bare` and `dsl` arms, 60 trials planned per arm and
-benchmark, each machine taking every second pick of one shuffled schedule,
-stopping at 2026-12-05 00:00 UTC or at 98% of the week's Codex use. Each
-model's test is the one named for the earlier runs, with the `bare` arm in
-the `agent` arm's place. Its trials are not pooled with those of earlier tags.
+`gpt-6-luna` on two machines each, then `claude-haiku-5-5` on the same four
+machines as they come free. Philosophers, Banking and BoundedBuffer at 30
+rounds, 60 trials planned per arm, and Philosophers-90, 30 per arm, in the
+`bare` and `dsl` arms. Each machine takes every second pick of a Codex model's
+shuffled schedule and every fourth of Claude's. The Codex runs stop at
+2026-12-05 00:00 UTC or at 98% of the week's Codex use, the Claude run at
+2026-12-06 00:00 UTC. Each model's test is the one named for the earlier
+runs, over its three 30-round benchmarks, with the `bare` arm in the `agent`
+arm's place. Its trials are not pooled with those of earlier tags.
 
 *Validated* on this tag's code before it was committed. With no model, on a
 benchmark machine: the runner's 119 tests, the scorer, harness, probe-sweep
 and scheduler tests, and the new `savina/test_bare.py`. It plays each protocol
-through the real delivery loop over a stand-in for the Codex CLI, and checks
-that an agent gets its whole prompt once and each later message alone, that a
+through the real delivery loop over a stand-in for each CLI, and checks that
+an agent gets its whole prompt once and each later message alone, that a
 delivery is charged the difference in its session's running totals, that a
 run is scored as the `agent` arm's are, and that a session that gives no
-answer is a `runtime` failure. As pilots through the scheduler on
-`gpt-6.1-sol`, one trial of each benchmark in both arms: all six succeeded.
-The `bare` runs took 95, 160 and 120 deliveries, as the `agent` arm's do, and
-1.5, 2.6 and 1.9 million tokens, against the `dsl` arm's 1.1, 2.2 and 1.1
-million. Every session was read back on its model.
+answer is a `runtime` failure.
+
+As pilots through the scheduler, one uncounted trial a benchmark and arm:
+
+- `gpt-6.1-sol`: every run correct. The `bare` runs took 95, 160 and 120
+  deliveries, as the `agent` arm's do, and 1.5, 2.6 and 1.9 million tokens
+  (Banking, BoundedBuffer, Philosophers), against the `dsl` arm's 1.1, 2.2 and
+  1.1 million on either OMAR. Philosophers-90: 336 deliveries and 5.9 million
+  tokens, against 3.4 million.
+- `gpt-6-luna`: the `dsl` arm on the new OMAR, every run correct, on 1.2, 2.4
+  and 1.3 million tokens. The `bare` arm's Banking run was correct, on 1.5
+  million.
+- `claude-haiku-5-5`, prompt suggestions off: Banking and Philosophers correct
+  in both arms; BoundedBuffer correct in the `dsl` arm and not finished in the
+  `bare` arm after 157 deliveries (an earlier pilot of it finished correctly).
+  The `bare` runs used 2.0, 3.6 and 2.8 million tokens, the `dsl` runs 2.2,
+  6.2 and 2.2 million.
+
+Counts were checked against each CLI's own records. On Codex the `dsl` arm's
+count equalled the call-by-call record in both runs recorded, and the `bare`
+arm's equalled Codex's record of each session in all three pilot runs. On
+Claude Code both arms' counts agreed with Claude Code's own telemetry of each
+request, once the scheduler's usage-limit checks, which belong to neither arm,
+are set aside. The recorder was tried beside one `dsl` Banking run on each
+CLI: 64 calls on `gpt-6.1-sol` and 75 on `claude-haiku-5-5`, for 30 tasks.

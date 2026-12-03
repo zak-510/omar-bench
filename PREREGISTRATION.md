@@ -21,10 +21,12 @@ same budgets. This is not a comparison with other frameworks.
 |---|---|---|
 | `agent` | The agents, following a protocol in their prompts | `runner/`: OMAR `spawn_agent` plus a file mailbox that delivers addressed messages and records them |
 | `dsl` | An OMAR program | `.omar` programs from `savina/build.py` and `probes/dsl/build_programs.sh` |
-| `bare` | The agents, as in `agent` | `savina/bare_agents.py`: the same delivery loop, each agent a plain Codex session with no OMAR and no files (from `prereg-v13`) |
+| `bare` | The agents, as in `agent` | `savina/bare_agents.py`: the same delivery loop, each agent a plain Codex or Claude Code session with no OMAR and no files (from `prereg-v13`) |
 
-The `agent` and `dsl` arms run on OMAR 0.4.4. Probe prompts are the summer's apart from their
-coordination clauses (`probes/CHANGES.md`).
+To `prereg-v12` the `agent` and `dsl` arms run on OMAR 0.4.4. From `prereg-v13`
+the `dsl` arm runs on OMAR's main branch at the commit in `versions.env`, built
+from source as `omar upgrade dev` builds it. Probe prompts are the summer's
+apart from their coordination clauses (`probes/CHANGES.md`).
 
 The treatment, and nothing else by design:
 
@@ -61,7 +63,8 @@ That costs tokens a simpler harness would not spend, and it is not how a
 self-coordinating team would be built without OMAR. From `prereg-v13` the
 comparison is run again with the `bare` arm in the `agent` arm's place.
 
-Each `bare` agent is one plain Codex session. Its job and the action rules
+Each `bare` agent is one plain session of its tier's CLI: Codex (`codex exec`)
+or Claude Code (`claude -p`). Its job and the action rules
 arrive once, with its first message. Every later message is sent alone, and
 its answer is its reply. The delivery loop, the prompts' text, the delivery
 cut, the scorer and the time limit are the `agent` arm's. Two things differ
@@ -74,12 +77,13 @@ from that arm:
 The `bare` arm still delivers one message at a time and waits for the reply,
 so its time is reported and not compared.
 
-It runs beside the `dsl` arm in one shuffled order, 60 trials an arm and
-benchmark for each model. Each model's primary test is the earlier runs',
+It runs beside the `dsl` arm in one shuffled order: 60 trials an arm and
+benchmark for each model, and 30 for Philosophers-90. Each model's primary test is the earlier runs',
 with the `bare` arm in the `agent` arm's place: its three benchmarks together,
 one-sided and exact, stratified by benchmark, alpha = 0.05. Tokens are
 reported per benchmark as each arm's mean per trial and their ratio, as all
-tokens and as output tokens, with the deliveries a `bare` run took.
+tokens and as output tokens, with the deliveries a `bare` run took and the
+tokens each arm spent per correct trial.
 
 ## Machines and models
 
@@ -93,7 +97,7 @@ scheduler. Each run's manifest records its instance, image, versions and commit.
 |---|---|---|
 | `gpt-6.1-sol` | Codex CLI | to `prereg-v10`, `prereg-v12`, `prereg-v13` |
 | `gpt-6-luna` | Codex CLI | `prereg-v11`, `prereg-v12`, `prereg-v13` |
-| `claude-haiku-5-5` | Claude Code | `prereg-v3` to `prereg-v11` |
+| `claude-haiku-5-5` | Claude Code | `prereg-v3` to `prereg-v11`, `prereg-v13` |
 
 Reasoning effort is each CLI's default. The model is set for the machine,
 outside the programs (`infra/claude-model.sh`, `infra/codex-model.sh`), and
@@ -101,6 +105,10 @@ the `agent` arm also names it when it starts an agent. The scheduler
 refuses a tier on a machine set to another model. Every trial also reads back
 the model each of its agents ran on and is voided if it was another (on Codex
 from `prereg-v12`).
+
+From `prereg-v13` Claude Code's prompt suggestions are switched off on every
+machine (`infra/claude-model.sh`). Nobody reads an agent's, and in the `dsl`
+arm, whose agents run interactively, each one cost a model request.
 
 ## Benchmarks
 
@@ -205,7 +213,9 @@ a probe runs every level of its cell.
   workers, chain 20 and ring 10; 1,800 s for chain 50 and ring 25; 2,400 s for
   chain 100; 3,600 s for ring 40; 7,200 s for a Savina trial; 14,400 s for
   Philosophers-90. A trial still running two minutes past its limit is
-  stopped. An agent may take as long as its trial to answer.
+  stopped. From `prereg-v13` OMAR has no time limit for a run, so this is what
+  ends a `dsl` trial that does not finish. An agent may take as long as its
+  trial to answer.
 - **Retries**, the same in both arms: only when an agent never receives its
   task, at most 3, each logged in `*-attempts.csv`. A stall or a timeout is an
   outcome of its arm.
@@ -261,7 +271,16 @@ agent had a record. From `prereg-v12` a Codex trial records the same tokens
 from Codex's own record of each agent, read while the agent lives because the
 record is deleted with it. Codex records no cost. An agent's last response can
 be missing from its last reading, in either arm. A `bare` trial records each
-delivery's tokens from the Codex CLI's own output (`bare-calls/`).
+delivery's tokens from its CLI's own running totals for the session
+(`bare-calls/`), and on Claude Code its cost. From `prereg-v13` the report also
+gives the tokens an arm spent per correct trial: those of every counted trial,
+failed ones too, over the trials that succeeded.
+
+From `prereg-v13` a recorder beside each run (`run/record_calls.py`) keeps a
+line for every model call: on Codex from each session's own file while it
+exists, on Claude Code from its own telemetry, which the run's environment
+switches on. The model calls a trial took are reported per arm as their mean
+and range. This describes the runs; no test is named on it.
 
 Raw logs, CSVs and each run's command are published with the results.
 
@@ -275,7 +294,8 @@ Raw logs, CSVs and each run's command are published with the results.
 | `prereg-v11` | `claude-haiku-5-5` | Philosophers, Banking, BoundedBuffer | 2 x 8 GiB | 2026-11-27 21:00 UTC |
 | `prereg-v11` | `gpt-6-luna` | Philosophers, Banking, BoundedBuffer | 4 x 8 GiB | 2026-11-29 00:00 UTC, or 98% of the week's Codex use |
 | `prereg-v12` | `gpt-6-luna`, `gpt-6.1-sol` | Philosophers, Banking, BoundedBuffer | 2 x 8 GiB each | 2026-12-02 12:00 UTC, or 98% of the week's Codex use |
-| `prereg-v13` | `gpt-6-luna`, `gpt-6.1-sol` | Philosophers, Banking, BoundedBuffer, in the `bare` and `dsl` arms | 2 x 8 GiB each | 2026-12-05 00:00 UTC, or 98% of the week's Codex use |
+| `prereg-v13` | `gpt-6-luna`, `gpt-6.1-sol` | Philosophers, Banking, BoundedBuffer, Philosophers-90, in the `bare` and `dsl` arms | 2 x 8 GiB each | 2026-12-05 00:00 UTC, or 98% of the week's Codex use |
+| `prereg-v13` | `claude-haiku-5-5` | the same | up to 4 x 8 GiB, as the Codex runs free them | 2026-12-06 00:00 UTC |
 
 Runs under earlier tags were stopped or replaced, for the reasons in
 CHANGES.md. Every tag's trials are kept and are published under

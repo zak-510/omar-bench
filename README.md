@@ -25,7 +25,7 @@ API. From `prereg-v13` it is the `bare` arm, which needs no OMAR.
 |-----|-----------------|-----|
 | `agent` | The agents | A protocol in their prompts; agents address each other by message |
 | `dsl` | OMAR | An OMAR program; agents only do the work they are handed |
-| `bare` | The agents | The `agent` arm's protocol and delivery loop, each agent a plain Codex session with no OMAR and no files |
+| `bare` | The agents | The `agent` arm's protocol and delivery loop, each agent a plain Codex or Claude Code session with no OMAR and no files |
 
 What runs, how many times and how it is scored is fixed in the
 [pre-registration](PREREGISTRATION.md) before any counted trial, and every
@@ -63,9 +63,10 @@ is in [`runner/`](runner/#action-rules).
 - A Codex login, and for Claude a token from `claude setup-token`
 - Python 3 on your own machine
 
-Everything else (OMAR 0.4.4, Node.js, Rust and both agent CLIs) is installed
-on the benchmark machine at the versions pinned in [`versions.env`](versions.env);
-OMAR and Node.js are checked against their checksums.
+Everything else (OMAR, Node.js, Rust and both agent CLIs) is installed on the
+benchmark machine at the versions pinned in [`versions.env`](versions.env):
+OMAR is built from source at one commit, and Node.js is checked against its
+checksum.
 
 ## Quick Start
 
@@ -112,7 +113,7 @@ python3 run/report.py results/<tag>     # reliability by cause, then tokens and 
 
 ## Known Issues
 
-- **OMAR 0.4.4 and Codex**: OMAR gives up on a Codex agent's app server that takes more than 3 seconds to answer, so the `dsl` arm can fail to hand tasks to several Codex agents starting at once. Savina trials recover on the pre-registered retry; the probes run on Codex once the fix is released ([omar-os/omar#456](https://github.com/omar-os/omar/issues/456)).
+- **OMAR 0.4.4 and Codex** (runs to `prereg-v12`): OMAR gives up on a Codex agent's app server that takes more than 3 seconds to answer, so the `dsl` arm can fail to hand tasks to several Codex agents starting at once. Savina trials recover on the pre-registered retry; the probes run on Codex once the fix is released ([omar-os/omar#456](https://github.com/omar-os/omar/issues/456)).
 - **Trials before `prereg-v8`**: An audit of the harness found faults in how the agent arm's replies were read and how machines were left between trials. They are fixed at `prereg-v8`. Earlier trials are published under their own tags with the audit's row beside each (`run/audit.py`), and are never pooled with later ones. See [CHANGES.md](CHANGES.md).
 - **The `agent` arm's tokens**: They include its harness, which runs agents on OMAR's `spawn_agent` and passes each message as a file. From `prereg-v13` the `bare` arm runs the same protocols without it.
 
@@ -125,7 +126,7 @@ python3 run/report.py results/<tag>     # reliability by cause, then tokens and 
 | [`savina/`](savina/) | Savina benchmarks: specs, both arms and the checker |
 | [`probes/`](probes/) | The original study's coordination probes |
 | [`runner/`](runner/) | The agent-arm runner (Rust) |
-| `run/` | Trial plan, scheduler, results table and the audit of earlier runs |
+| `run/` | Trial plan, scheduler, results table, the recorder of model calls and the audit of earlier runs |
 | `infra/` | Machine launch, setup and sync |
 | `results/` | Counted results, by model and machine |
 

@@ -17,12 +17,14 @@
 
 ## Design
 
-Every benchmark runs in two arms. Only the coordinator differs.
+Every benchmark runs in two arms. Only the coordinator differs. A third arm,
+`bare`, measures what the `agent` arm's own harness costs.
 
 | Arm | Who coordinates | How |
 |-----|-----------------|-----|
 | `agent` | The agents | A protocol in their prompts; agents address each other by message |
 | `dsl` | OMAR | An OMAR program; agents only do the work they are handed |
+| `bare` | The agents | The `agent` arm's protocol and delivery loop, each agent a plain Codex session with no OMAR and no files |
 
 What runs, how many times and how it is scored is fixed in the
 [pre-registration](PREREGISTRATION.md) before any counted trial, and every
@@ -111,6 +113,7 @@ python3 run/report.py results/<tag>     # reliability by cause, then tokens and 
 
 - **OMAR 0.4.4 and Codex**: OMAR gives up on a Codex agent's app server that takes more than 3 seconds to answer, so the `dsl` arm can fail to hand tasks to several Codex agents starting at once. Savina trials recover on the pre-registered retry; the probes run on Codex once the fix is released ([omar-os/omar#456](https://github.com/omar-os/omar/issues/456)).
 - **Trials before `prereg-v8`**: An audit of the harness found faults in how the agent arm's replies were read and how machines were left between trials. They are fixed at `prereg-v8`. Earlier trials are published under their own tags with the audit's row beside each (`run/audit.py`), and are never pooled with later ones. See [CHANGES.md](CHANGES.md).
+- **The `agent` arm's tokens**: They include its harness, which runs agents on OMAR's `spawn_agent` and passes each message as a file. From `prereg-v13` the `bare` arm runs the same protocols without it.
 
 ## Repository Layout
 
@@ -133,6 +136,7 @@ None of these uses a model.
 (cd runner && cargo test --release --locked && cargo build --release --locked)
 python3 savina/test_check.py      # the scorer
 python3 savina/test_harness.py    # runner and scorer together: scripted agents, and a recorded trial replayed
+python3 savina/test_bare.py       # the bare arm, over a stand-in for the Codex CLI
 python3 probes/test_sweep.py      # what the probe sweep records, keeps and voids
 python3 run/test_schedule.py      # which trials run, count, and are run again
 ```

@@ -21,8 +21,9 @@ same budgets. This is not a comparison with other frameworks.
 |---|---|---|
 | `agent` | The agents, following a protocol in their prompts | `runner/`: OMAR `spawn_agent` plus a file mailbox that delivers addressed messages and records them |
 | `dsl` | An OMAR program | `.omar` programs from `savina/build.py` and `probes/dsl/build_programs.sh` |
+| `bare` | The agents, as in `agent` | `savina/bare_agents.py`: the same delivery loop, each agent a plain Codex session with no OMAR and no files (from `prereg-v13`) |
 
-Both arms run on OMAR 0.4.4. Probe prompts are the summer's apart from their
+The `agent` and `dsl` arms run on OMAR 0.4.4. Probe prompts are the summer's apart from their
 coordination clauses (`probes/CHANGES.md`).
 
 The treatment, and nothing else by design:
@@ -52,6 +53,24 @@ Other differences, each with its direction:
   addressed to it. No prompt suggests it, and it could only help that arm.
 - Only the `agent` arm has a delivery cut. It can only count against that arm.
 
+### The bare check (`prereg-v13`)
+
+The `agent` arm's agents run on OMAR's `spawn_agent` and get each message as a
+file that restates their whole job, which they read and answer with tools.
+That costs tokens a simpler harness would not spend, so the `agent` arm's
+tokens are not the cost of self-coordination itself.
+
+The `bare` arm runs the same protocols without it. Each agent is one plain
+Codex session. Its job and the action rules arrive once, with its first
+message. Every later message is sent alone, and its answer is its reply. The
+delivery loop, the prompts' text, the delivery cut, the scorer and the time
+limit are the `agent` arm's. It runs beside the `dsl` arm in one shuffled
+order, 10 trials an arm and benchmark for each model.
+
+Reported per benchmark: correct runs, deliveries, and mean tokens per trial
+against the `dsl` arm's, as all tokens and as output tokens. No test is named:
+10 trials a cell describe a cost and cannot settle a difference in reliability.
+
 ## Machines and models
 
 EC2 in us-east-2, Ubuntu 24.04 (`ami-06013a79bb46505e8`), 8 GiB of swap: an
@@ -62,8 +81,8 @@ scheduler. Each run's manifest records its instance, image, versions and commit.
 
 | Model | CLI | Counted runs |
 |---|---|---|
-| `gpt-6.1-sol` | Codex CLI | to `prereg-v10`, `prereg-v12` |
-| `gpt-6-luna` | Codex CLI | `prereg-v11`, `prereg-v12` |
+| `gpt-6.1-sol` | Codex CLI | to `prereg-v10`, `prereg-v12`, `prereg-v13` |
+| `gpt-6-luna` | Codex CLI | `prereg-v11`, `prereg-v12`, `prereg-v13` |
 | `claude-haiku-5-5` | Claude Code | `prereg-v3` to `prereg-v11` |
 
 Reasoning effort is each CLI's default. The model is set for the machine,
@@ -230,7 +249,8 @@ started during the trial, and means are over the counted trials whose every
 agent had a record. From `prereg-v12` a Codex trial records the same tokens
 from Codex's own record of each agent, read while the agent lives because the
 record is deleted with it. Codex records no cost. An agent's last response can
-be missing from its last reading, in either arm.
+be missing from its last reading, in either arm. A `bare` trial records each
+delivery's tokens from the Codex CLI's own output (`bare-calls/`).
 
 Raw logs, CSVs and each run's command are published with the results.
 
@@ -244,6 +264,7 @@ Raw logs, CSVs and each run's command are published with the results.
 | `prereg-v11` | `claude-haiku-5-5` | Philosophers, Banking, BoundedBuffer | 2 x 8 GiB | 2026-11-27 21:00 UTC |
 | `prereg-v11` | `gpt-6-luna` | Philosophers, Banking, BoundedBuffer | 4 x 8 GiB | 2026-11-29 00:00 UTC, or 98% of the week's Codex use |
 | `prereg-v12` | `gpt-6-luna`, `gpt-6.1-sol` | Philosophers, Banking, BoundedBuffer | 2 x 8 GiB each | 2026-12-02 12:00 UTC, or 98% of the week's Codex use |
+| `prereg-v13` | `gpt-6-luna`, `gpt-6.1-sol` | Philosophers, Banking, BoundedBuffer in the `bare` and `dsl` arms, 10 trials each | 2 x 8 GiB each | 2026-12-04 12:00 UTC, or 98% of the week's Codex use |
 
 Runs under earlier tags were stopped or replaced, for the reasons in
 CHANGES.md. Every tag's trials are kept and are published under

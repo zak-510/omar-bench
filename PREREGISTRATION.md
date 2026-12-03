@@ -53,23 +53,33 @@ Other differences, each with its direction:
   addressed to it. No prompt suggests it, and it could only help that arm.
 - Only the `agent` arm has a delivery cut. It can only count against that arm.
 
-### The bare check (`prereg-v13`)
+### The bare arm (`prereg-v13`)
 
 The `agent` arm's agents run on OMAR's `spawn_agent` and get each message as a
 file that restates their whole job, which they read and answer with tools.
-That costs tokens a simpler harness would not spend, so the `agent` arm's
-tokens are not the cost of self-coordination itself.
+That costs tokens a simpler harness would not spend, and it is not how a
+self-coordinating team would be built without OMAR. From `prereg-v13` the
+comparison is run again with the `bare` arm in the `agent` arm's place.
 
-The `bare` arm runs the same protocols without it. Each agent is one plain
-Codex session. Its job and the action rules arrive once, with its first
-message. Every later message is sent alone, and its answer is its reply. The
-delivery loop, the prompts' text, the delivery cut, the scorer and the time
-limit are the `agent` arm's. It runs beside the `dsl` arm in one shuffled
-order, 10 trials an arm and benchmark for each model.
+Each `bare` agent is one plain Codex session. Its job and the action rules
+arrive once, with its first message. Every later message is sent alone, and
+its answer is its reply. The delivery loop, the prompts' text, the delivery
+cut, the scorer and the time limit are the `agent` arm's. Two things differ
+from that arm:
 
-Reported per benchmark: correct runs, deliveries, and mean tokens per trial
-against the `dsl` arm's, as all tokens and as output tokens. No test is named:
-10 trials a cell describe a cost and cannot settle a difference in reliability.
+- A call that fails before the model answers is made once more.
+- Nothing reminds a silent agent. A session that gives no answer is a
+  `runtime` failure.
+
+The `bare` arm still delivers one message at a time and waits for the reply,
+so its time is reported and not compared.
+
+It runs beside the `dsl` arm in one shuffled order, 60 trials an arm and
+benchmark for each model. Each model's primary test is the earlier runs',
+with the `bare` arm in the `agent` arm's place: its three benchmarks together,
+one-sided and exact, stratified by benchmark, alpha = 0.05. Tokens are
+reported per benchmark as each arm's mean per trial and their ratio, as all
+tokens and as output tokens, with the deliveries a `bare` run took.
 
 ## Machines and models
 
@@ -236,7 +246,8 @@ stratified by benchmark, alpha = 0.05 (`stratified` in `run/report.py`). With
 one benchmark it is that benchmark's Fisher test. The second and third
 runs under `prereg-v11` each have their own, tested the same way: the run's
 three 30-round benchmarks together. So does each model of the run under
-`prereg-v12`. A failed trial is a counted trial under
+`prereg-v12`, and of the run under `prereg-v13` with the `bare` arm in the
+`agent` arm's place. A failed trial is a counted trial under
 any cause but success. Tests of single benchmarks are secondary. For earlier
 tags no test over benchmarks was named in advance; where the report gives
 one, it was found afterwards.
@@ -264,7 +275,7 @@ Raw logs, CSVs and each run's command are published with the results.
 | `prereg-v11` | `claude-haiku-5-5` | Philosophers, Banking, BoundedBuffer | 2 x 8 GiB | 2026-11-27 21:00 UTC |
 | `prereg-v11` | `gpt-6-luna` | Philosophers, Banking, BoundedBuffer | 4 x 8 GiB | 2026-11-29 00:00 UTC, or 98% of the week's Codex use |
 | `prereg-v12` | `gpt-6-luna`, `gpt-6.1-sol` | Philosophers, Banking, BoundedBuffer | 2 x 8 GiB each | 2026-12-02 12:00 UTC, or 98% of the week's Codex use |
-| `prereg-v13` | `gpt-6-luna`, `gpt-6.1-sol` | Philosophers, Banking, BoundedBuffer in the `bare` and `dsl` arms, 10 trials each | 2 x 8 GiB each | 2026-12-04 12:00 UTC, or 98% of the week's Codex use |
+| `prereg-v13` | `gpt-6-luna`, `gpt-6.1-sol` | Philosophers, Banking, BoundedBuffer, in the `bare` and `dsl` arms | 2 x 8 GiB each | 2026-12-05 00:00 UTC, or 98% of the week's Codex use |
 
 Runs under earlier tags were stopped or replaced, for the reasons in
 CHANGES.md. Every tag's trials are kept and are published under

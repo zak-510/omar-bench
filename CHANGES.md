@@ -518,38 +518,42 @@ final balances, and the `dsl` arm used 1.3 million and succeeded. On
 for each model. No trial had run: the machines first prepared for it powered
 themselves off, on a safety timer, before the tag reached GitHub.
 
-**`prereg-v13`, 2026-12-03: a `bare` arm, to measure what the `agent` arm's harness costs.**
-The `agent` arm's tokens include its harness. Its agents run on OMAR's
+**`prereg-v13`, 2026-12-03: the comparison run again, with a `bare` arm in the `agent` arm's place.**
+The `agent` arm's results include its harness. Its agents run on OMAR's
 `spawn_agent`, get each message as a file that restates their whole job, and
 answer by writing a file. A call-by-call record of one Banking run on
 `gpt-6.1-sol` shows what that costs: 306 model calls for 95 deliveries, three
 a delivery, on a conversation that grew from 17,000 to 36,000 tokens, where a
 message and its reply are about 25. A `dsl` run of Philosophers made 65 calls
 for its 30 tasks. A plain Codex session answers a short message with one call
-of about 14,000 tokens. So the `agent` arm's tokens are not the cost of
-self-coordination itself. On Claude Code, OMAR 0.4.4 also holds a
-`spawn_agent` agent at the end of each turn until it answers a note about its
-task. The record shows no such note on Codex.
+of about 14,000 tokens. On Claude Code, OMAR 0.4.4 also holds a `spawn_agent`
+agent at the end of each turn until it answers a note about its task. The
+record shows no such note on Codex. So the `agent` arm's tokens are not the
+cost of self-coordination itself, and the arm is not how a self-coordinating
+team would be built without OMAR.
 
-v13 adds the `bare` arm (PREREGISTRATION.md, "The bare check"). The `agent`
-and `dsl` arms are unchanged. The runner gains one field in the line it sends
-an agent process: `payload`, the full prompt. `run/schedule.py` gains `--arms`
-and `--trials`, and without them runs what it ran before.
+v13 adds the `bare` arm (PREREGISTRATION.md, "The bare arm") and runs the
+comparison again with it. The `dsl` arm is unchanged, and the `agent` arm is
+not run. The runner gains one field in the line it sends an agent process:
+`payload`, the full prompt. `run/schedule.py` gains `--arms` and `--trials`,
+and without them runs what it ran before.
 
 *Run under this tag* (entered before it starts): `gpt-6.1-sol` and
 `gpt-6-luna` on two machines each: Philosophers, Banking and BoundedBuffer at
-30 rounds in the `bare` and `dsl` arms, 10 trials an arm and benchmark, each
-machine taking every second pick of one shuffled schedule, stopping at
-2026-12-04 12:00 UTC or at 98% of the week's Codex use. It reports a cost and
-names no test. Its trials are not pooled with those of earlier tags.
+30 rounds in the `bare` and `dsl` arms, 60 trials planned per arm and
+benchmark, each machine taking every second pick of one shuffled schedule,
+stopping at 2026-12-05 00:00 UTC or at 98% of the week's Codex use. Each
+model's test is the one named for the earlier runs, with the `bare` arm in
+the `agent` arm's place. Its trials are not pooled with those of earlier tags.
 
 *Validated* on this tag's code before it was committed. With no model, on a
 benchmark machine: the runner's 119 tests, the scorer, harness, probe-sweep
 and scheduler tests, and the new `savina/test_bare.py`. It plays each protocol
 through the real delivery loop over a stand-in for the Codex CLI, and checks
 that an agent gets its whole prompt once and each later message alone, that a
-delivery is charged the difference in its session's running totals, and that
-a run is scored as the `agent` arm's are. As pilots through the scheduler on
+delivery is charged the difference in its session's running totals, that a
+run is scored as the `agent` arm's are, and that a session that gives no
+answer is a `runtime` failure. As pilots through the scheduler on
 `gpt-6.1-sol`, one trial of each benchmark in both arms: all six succeeded.
 The `bare` runs took 95, 160 and 120 deliveries, as the `agent` arm's do, and
 1.5, 2.6 and 1.9 million tokens, against the `dsl` arm's 1.1, 2.2 and 1.1

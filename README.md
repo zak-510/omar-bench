@@ -17,8 +17,9 @@
 
 ## Design
 
-Every benchmark runs in two arms. Only the coordinator differs. A third arm,
-`bare`, measures what the `agent` arm's own harness costs.
+Every benchmark runs in two arms. Only the coordinator differs. Up to
+`prereg-v12` the agents' side is the `agent` arm, built on OMAR's own agent
+API. From `prereg-v13` it is the `bare` arm, which needs no OMAR.
 
 | Arm | Who coordinates | How |
 |-----|-----------------|-----|

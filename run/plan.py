@@ -73,9 +73,9 @@ def units():
 
 
 def bare():
-    """The bare check: the three 30-round jobs with each agent a plain session,
-    run by `--arms bare,dsl` beside the dsl arm's units of the same names."""
-    return [Unit(name, "bare", 10, 6, cost, cost, 7200, [SAVINA, "--bench", name, "--arm", "bare"])
+    """The bare arm of the three 30-round jobs: each agent a plain session. Run
+    by `--arms bare,dsl`, beside the dsl arm's units of the same names."""
+    return [Unit(name, "bare", 60, 6, cost, cost, 7200, [SAVINA, "--bench", name, "--arm", "bare"])
             for name, cost in (("philosophers", PHIL_AGENT), ("banking", BANK_AGENT), ("boundedbuffer", BUFFER_AGENT))]
 
 

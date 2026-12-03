@@ -48,10 +48,11 @@ if os.environ.get("FAKE_BENCH"):
         lines.append(json.dumps({"n": n, "from": 0 if who == "the experimenter" else int(who.split()[1]),
                                  "to": c["node"], "round": seen[c["node"]], "body": body}))
     played = subprocess.run([sys.executable, os.path.join(os.environ["FAKE_HERE"], "mock_agents.py"),
-                             os.environ["FAKE_BENCH"]], input="\n".join(lines) + "\n", capture_output=True, text=True)
+                             os.environ["FAKE_BENCH"], *os.environ.get("FAKE_FAULT", "").split()], input="\n".join(lines) + "\n", capture_output=True, text=True)
     reply = json.loads(played.stdout.strip().splitlines()[-1])["reply"]
 print(json.dumps({"type": "thread.started", "thread_id": session}))
-print(json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": reply}}))
+if reply is not None:
+    print(json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": reply}}))
 print(json.dumps({"type": "turn.completed", "usage": {"input_tokens": 1000 * mine, "cached_input_tokens": 800 * mine,
                                                       "output_tokens": 10 * mine, "reasoning_output_tokens": 0}}))
 '''
@@ -136,6 +137,17 @@ def test_whole_runs_through_the_runner_are_scored_as_the_agent_arm_is():
             assert len(records) == deliveries and sum(r["first"] for r in records) == spec.N + 1, bench
             # One whole prompt for each agent, and the message alone every time after.
             assert sum("How to act." in p["text"] for p in prompts) == spec.N + 1, bench
+
+
+def test_through_the_runner_a_session_that_gives_no_answer_is_a_runtime_failure():
+    with tempfile.TemporaryDirectory() as folder:
+        cmd, env = stage(folder)
+        out = subprocess.run([BIN, "simulate", "--spec", os.path.join(HERE, "specs", "boundedbuffer.json"),
+                              "--max-messages", str(spec.FUSE["boundedbuffer"]), "--agents", " ".join(cmd)],
+                             env=dict(env, FAKE_BENCH="boundedbuffer", FAKE_FAULT="silent"), capture_output=True,
+                             text=True).stdout
+        score = check.agent("boundedbuffer", json.loads(out[out.index("{"):]), 0, "")
+        assert not score["success"] and score["cause"] == "runtime", score
 
 
 if __name__ == "__main__":

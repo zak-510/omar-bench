@@ -369,6 +369,17 @@ with contextlib.redirect_stdout(printed):
 assert ("all 3 together   failures, agent vs dsl: 6/70 vs 0/77, one-sided exact test stratified by benchmark "
         "(primary from prereg-v11) p = 0.012") \
     in printed.getvalue(), printed.getvalue()
+# The same three benchmarks with the bare arm where the agent arm was: the same test, under its own name.
+bare = os.path.join(tmp, "report-bare")
+os.makedirs(bare)
+with open(os.path.join(out, "savina-test.csv")) as f, open(os.path.join(bare, "savina-test.csv"), "w") as g:
+    g.write(f.read().replace(",agent,", ",bare,"))
+printed = io.StringIO()
+with contextlib.redirect_stdout(printed):
+    R.savina([bare])
+assert ("all 3 together   failures, bare vs dsl: 6/70 vs 0/77, one-sided exact test stratified by benchmark "
+        "(primary from prereg-v13) p = 0.012") \
+    in printed.getvalue(), printed.getvalue()
 print("the report: one test over a model's benchmarks, stratified by benchmark")
 
 # The real lock: held by one, refused to the next, free again once released.

@@ -108,7 +108,7 @@ def savina(roots):
         print(f"({old} rows have no cause: they were written before prereg-v8; see run/audit.py)\n")
     if not cells and not void:
         return
-    # A bare check runs its dsl arm for as many trials as its bare arm.
+    # Beside a bare arm, the dsl arm runs as many trials as it does.
     for model, bench, arm in list(cells) + list(void):
         if arm == "bare":
             planned[(model, bench, "dsl")] = planned[(bench, "bare")]
@@ -116,7 +116,7 @@ def savina(roots):
     print(f"{'model':18} {'benchmark':16} {'arm':6} {'plan':>4} {'run':>4} {'not':>4} {'cnt':>4} "
           + " ".join(f"{h:>10}" for h, _ in HEADINGS) + f"  {'ok/counted (95% CI)':22} {'mean s':>6}")
     for model in sorted({k[0] for k in list(cells) + list(void)}):
-        together = []
+        together = {"agent": [], "bare": []}
         for bench in sorted({k[1] for k in list(cells) + list(void) if k[0] == model}):
             fails = {}
             for arm in ("agent", "bare", "dsl"):
@@ -139,21 +139,22 @@ def savina(roots):
                       + (f" {sum(secs) / len(secs):>6.0f}" if secs else "")
                       + (f"  (+{len(rows) - n} past plan, not counted)" if len(rows) > n else "")
                       + ("  UNDERPOWERED" if n < n_plan else ""))
-            (fa, na, ra), (fd, nd, rd) = fails["agent"], fails["dsl"]
-            if na and nd:
-                print(f"{'':18} {bench:16} failures, agent vs dsl: {fa}/{na} vs {fd}/{nd}, one-sided Fisher "
-                      f"p = {fisher(fa, na, fd, nd):.3f}; leaving runtime failures out: {fa - ra}/{na - ra} vs "
-                      f"{fd - rd}/{nd - rd}, p = {fisher(fa - ra, na - ra, fd - rd, nd - rd):.3f}")
-                together.append((fa, na, ra, fd, nd, rd))
-            if fails["bare"][1] and nd:
-                print(f"{'':18} {bench:16} failures, bare vs dsl: {fails['bare'][0]}/{fails['bare'][1]} vs {fd}/{nd}")
-        if len(together) > 1:
-            fa, na, ra, fd, nd, rd = (sum(column) for column in zip(*together))
-            print(f"{'':18} {'all ' + str(len(together)) + ' together':16} failures, agent vs dsl: {fa}/{na} vs {fd}/{nd}, "
-                  f"one-sided exact test stratified by benchmark (primary from prereg-v11) p = "
-                  f"{stratified([(a, n, d, m) for a, n, _, d, m, _ in together]):.3f}; leaving runtime failures out: "
-                  f"{fa - ra}/{na - ra} vs {fd - rd}/{nd - rd}, p = "
-                  f"{stratified([(a - r, n - r, d - s, m - s) for a, n, r, d, m, s in together]):.3f}")
+            fd, nd, rd = fails["dsl"]
+            for other in ("agent", "bare"):  # the arm whose agents coordinate
+                fa, na, ra = fails[other]
+                if na and nd:
+                    print(f"{'':18} {bench:16} failures, {other} vs dsl: {fa}/{na} vs {fd}/{nd}, one-sided Fisher "
+                          f"p = {fisher(fa, na, fd, nd):.3f}; leaving runtime failures out: {fa - ra}/{na - ra} vs "
+                          f"{fd - rd}/{nd - rd}, p = {fisher(fa - ra, na - ra, fd - rd, nd - rd):.3f}")
+                    together[other].append((fa, na, ra, fd, nd, rd))
+        for other, since in (("agent", "prereg-v11"), ("bare", "prereg-v13")):
+            if len(together[other]) > 1:
+                fa, na, ra, fd, nd, rd = (sum(column) for column in zip(*together[other]))
+                print(f"{'':18} {'all ' + str(len(together[other])) + ' together':16} failures, {other} vs dsl: "
+                      f"{fa}/{na} vs {fd}/{nd}, one-sided exact test stratified by benchmark (primary from {since}) p = "
+                      f"{stratified([(a, n, d, m) for a, n, _, d, m, _ in together[other]]):.3f}; "
+                      f"leaving runtime failures out: {fa - ra}/{na - ra} vs {fd - rd}/{nd - rd}, p = "
+                      f"{stratified([(a - r, n - r, d - s, m - s) for a, n, r, d, m, s in together[other]]):.3f}")
     reasons = collections.Counter((k[0], k[1], k[2], r.split(":")[0]) for k, rs in void.items() for r in rs)
     if reasons:
         print("\nnot counted, and run again:")

@@ -173,7 +173,7 @@ def tokens(cells, planned):
     trials whose every agent had a record. Cached input is most of what an
     agent reads, so it is shown apart; cost is the CLI's own figure, which
     only Claude Code gives."""
-    rows = []
+    rows, right = [], {}
     for (model, bench, arm), trials in sorted(cells.items()):
         n_plan = planned.get((model, bench, arm), planned.get((bench, arm), 0))
         counted = sorted(trials, key=lambda r: r["started_at"])[:n_plan or None]
@@ -183,6 +183,7 @@ def tokens(cells, planned):
         mean = lambda key: sum(float(r[key] or 0) for r in metered) / len(metered)
         # Codex records no cost: the column is left empty rather than shown as zero.
         cost = mean("cost_usd") if any(r["cost_usd"] for r in metered) else None
+        right[(model, bench, arm)] = (len(metered), sum(r["cause"] == "success" for r in metered))
         rows.append((model, bench, arm, len(metered), len(counted), mean("tokens_out"), mean("tokens_in"),
                      mean("tokens_cache_write"), mean("tokens_cache_read"), cost,
                      " ".join(sorted({r["models"] for r in metered}))))
@@ -194,6 +195,14 @@ def tokens(cells, planned):
     for model, bench, arm, n, of, out, inp, cw, cr, cost, models in rows:
         print(f"{model:18} {bench:16} {arm:6} {f'{n}/{of}':>9} {out:>9,.0f} {inp:>8,.0f} {cw:>12,.0f} {cr:>12,.0f} "
               f"{'-' if cost is None else format(cost, '.3f'):>8} {out + inp + cw + cr:>12,.0f}  {models}")
+    def per_correct(key, every, dsl_every):
+        """All the tokens an arm's trials used, failed ones too, over the trials that succeeded."""
+        (n, ok), (dsl_n, dsl_ok) = right[key], right[(key[0], key[1], "dsl")]
+        if not ok or not dsl_ok:
+            return f"; no correct {key[2] if not ok else 'dsl'} trial"
+        mine, dsl = every * n / ok, dsl_every * dsl_n / dsl_ok
+        return f"; per correct trial {mine / dsl:.1f}x ({mine:,.0f} against {dsl:,.0f})"
+
     by = {(model, bench, arm): (out, cost, out + inp + cw + cr)
           for model, bench, arm, _, _, out, inp, cw, cr, cost, _ in rows}
     for (model, bench, arm), (out, cost, every) in sorted(by.items()):
@@ -201,7 +210,7 @@ def tokens(cells, planned):
         if arm in ("agent", "bare") and dsl_out and dsl_every:
             print(f"{'':18} {bench:16} {arm} arm over dsl arm: {out / dsl_out:.1f}x the output tokens, "
                   + (f"{cost / dsl_cost:.1f}x the cost, " if cost and dsl_cost else "")
-                  + f"{every / dsl_every:.1f}x all tokens")
+                  + f"{every / dsl_every:.1f}x all tokens" + per_correct((model, bench, arm), every, dsl_every))
 
 
 EXPECT = {("all", f): "no" for f in "123"}

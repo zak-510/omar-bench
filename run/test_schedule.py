@@ -382,6 +382,23 @@ assert ("all 3 together   failures, bare vs dsl: 6/70 vs 0/77, one-sided exact t
     in printed.getvalue(), printed.getvalue()
 print("the report: one test over a model's benchmarks, stratified by benchmark")
 
+# Tokens per correct trial: every counted trial's tokens, failed ones too, over the trials that succeeded.
+cost = os.path.join(tmp, "report-cost")
+os.makedirs(cost)
+with open(os.path.join(cost, "savina-test.csv"), "w", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["model", "bench", "arm", "trial", "cause", "started_at", "secs", "tokens_in", "tokens_out",
+                "tokens_cache_read", "tokens_cache_write", "cost_usd", "models", "metered"])
+    for arm, causes, used in (("bare", ["success", "safety"], 300), ("dsl", ["success", "success"], 100)):
+        for k, cause in enumerate(causes):
+            w.writerow(["m", "banking", arm, k + 1, cause, f"2026-12-03T00:0{k}:00", 60, 0, used, 0, 0, "", "m", "6/6"])
+printed = io.StringIO()
+with contextlib.redirect_stdout(printed):
+    R.savina([cost])
+assert "bare arm over dsl arm: 3.0x the output tokens, 3.0x all tokens; per correct trial 6.0x (600 against 100)" \
+    in printed.getvalue(), printed.getvalue()
+print("the report: tokens per correct trial")
+
 # The real lock: held by one, refused to the next, free again once released.
 a = real_lock("test-lock")
 assert a and real_lock("test-lock") is None

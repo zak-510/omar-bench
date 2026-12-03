@@ -9,8 +9,8 @@ Two tiers use no model, to try the harness itself: `stub` runs the dsl arm on
 OMAR's stub backend, and `mock` runs the agent arm against scripted agents
 (mock_agents.py, with $MOCK_FAULT naming a fault to play).
 
-The `bare` arm is the agent arm's delivery loop over plain Codex sessions, with
-no OMAR and no files (bare_agents.py).
+The `bare` arm is the agent arm's delivery loop over plain sessions of the
+tier's CLI, with no OMAR and no files (bare_agents.py).
 
 One CSV row per trial in $RESULTS_DIR/savina-<bench>-<model>-<arm>.csv, the
 full delivery log or trace in the matching .jsonl, and every failed boot
@@ -180,8 +180,8 @@ def agent_trial():
 
 
 def bare_trial(trial):
-    """The agent arm's delivery loop, with each agent a plain Codex session (bare_agents.py)."""
-    assert BACKEND == "Codex", "the bare arm runs plain Codex sessions"
+    """The agent arm's delivery loop, with each agent a plain session of the tier's CLI (bare_agents.py)."""
+    assert BACKEND in ("Codex", "Claude"), "the bare arm runs plain Codex or Claude Code sessions"
     spec_file = os.path.join(HERE, "specs", f"{BENCH}.json")
     runner = os.environ.get("OMAR_MASS_BIN", os.path.join(ROOT, "runner", "target", "release", "omar-mass"))
     calls = os.path.join(RESULTS, "bare-calls", f"{BENCH}-{SLUG}-t{trial}.jsonl")
@@ -191,7 +191,8 @@ def bare_trial(trial):
     # An empty folder for each agent, under the workdir the other arms' agents start in.
     base = os.path.join(machine.workdir(TIER) or RESULTS, "agents", f"bare-{BENCH}-t{trial}-{int(time.time())}")
     agents = " ".join(shlex.quote(x) for x in (
-        sys.executable, os.path.join(HERE, "bare_agents.py"), "--model", MODEL, "--dir", base, "--calls", calls,
+        sys.executable, os.path.join(HERE, "bare_agents.py"), "--backend", BACKEND.lower(), "--model", MODEL,
+        "--dir", base, "--calls", calls,
         "--deadline", str(time.time() + TIMEOUT)))
     cmd = [runner, "simulate", "--spec", spec_file, "--max-messages", str(FUSE), "--agents", agents]
     rc, out, err, t0, _ = run(cmd, TIMEOUT + GRACE + KILL_AFTER)
@@ -204,25 +205,34 @@ def bare_trial(trial):
 
 def bare_usage(path):
     """What a bare trial's sessions used, from the record bare_agents.py keeps of each delivery."""
-    nodes, models = {}, set()
+    keys = bare_agents.CLAUDE_KEYS if BACKEND == "Claude" else bare_agents.KEYS
+    nodes, models, cost = {}, set(), 0.0
     for line in open(path) if os.path.exists(path) else []:
         try:
             call = json.loads(line)
         except ValueError:
             break  # a torn last line
-        node = nodes.setdefault(call["node"], {"deliveries": 0, **{k: 0 for k in bare_agents.KEYS}})
+        node = nodes.setdefault(call["node"], {"deliveries": 0, **{k: 0 for k in keys}})
         node["deliveries"] += 1
-        for k in bare_agents.KEYS:
+        for k in keys:
             node[k] += call.get(k, 0)
+        cost += call.get("cost_usd", 0)
         if "model" in call:
-            models.add(call["model"])
+            models.update(call["model"].split() or ["unknown"])
     detail = {"agents": [{"node": n, **nodes[n]} for n in sorted(nodes)]}
     if not nodes:
         return {**{key: "" for key in machine.USAGE}}, detail
     total = lambda k: sum(n[k] for n in nodes.values())  # noqa: E731
+    metered = f"{sum(1 for n in nodes.values() if any(n[k] for k in keys))}/{len(nodes)}"
+    names = " ".join(sorted(models)) or "unknown"  # a trial whose sessions' model could not be read is not this model's
+    if BACKEND == "Claude":
+        return {"tokens_in": total("input_tokens"), "tokens_out": total("output_tokens"),
+                "tokens_cache_read": total("cache_read_input_tokens"),
+                "tokens_cache_write": total("cache_creation_input_tokens"), "cost_usd": round(cost, 6),
+                "models": names, "metered": metered}, detail
     return {"tokens_in": total("input_tokens") - total("cached_input_tokens"), "tokens_out": total("output_tokens"),
             "tokens_cache_read": total("cached_input_tokens"), "tokens_cache_write": 0, "cost_usd": "",
-            "models": " ".join(sorted(models)), "metered": f"{len(nodes)}/{len(nodes)}"}, detail
+            "models": names, "metered": metered}, detail
 
 
 def dsl_trial():

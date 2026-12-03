@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""Plain Codex sessions for the bare arm: the agent arm's delivery loop with no OMAR and no files.
+"""Plain sessions for the bare arm: the agent arm's delivery loop with no OMAR and no files.
 
 The runner drives them in place of OMAR's agents:
 
   omar-mass simulate --spec savina/specs/<bench>.json --max-messages N \\
-      --agents "python3 savina/bare_agents.py --model M --dir D --calls F --deadline T"
+      --agents "python3 savina/bare_agents.py --backend codex|claude --model M --dir D --calls F --deadline T"
 
-Each node is one Codex session of its own (`codex exec`, then `codex exec resume`),
-started in an empty folder. A node's first message is the runner's full prompt:
-its job, the message and the action rules. Every later message is sent alone, as
+Each node is one session of its own, started in an empty folder: Codex
+(`codex exec`, then `codex exec resume`) or Claude Code (`claude -p`, then
+`claude -p --resume`). A node's first message is the runner's full prompt: its
+job, the message and the action rules. Every later message is sent alone, as
 "New message from node K:" and the message. The session's answer is the reply.
 
 One line per delivery goes to the --calls file: the node, the seconds it took
-and the tokens Codex recorded. Codex reports a session's running totals, so a
-delivery's tokens are the difference from the one before.
+and the tokens its CLI recorded. Codex reports a session's running totals, so
+a delivery's tokens are the difference from the one before. Claude Code
+reports each call's own tokens, and the session's running cost and models.
 """
 import glob
 import json
@@ -24,6 +26,7 @@ import sys
 import time
 
 KEYS = ("input_tokens", "cached_input_tokens", "output_tokens", "reasoning_output_tokens")
+CLAUDE_KEYS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
 
 
 def flag(name, default=None):
@@ -66,6 +69,33 @@ def call(codex, model, session, folder, text, limit):
     return reply, session, totals, p.stderr[-300:]
 
 
+def call_claude(claude, model, session, folder, text, limit):
+    """One delivery to a Claude Code session. Returns the reply (None if there was
+    none), the session's id, what the call used (its own tokens, and the
+    session's cost so far) and the end of any error."""
+    cmd = [claude, "-p", "--output-format", "json", "--model", model, *(["--resume", session] if session else [])]
+    # A session is resumed from its saved transcript, so saving has to be on.
+    env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_SKIP_PROMPT_HISTORY"}
+    try:
+        p = subprocess.run(cmd, cwd=folder, input=text, capture_output=True, text=True, timeout=limit, env=env)
+    except subprocess.TimeoutExpired:
+        return None, session, None, "no answer within the time limit"
+    try:
+        out = json.loads(p.stdout)
+    except ValueError:
+        return None, session, None, (p.stderr or p.stdout)[-300:]
+    if isinstance(out, list):  # every event of the call: its result is the last
+        out = next((e for e in reversed(out) if isinstance(e, dict) and e.get("type") == "result"), {})
+    session = out.get("session_id") or session
+    used = None
+    if isinstance(out.get("usage"), dict):
+        used = {k: out["usage"].get(k) or 0 for k in CLAUDE_KEYS}
+        used.update(cost_usd=out.get("total_cost_usd") or 0, model=" ".join(sorted(out.get("modelUsage") or {})))
+    if out.get("is_error") or not isinstance(out.get("result"), str):
+        return None, session, used, str(out.get("result") or out.get("subtype") or p.stderr)[-300:]
+    return out["result"], session, used, p.stderr[-300:]
+
+
 def ran_on(session):
     """The model Codex has on record for a session, or "" if it has none."""
     home = os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex")
@@ -94,7 +124,9 @@ def ran_on(session):
 def main():
     model, base, calls = flag("--model"), flag("--dir"), flag("--calls")
     deadline = float(flag("--deadline", "0"))
-    codex = os.environ.get("BARE_CODEX", "codex")
+    claude = flag("--backend", "codex") == "claude"
+    codex = os.environ.get("BARE_CLAUDE", "claude") if claude else os.environ.get("BARE_CODEX", "codex")
+    one = call_claude if claude else call
     sessions, before = {}, {}
     with open(calls, "a") as log:
         for line in sys.stdin:
@@ -110,19 +142,28 @@ def main():
                 os.makedirs(folder, exist_ok=True)
                 started = time.time()
                 text = prompt(record["first"], request)
-                reply, session, totals, err = call(codex, model, sessions.get(node), folder, text, left)
+                reply, session, totals, err = one(codex, model, sessions.get(node), folder, text, left)
                 if reply is None and totals is None and "time limit" not in err:
                     # The CLI failed before the model answered: once more, like a failed boot.
                     time.sleep(float(os.environ.get("BARE_RETRY_WAIT", "5")))
                     record["retried"] = True
-                    reply, session, totals, err = call(codex, model, session or sessions.get(node), folder, text,
-                                                       max(1.0, deadline - time.time()) if deadline else 3600.0)
-                if session and node not in sessions:
-                    sessions[node] = session
-                    record["model"] = ran_on(session)
-                if totals:
-                    record.update({k: totals.get(k, 0) - before.get(node, {}).get(k, 0) for k in KEYS})
-                    before[node] = totals
+                    reply, session, totals, err = one(codex, model, session or sessions.get(node), folder, text,
+                                                      max(1.0, deadline - time.time()) if deadline else 3600.0)
+                if claude:
+                    # Claude Code names the session to resume, and what each call used, call by call.
+                    if session:
+                        sessions[node] = session
+                    if totals:
+                        spent = totals["cost_usd"] - before.get(node, 0)
+                        before[node] = totals["cost_usd"]
+                        record.update(totals, cost_usd=round(spent if spent >= 0 else totals["cost_usd"], 8))
+                else:
+                    if session and node not in sessions:
+                        sessions[node] = session
+                        record["model"] = ran_on(session)
+                    if totals:
+                        record.update({k: totals.get(k, 0) - before.get(node, {}).get(k, 0) for k in KEYS})
+                        before[node] = totals
                 record.update(secs=round(time.time() - started, 1), answered=reply is not None)
                 if reply is None:
                     print(f"bare agent {node} did not answer delivery {request['n']}: {err.strip()[-200:]}",

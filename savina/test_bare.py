@@ -1,4 +1,4 @@
-"""The bare arm with no model: bare_agents.py over a stand-in for the Codex CLI.
+"""The bare arm with no model: bare_agents.py over a stand-in for the Codex and Claude Code CLIs.
 
 The stand-in answers a call by playing the scripted agents (mock_agents.py) over
 every message so far, so a whole run goes through the real delivery loop
@@ -22,12 +22,19 @@ ADAPTER = os.path.join(HERE, "bare_agents.py")
 # Deliveries each protocol takes when it is followed exactly.
 EXACT = {"philosophers": 120, "banking": 95, "boundedbuffer": 160, "philosophers-90": 336}
 FAKE = r'''#!/usr/bin/env python3
-"""A stand-in for `codex exec [resume ID] --json ... -`: one answer a call, with a session's running totals."""
+"""A stand-in for `codex exec [resume ID] --json ... -` and for `claude -p --output-format json [--resume ID]`:
+one answer a call, with a session's running totals as Codex gives them or the call's own as Claude Code does."""
 import json, os, subprocess, sys, uuid
 state, args = os.environ["FAKE_STATE"], sys.argv[1:]
-assert args[0] == "exec" and args[-1] == "-" and "--json" in args, args
-resumed = args[1] == "resume"
-session = args[2] if resumed else str(uuid.uuid4())
+claude = args[0] == "-p"
+if claude:
+    assert args[1:3] == ["--output-format", "json"] and "--model" in args, args
+    resumed = "--resume" in args
+    session = args[args.index("--resume") + 1] if resumed else str(uuid.uuid4())
+else:
+    assert args[0] == "exec" and args[-1] == "-" and "--json" in args, args
+    resumed = args[1] == "resume"
+    session = args[2] if resumed else str(uuid.uuid4())
 node = int(os.path.basename(os.getcwd()).split("-")[1])
 log = os.path.join(state, "prompts.jsonl")
 with open(log, "a") as f:
@@ -50,6 +57,12 @@ if os.environ.get("FAKE_BENCH"):
     played = subprocess.run([sys.executable, os.path.join(os.environ["FAKE_HERE"], "mock_agents.py"),
                              os.environ["FAKE_BENCH"], *os.environ.get("FAKE_FAULT", "").split()], input="\n".join(lines) + "\n", capture_output=True, text=True)
     reply = json.loads(played.stdout.strip().splitlines()[-1])["reply"]
+if claude:
+    print(json.dumps({"type": "result", "subtype": "success" if reply is not None else "error_during_execution",
+                      "is_error": reply is None, "result": reply, "session_id": session, "total_cost_usd": 0.002 * mine,
+                      "usage": {"input_tokens": 3, "cache_creation_input_tokens": 100,
+                                "cache_read_input_tokens": 20000, "output_tokens": 10}, "modelUsage": {"m": {}}}))
+    sys.exit(0)
 print(json.dumps({"type": "thread.started", "thread_id": session}))
 if reply is not None:
     print(json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": reply}}))
@@ -58,7 +71,7 @@ print(json.dumps({"type": "turn.completed", "usage": {"input_tokens": 1000 * min
 '''
 
 
-def stage(folder, fail_once=False):
+def stage(folder, fail_once=False, backend="codex"):
     """The stand-in CLI and its state in `folder`; returns the adapter's command and environment."""
     fake, state = os.path.join(folder, "codex"), os.path.join(folder, "state")
     with open(fake, "w") as f:
@@ -67,9 +80,9 @@ def stage(folder, fail_once=False):
     os.makedirs(state)
     if fail_once:
         open(os.path.join(state, "fail-once"), "w").close()
-    env = dict(os.environ, BARE_CODEX=fake, FAKE_STATE=state, FAKE_HERE=HERE, BARE_RETRY_WAIT="0",
+    env = dict(os.environ, BARE_CODEX=fake, BARE_CLAUDE=fake, FAKE_STATE=state, FAKE_HERE=HERE, BARE_RETRY_WAIT="0",
                CODEX_HOME=os.path.join(folder, "no-codex-home"))
-    cmd = [sys.executable, ADAPTER, "--model", "m", "--dir", os.path.join(folder, "agents"),
+    cmd = [sys.executable, ADAPTER, "--backend", backend, "--model", "m", "--dir", os.path.join(folder, "agents"),
            "--calls", os.path.join(folder, "calls.jsonl")]
     return cmd, env
 
@@ -80,9 +93,9 @@ def read(folder):
     return lines(os.path.join(folder, "calls.jsonl")), lines(os.path.join(folder, "state", "prompts.jsonl"))
 
 
-def drive(requests, deadline=None, fail_once=False):
+def drive(requests, deadline=None, fail_once=False, backend="codex"):
     with tempfile.TemporaryDirectory() as folder:
-        cmd, env = stage(folder, fail_once)
+        cmd, env = stage(folder, fail_once, backend)
         p = subprocess.run(cmd + (["--deadline", str(deadline)] if deadline else []), env=env, capture_output=True,
                            text=True, input="".join(json.dumps(r) + "\n" for r in requests))
         records, prompts = read(folder)
@@ -113,6 +126,15 @@ def test_a_delivery_is_charged_the_difference_in_its_sessions_running_totals():
     assert [(r["input_tokens"], r["cached_input_tokens"], r["output_tokens"]) for r in records] == [(1000, 800, 10)] * 3
 
 
+def test_claude_code_sessions_get_the_same_messages_and_each_call_is_charged_its_own():
+    replies, records, prompts = drive(THREE, backend="claude")
+    assert replies == ["answer 1 from node 1", "answer 2 from node 1", "answer 1 from node 2"], replies
+    assert [p["text"] for p in prompts] == [THREE[0]["payload"], "New message from node 2:\n\nhello", THREE[2]["payload"]]
+    assert prompts[1]["resumed"] and prompts[1]["session"] == prompts[0]["session"] != prompts[2]["session"]
+    assert [(r["input_tokens"], r["cache_creation_input_tokens"], r["cache_read_input_tokens"], r["output_tokens"],
+             r["cost_usd"], r["model"]) for r in records] == [(3, 100, 20000, 10, 0.002, "m")] * 3
+
+
 def test_nothing_is_sent_past_the_time_limit():
     replies, records, prompts = drive(THREE[:1], deadline=time.time() - 1)
     assert replies == [None] and records[0]["skipped"] and not prompts
@@ -124,30 +146,31 @@ def test_a_call_that_fails_before_the_model_answers_is_made_once_more():
 
 
 def test_whole_runs_through_the_runner_are_scored_as_the_agent_arm_is():
-    for bench, deliveries in EXACT.items():
+    for backend, (bench, deliveries) in ((b, e) for b in ("codex", "claude") for e in EXACT.items()):
         with tempfile.TemporaryDirectory() as folder:
-            cmd, env = stage(folder)
+            cmd, env = stage(folder, backend=backend)
             out = subprocess.run([BIN, "simulate", "--spec", os.path.join(HERE, "specs", f"{bench}.json"),
                                   "--max-messages", str(spec.FUSE[bench]), "--agents", " ".join(cmd)],
                                  env=dict(env, FAKE_BENCH=bench), capture_output=True, text=True).stdout
             result = json.loads(out[out.index("{"):])
             score = check.agent(bench, result, 0, "")
             records, prompts = read(folder)
-            assert score["cause"] == "success" and result["hops"] == deliveries, (bench, score, result.get("hops"))
-            assert len(records) == deliveries and sum(r["first"] for r in records) == spec.N + 1, bench
+            assert score["cause"] == "success" and result["hops"] == deliveries, (backend, bench, score)
+            assert len(records) == deliveries and sum(r["first"] for r in records) == spec.N + 1, (backend, bench)
             # One whole prompt for each agent, and the message alone every time after.
-            assert sum("How to act." in p["text"] for p in prompts) == spec.N + 1, bench
+            assert sum("How to act." in p["text"] for p in prompts) == spec.N + 1, (backend, bench)
 
 
 def test_through_the_runner_a_session_that_gives_no_answer_is_a_runtime_failure():
-    with tempfile.TemporaryDirectory() as folder:
-        cmd, env = stage(folder)
-        out = subprocess.run([BIN, "simulate", "--spec", os.path.join(HERE, "specs", "boundedbuffer.json"),
-                              "--max-messages", str(spec.FUSE["boundedbuffer"]), "--agents", " ".join(cmd)],
-                             env=dict(env, FAKE_BENCH="boundedbuffer", FAKE_FAULT="silent"), capture_output=True,
-                             text=True).stdout
-        score = check.agent("boundedbuffer", json.loads(out[out.index("{"):]), 0, "")
-        assert not score["success"] and score["cause"] == "runtime", score
+    for backend in ("codex", "claude"):
+        with tempfile.TemporaryDirectory() as folder:
+            cmd, env = stage(folder, backend=backend)
+            out = subprocess.run([BIN, "simulate", "--spec", os.path.join(HERE, "specs", "boundedbuffer.json"),
+                                  "--max-messages", str(spec.FUSE["boundedbuffer"]), "--agents", " ".join(cmd)],
+                                 env=dict(env, FAKE_BENCH="boundedbuffer", FAKE_FAULT="silent"), capture_output=True,
+                                 text=True).stdout
+            score = check.agent("boundedbuffer", json.loads(out[out.index("{"):]), 0, "")
+            assert not score["success"] and score["cause"] == "runtime", (backend, score)
 
 
 if __name__ == "__main__":

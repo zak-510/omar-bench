@@ -1,8 +1,8 @@
 # Pre-registration: coordination reliability
 
-Frozen at tag `prereg-v1` on 2026-11-21 and amended by tag since. The last
-tag is `prereg-v13`, which was not run. `prereg-v14` is written here and is
-not tagged yet. Every change and its reason is in [CHANGES.md](CHANGES.md).
+Frozen at tag `prereg-v1` on 2026-11-21 and amended by tag since. The current
+tag is `prereg-v14`; `prereg-v13` was tagged and not run. Every change and its
+reason is in [CHANGES.md](CHANGES.md).
 No counted run starts before its tag. Pilot runs are kept in `results/pilot/`
 and never count.
 
@@ -232,7 +232,7 @@ are reported apart.
 | Cause | What it is | Counts as an outcome |
 |---|---|---|
 | success | The run finished and every rule above held | Yes |
-| safety | A rule was broken: a fork held by two, an overdraft, a covered transfer refused, a wrong ledger, a buffer overflow, an item handed out twice | Yes |
+| safety | A rule was broken: a fork held by two, an overdraft, a covered transfer refused, a wrong ledger, a buffer overflow, an item handed out twice or to a consumer that still holds one | Yes |
 | noncompletion | The work was not finished: deadlock, silence between agents, the delivery cut, or a run ended before its work was done | Yes |
 | protocol | `agent` arm: the run failed and a message was lost or unreadable (an address that names no node, two messages in one reply, a message the protocol has no place for) | Yes |
 | runtime | The machinery of the arm failed: agents that did not start, an agent that never answered a delivered request, the runtime failing to deliver or exiting with an error | Yes |
@@ -339,7 +339,8 @@ message is a failure in it, like any other. Secondary, and named now:
 - beside every test, the same test counting only the trials that broke a rule
   of their job (a fork held by two, an overdraft, a covered transfer refused,
   a wrong amount or payee, a wrong ledger, a buffer overflow, an item handed
-  out twice), under whichever cause they are filed.
+  out twice or to a consumer that still holds one), under whichever cause
+  they are filed.
 
 Tokens are reported per job for each arm beside its deliveries or model
 calls, and on Claude Code as cost too.
@@ -377,6 +378,7 @@ Raw logs, CSVs and each run's command are published with the results.
 | `prereg-v11` | `gpt-6-luna` | Philosophers, Banking, BoundedBuffer | 4 x 8 GiB | 2026-11-29 00:00 UTC, or 98% of the week's Codex use |
 | `prereg-v12` | `gpt-6-luna`, `gpt-6.1-sol` | Philosophers, Banking, BoundedBuffer | 2 x 8 GiB each | 2026-12-02 12:00 UTC, or 98% of the week's Codex use |
 | `prereg-v13` | `gpt-6-luna`, `gpt-6.1-sol`, `claude-haiku-5-5` | Philosophers, Banking, BoundedBuffer, Philosophers-90, in the `bare` and `dsl` arms | up to 4 x 8 GiB | not run: `prereg-v14` takes its place |
+| `prereg-v14` | `gpt-6-luna`, `gpt-6.1-sol`, `claude-haiku-5-5` | The four jobs in the `dsl` arm, the matched jobs in the `bare` and `remind` arms, the earlier protocols in the `bare` arm | 2 x 8 GiB for each Codex model, then all 4 for Claude | Codex: 2026-12-08 00:00 UTC, or 98% of the week's Codex use. Claude: 2026-12-09 00:00 UTC |
 
 Runs under earlier tags were stopped or replaced, for the reasons in
 CHANGES.md. Every tag's trials are kept and are published under

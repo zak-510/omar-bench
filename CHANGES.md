@@ -607,7 +607,7 @@ request, once the scheduler's usage-limit checks, which belong to neither arm,
 are set aside. The recorder was tried beside one `dsl` Banking run on each
 CLI: 64 calls on `gpt-6.1-sol` and 75 on `claude-haiku-5-5`, for 30 tasks.
 
-**`prereg-v14`, not yet tagged: the same protocol in both arms, a `remind` arm, and rule-breaking tested apart.**
+**`prereg-v14`, 2026-12-04: the same protocol in both arms, a `remind` arm, and rule-breaking tested apart.**
 The v13 pilots put plain sessions beside the `dsl` arm for the first time, and
 the two arms were not following the same protocol. A `bare` arbitrator or
 manager that cannot meet a request refuses it, and the agent asks again: 50 of
@@ -642,35 +642,44 @@ What v14 changes:
 6. *Scoring the matched jobs.* The matched Banking's balances are read from the
    teller's answer. An item leaves the matched BoundedBuffer's buffer in the turn
    that hands it out: read at delivery, a correct manager could be shown
-   holding four.
+   holding four. The scorer has always counted an item given to a consumer
+   that still holds one as a broken rule; PREREGISTRATION.md now names it.
+7. *OMAR.* The `dsl` arm moves to OMAR's main branch at commit `b14a075`
+   (2026-12-04). It has two changes we proposed from the v13 pilots' call
+   records, both merged by OMAR's maintainers: omar-os/omar#489 ends a Claude
+   Code agent's turn when its completion is accepted, and omar-os/omar#491
+   lets an agent give its results in the call that completes its task. The
+   programs are unchanged.
 
 `savina/sweep.py` gains `--arm remind` and the matched jobs, and
 `run/schedule.py` runs `--arms bare,remind,dsl`. The report gives ratios to
 two decimals.
 
-*Pilots*, uncounted, three runs a job and model unless said, plain sessions in
-the `bare` arm. The `dsl` figures are that arm's pilots on OMAR's main with
-omar-os/omar#489 and #491 built in.
+*Pilots*, uncounted, three runs a job in the `bare` arm unless said. On the
+matched jobs `claude-haiku-5-5` was correct in 1 of 3 Philosophers runs (two
+were lost to a philosopher's empty or unaddressed first reply), 3 of 3 of
+BoundedBuffer and of Banking, and its one 90-round run. `gpt-6-luna` was
+correct in 1 of 3, 1 of 3 and 2 of 3, and not at 90 rounds; three of its six
+failures broke a rule, and in the others the run went quiet. With reminders,
+on the earlier protocols, Haiku was correct in 7 of 10 runs against 5 of 10,
+and luna in 5 of 10 either way. The matched arbitrator's rule was reworded
+once, after Haiku's arbitrator misread it in two of three runs.
+`gpt-6.1-sol`'s provider did not answer during the pilots.
 
-- `claude-haiku-5-5`: matched Philosophers 1 of 3 correct, on 1.6 million tokens
-  against the `dsl` arm's 1.1 million (in the other two a philosopher's first
-  reply was empty or had no address); at 90 rounds correct, 5.1 million
-  against 3.7 million; matched BoundedBuffer 3 of 3, 2.9 million against 2.1
-  million; matched Banking 3 of 3, 1.2 million against 1.0 million.
-- `gpt-6-luna`: matched Philosophers 1 of 3, 1.1 million against 1.1 million,
-  and not correct at 90 rounds; matched BoundedBuffer 1 of 3, 2.1 million against
-  2.2 million; matched Banking 2 of 3, 0.9 million against 1.1 million. Three
-  of its six failures broke a rule (a fork held by two, an item handed out
-  twice, a buffer overflow). In the others the coordinator lost track and the
-  run went quiet.
-- `gpt-6.1-sol`: its provider did not answer during the pilots. Its pilot of
-  the matched jobs runs before the tag.
-- Reminders, on the earlier protocols, one 90-round run included:
-  `claude-haiku-5-5` 7 of 10 correct against 5 of 10 without, on 17% to 25%
-  more tokens; `gpt-6-luna` 5 of 10 with and without.
-- The matched arbitrator's rule was reworded once. As first written, Haiku's
-  arbitrator took a 'done' not to ask for the forks again unless it said so,
-  and two of three runs went quiet after 20 deliveries.
+*Run under this tag* (entered before it starts): `gpt-6.1-sol` and
+`gpt-6-luna` on two machines each, then `claude-haiku-5-5` on all four. A
+model runs 700 trials: 60 of each job in the `dsl` arm and of each matched
+job in the `bare` and `remind` arms (30 at 90 rounds), and 20 of each earlier
+protocol in the `bare` arm (10 at 90 rounds). The Codex runs stop at
+2026-12-08 00:00 UTC or at 98% of the week's Codex use, the Claude run at
+2026-12-09 00:00 UTC.
 
-*Still to enter before the tag*: OMAR's commit, once omar-os/omar#489 and #491
-are merged; the run's machines and stop times; and what was validated.
+*Validated* before the tag: the tests that need no model on each machine,
+then one uncounted trial of every cell through the scheduler, 16 a model.
+The `dsl` arm was correct in all 12 runs. In the plain arms `gpt-6.1-sol` was
+correct in 12 of 12, `claude-haiku-5-5` in 10 and `gpt-6-luna` in 8; three of
+the six failures broke a rule and three went quiet. Every correct matched run
+took its 61, 70, 130 or 190 deliveries. Where both were correct, a matched
+`bare` run used 0.91 to 1.05 times the `dsl` run's tokens on Codex and 1.28
+to 1.78 times on Claude Code. The recorder's token count was within 2% of the
+harness's in every trial.

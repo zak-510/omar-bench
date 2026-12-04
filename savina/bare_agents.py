@@ -4,13 +4,15 @@
 The runner drives them in place of OMAR's agents:
 
   omar-mass simulate --spec savina/specs/<bench>.json --max-messages N \\
-      --agents "python3 savina/bare_agents.py --backend codex|claude --model M --dir D --calls F --deadline T"
+      --agents "python3 savina/bare_agents.py --backend codex|claude --model M --dir D --calls F --deadline T [--remind]"
 
 Each node is one session of its own, started in an empty folder: Codex
 (`codex exec`, then `codex exec resume`) or Claude Code (`claude -p`, then
 `claude -p --resume`). A node's first message is the runner's full prompt: its
 job, the message and the action rules. Every later message is sent alone, as
 "New message from node K:" and the message. The session's answer is the reply.
+With --remind (the `remind` arm), each later message is followed by the node's
+protocol, word for word as its first prompt gave it.
 
 One line per delivery goes to the --calls file: the node, the seconds it took
 and the tokens its CLI recorded. Codex reports a session's running totals, so
@@ -28,6 +30,9 @@ import time
 
 KEYS = ("input_tokens", "cached_input_tokens", "output_tokens", "reasoning_output_tokens")
 CLAUDE_KEYS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
+# Claude Code's tools for waiting or for a later turn. A session is called once for each message and its answer is
+# taken when the call returns, so one that set its own wake-up held the whole run still.
+CLAUDE_OFF = "ScheduleWakeup,CronCreate,Monitor"
 
 
 def flag(name, default=None):
@@ -38,11 +43,15 @@ def sender(node):
     return "the experimenter" if node == 0 else f"node {node}"
 
 
-def prompt(first, request):
-    """The whole prompt the first time, the message alone after that."""
+def prompt(first, request, remind=False):
+    """The whole prompt the first time, the message alone after that. With `remind`,
+    each later message is followed by the node's protocol, word for word as its
+    first prompt gave it."""
     if first:
         return request["payload"]
-    return f"New message from {sender(request['from'])}:\n\n{request['body']}"
+    text = f"New message from {sender(request['from'])}:\n\n{request['body']}"
+    protocol = next((p for p in request["payload"].split("\n\n") if p.startswith("Protocol.")), "") if remind else ""
+    return f"{text}\n\nA reminder of your protocol:\n\n{protocol}" if protocol else text
 
 
 def call(codex, model, session, folder, text, limit):
@@ -74,7 +83,8 @@ def call_claude(claude, model, session, folder, text, limit):
     """One delivery to a Claude Code session. Returns the reply (None if there was
     none), the session's id, its running totals (tokens and cost over every
     model it used) and the end of any error."""
-    cmd = [claude, "-p", "--output-format", "json", "--model", model, *(["--resume", session] if session else [])]
+    cmd = [claude, "-p", "--output-format", "json", "--model", model, "--disallowedTools", CLAUDE_OFF,
+           *(["--resume", session] if session else [])]
     # A session is resumed from its saved transcript, so saving has to be on.
     env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_SKIP_PROMPT_HISTORY"}
     try:
@@ -131,6 +141,7 @@ def main():
     claude = flag("--backend", "codex") == "claude"
     codex = os.environ.get("BARE_CLAUDE", "claude") if claude else os.environ.get("BARE_CODEX", "codex")
     one = call_claude if claude else call
+    remind = "--remind" in sys.argv
     sessions, before = {}, {}
     with open(calls, "a") as log:
         for line in sys.stdin:
@@ -145,7 +156,7 @@ def main():
                 folder = os.path.join(base, f"node-{node}")
                 os.makedirs(folder, exist_ok=True)
                 started = time.time()
-                text = prompt(record["first"], request)
+                text = prompt(record["first"], request, remind)
                 reply, session, totals, err = one(codex, model, sessions.get(node), folder, text, left)
                 if reply is None and totals is None and "time limit" not in err:
                     # The CLI failed before the model answered: once more, like a failed boot.

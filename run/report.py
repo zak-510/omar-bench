@@ -27,6 +27,19 @@ Under each benchmark is a one-sided Fisher test of its two arms, and under a
 model's benchmarks one test of them all together, stratified by benchmark. That
 is the primary test of runs from prereg-v11 on. For earlier tags it was not
 named before the run, and is to be read as found afterwards.
+
+From prereg-v14 the primary test is of the bare arm in the matched jobs
+(savina/spec.py, `MATCHED`), each set against the dsl arm of the job it is a
+variant of. The three 30-round ones are tested together. The `remind` arm is
+tested in the same way, as a secondary test. The 90-round job and the earlier
+tags' protocols are tested job by job, and are in no test of the jobs
+together.
+
+Beside every test is the same test of the trials that broke a rule of their
+job (a fork held by two, an overdraft, a wrong ledger, a buffer overflow, an
+item handed out twice), whatever cause they are filed under. It is secondary:
+a trial lost to a message that was dropped or could not be read is a failure,
+and counts in the tests above.
 """
 import collections
 import csv
@@ -36,7 +49,9 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "savina"))
 import plan  # noqa: E402
+import spec  # noqa: E402
 
 HEADINGS = (("ok", "success"), ("safety", "safety"), ("incomplete", "noncompletion"),
             ("protocol", "protocol"), ("runtime", "runtime"))
@@ -86,8 +101,15 @@ def excluded(folder):
     return {(r["unit"], r["arm"], r["trial"]): r["reason"] for r in csv.DictReader(open(path))}
 
 
+def broke_a_rule(row):
+    """Whether a trial broke a rule of its job. A failed trial that also lost a
+    message is filed under protocol, so the cause alone does not say."""
+    return row["cause"] == "safety" or any(float(row.get(k) or 0) > 0 for k in (
+        "safety_violations", "overflows", "overdrafts", "wrongful_denials", "wrong_transfers"))
+
+
 def savina(roots):
-    planned = {(u.name, u.arm): u.trials for u in plan.units() + plan.bare()}
+    planned = {(u.name, u.arm): u.trials for u in plan.units() + [u for arm in plan.PLAIN for u in plan.bare(arm)]}
     cells = collections.defaultdict(list)
     void = collections.defaultdict(list)
     old = 0
@@ -110,51 +132,65 @@ def savina(roots):
         return
     # Beside a bare arm, the dsl arm runs as many trials as it does.
     for model, bench, arm in list(cells) + list(void):
-        if arm == "bare":
-            planned[(model, bench, "dsl")] = planned[(bench, "bare")]
+        if arm in plan.PLAIN and bench in spec.MATCHED:
+            planned[(model, spec.MATCHED[bench], "dsl")] = planned[(bench, arm)]
     print("SAVINA")
-    print(f"{'model':18} {'benchmark':16} {'arm':6} {'plan':>4} {'run':>4} {'not':>4} {'cnt':>4} "
+    print(f"{'model':18} {'benchmark':24} {'arm':6} {'plan':>4} {'run':>4} {'not':>4} {'cnt':>4} "
           + " ".join(f"{h:>10}" for h, _ in HEADINGS) + f"  {'ok/counted (95% CI)':22} {'mean s':>6}")
     for model in sorted({k[0] for k in list(cells) + list(void)}):
-        together = {"agent": [], "bare": []}
+        together = {"agent": [], "bare": [], "remind": []}
         for bench in sorted({k[1] for k in list(cells) + list(void) if k[0] == model}):
             fails = {}
-            for arm in ("agent", "bare", "dsl"):
+            for arm in ("agent", "bare", "remind", "dsl"):
                 key = (model, bench, arm)
                 n_plan = planned.get(key, planned.get((bench, arm), 0))
                 rows = sorted(cells.get(key, []), key=lambda r: r["started_at"])
                 if not rows and not void.get(key):
-                    fails[arm] = (0, 0, 0)
+                    fails[arm] = (0, 0, 0, 0)
                     continue
                 counted = rows[:n_plan] if n_plan else rows
                 by = collections.Counter(r["cause"] for r in counted)
                 ok, n = by["success"], len(counted)
                 lo, hi = wilson(ok, n)
                 secs = [float(r["secs"]) for r in counted if r.get("secs")]
-                fails[arm] = (n - ok, n, by["runtime"])
-                print(f"{model:18} {bench:16} {arm:6} {n_plan:>4} {len(rows) + len(void.get(key, [])):>4} "
+                fails[arm] = (n - ok, n, by["runtime"], sum(map(broke_a_rule, counted)))
+                print(f"{model:18} {bench:24} {arm:6} {n_plan:>4} {len(rows) + len(void.get(key, [])):>4} "
                       f"{len(void.get(key, [])):>4} {n:>4} "
                       + " ".join(f"{by[c]:>10}" for _, c in HEADINGS)
                       + (f"  {ok}/{n} [{lo:.0%}, {hi:.0%}]".ljust(24) if n else "  -".ljust(24))
                       + (f" {sum(secs) / len(secs):>6.0f}" if secs else "")
                       + (f"  (+{len(rows) - n} past plan, not counted)" if len(rows) > n else "")
                       + ("  UNDERPOWERED" if n < n_plan else ""))
-            fd, nd, rd = fails["dsl"]
-            for other in ("agent", "bare"):  # the arm whose agents coordinate
-                fa, na, ra = fails[other]
+            twin = spec.MATCHED.get(bench)
+            if twin:  # the dsl arm's counted trials of the job itself
+                key = (model, twin, "dsl")
+                rows = sorted(cells.get(key, []), key=lambda r: r["started_at"])
+                rows = rows[:planned.get(key, planned.get((twin, "dsl"), 0)) or None]
+                by = collections.Counter(r["cause"] for r in rows)
+                fails["dsl"] = (len(rows) - by["success"], len(rows), by["runtime"], sum(map(broke_a_rule, rows)))
+            fd, nd, rd, bd = fails["dsl"]
+            for other in ("agent", "bare", "remind"):  # the arm whose agents coordinate
+                fa, na, ra, ba = fails[other]
                 if na and nd:
-                    print(f"{'':18} {bench:16} failures, {other} vs dsl: {fa}/{na} vs {fd}/{nd}, one-sided Fisher "
+                    print(f"{'':18} {bench:24} failures, {other} vs dsl{' of ' + twin if twin else ''}: "
+                          f"{fa}/{na} vs {fd}/{nd}, one-sided Fisher "
                           f"p = {fisher(fa, na, fd, nd):.3f}; leaving runtime failures out: {fa - ra}/{na - ra} vs "
-                          f"{fd - rd}/{nd - rd}, p = {fisher(fa - ra, na - ra, fd - rd, nd - rd):.3f}")
-                    together[other].append((fa, na, ra, fd, nd, rd))
-        for other, since in (("agent", "prereg-v11"), ("bare", "prereg-v13")):
+                          f"{fd - rd}/{nd - rd}, p = {fisher(fa - ra, na - ra, fd - rd, nd - rd):.3f}; "
+                          f"a rule broken: {ba}/{na} vs {bd}/{nd}, p = {fisher(ba, na, bd, nd):.3f}")
+                    # One test of the 30-round jobs together: for a plain arm, the matched ones.
+                    if other == "agent" or (twin and spec.PHILOSOPHER_MEALS.get(bench, spec.MEALS) == spec.MEALS):
+                        together[other].append((fa, na, ra, fd, nd, rd, ba, bd))
+        for other, since in (("agent", "primary from prereg-v11"), ("bare", "primary from prereg-v14"),
+                             ("remind", "secondary")):
             if len(together[other]) > 1:
-                fa, na, ra, fd, nd, rd = (sum(column) for column in zip(*together[other]))
-                print(f"{'':18} {'all ' + str(len(together[other])) + ' together':16} failures, {other} vs dsl: "
-                      f"{fa}/{na} vs {fd}/{nd}, one-sided exact test stratified by benchmark (primary from {since}) p = "
-                      f"{stratified([(a, n, d, m) for a, n, _, d, m, _ in together[other]]):.3f}; "
+                fa, na, ra, fd, nd, rd, ba, bd = (sum(column) for column in zip(*together[other]))
+                print(f"{'':18} {'all ' + str(len(together[other])) + ' together':24} failures, {other} vs dsl: "
+                      f"{fa}/{na} vs {fd}/{nd}, one-sided exact test stratified by benchmark ({since}) p = "
+                      f"{stratified([(a, n, d, m) for a, n, _, d, m, _, _, _ in together[other]]):.3f}; "
                       f"leaving runtime failures out: {fa - ra}/{na - ra} vs {fd - rd}/{nd - rd}, p = "
-                      f"{stratified([(a - r, n - r, d - s, m - s) for a, n, r, d, m, s in together[other]]):.3f}")
+                      f"{stratified([(a - r, n - r, d - s, m - s) for a, n, r, d, m, s, _, _ in together[other]]):.3f}; "
+                      f"a rule broken: {ba}/{na} vs {bd}/{nd}, p = "
+                      f"{stratified([(x, n, y, m) for _, n, _, _, m, _, x, y in together[other]]):.3f}")
     reasons = collections.Counter((k[0], k[1], k[2], r.split(":")[0]) for k, rs in void.items() for r in rs)
     if reasons:
         print("\nnot counted, and run again:")
@@ -190,27 +226,31 @@ def tokens(cells, planned):
     if not rows:
         return
     print("\nTOKENS AND COST per trial (mean over the counted trials whose every agent was metered; cost as the CLI records it)")
-    print(f"{'model':18} {'benchmark':16} {'arm':6} {'metered':>9} {'output':>9} {'input':>8} {'cache write':>12} "
+    print(f"{'model':18} {'benchmark':24} {'arm':6} {'metered':>9} {'output':>9} {'input':>8} {'cache write':>12} "
           f"{'cache read':>12} {'cost $':>8} {'all tokens':>12}  ran on")
     for model, bench, arm, n, of, out, inp, cw, cr, cost, models in rows:
-        print(f"{model:18} {bench:16} {arm:6} {f'{n}/{of}':>9} {out:>9,.0f} {inp:>8,.0f} {cw:>12,.0f} {cr:>12,.0f} "
+        print(f"{model:18} {bench:24} {arm:6} {f'{n}/{of}':>9} {out:>9,.0f} {inp:>8,.0f} {cw:>12,.0f} {cr:>12,.0f} "
               f"{'-' if cost is None else format(cost, '.3f'):>8} {out + inp + cw + cr:>12,.0f}  {models}")
-    def per_correct(key, every, dsl_every):
+    def per_correct(key, every, other, other_every):
         """All the tokens an arm's trials used, failed ones too, over the trials that succeeded."""
-        (n, ok), (dsl_n, dsl_ok) = right[key], right[(key[0], key[1], "dsl")]
-        if not ok or not dsl_ok:
-            return f"; no correct {key[2] if not ok else 'dsl'} trial"
-        mine, dsl = every * n / ok, dsl_every * dsl_n / dsl_ok
-        return f"; per correct trial {mine / dsl:.1f}x ({mine:,.0f} against {dsl:,.0f})"
+        (n, ok), (other_n, other_ok) = right[key], right[other]
+        if not ok or not other_ok:
+            return f"; no correct {key[2] if not ok else other[2]} trial"
+        mine, theirs = every * n / ok, other_every * other_n / other_ok
+        return f"; per correct trial {mine / theirs:.2f}x ({mine:,.0f} against {theirs:,.0f})"
 
     by = {(model, bench, arm): (out, cost, out + inp + cw + cr)
           for model, bench, arm, _, _, out, inp, cw, cr, cost, _ in rows}
     for (model, bench, arm), (out, cost, every) in sorted(by.items()):
-        dsl_out, dsl_cost, dsl_every = by.get((model, bench, "dsl"), (0, None, 0))
-        if arm in ("agent", "bare") and dsl_out and dsl_every:
-            print(f"{'':18} {bench:16} {arm} arm over dsl arm: {out / dsl_out:.1f}x the output tokens, "
-                  + (f"{cost / dsl_cost:.1f}x the cost, " if cost and dsl_cost else "")
-                  + f"{every / dsl_every:.1f}x all tokens" + per_correct((model, bench, arm), every, dsl_every))
+        # Against the dsl arm (of the job itself, for a matched job), and the remind arm against the bare arm too.
+        others = [(model, spec.MATCHED.get(bench, bench), "dsl")] * (arm != "dsl") + [(model, bench, "bare")] * (arm == "remind")
+        for other in others:
+            their_out, their_cost, their_every = by.get(other, (0, None, 0))
+            if their_out and their_every:
+                name = other[2] + " arm" + (f" of {other[1]}" if other[1] != bench else "")
+                print(f"{'':18} {bench:24} {arm} arm over {name}: {out / their_out:.2f}x the output tokens, "
+                      + (f"{cost / their_cost:.2f}x the cost, " if cost and their_cost else "")
+                      + f"{every / their_every:.2f}x all tokens" + per_correct((model, bench, arm), every, other, their_every))
 
 
 EXPECT = {("all", f): "no" for f in "123"}

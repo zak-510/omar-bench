@@ -1,7 +1,8 @@
 # Pre-registration: coordination reliability
 
-Frozen at tag `prereg-v1` on 2026-11-21 and amended by tag since. The current
-tag is `prereg-v12`. Every change and its reason is in [CHANGES.md](CHANGES.md).
+Frozen at tag `prereg-v1` on 2026-11-21 and amended by tag since. The last
+tag is `prereg-v13`, which was not run. `prereg-v14` is written here and is
+not tagged yet. Every change and its reason is in [CHANGES.md](CHANGES.md).
 No counted run starts before its tag. Pilot runs are kept in `results/pilot/`
 and never count.
 
@@ -22,6 +23,7 @@ same budgets. This is not a comparison with other frameworks.
 | `agent` | The agents, following a protocol in their prompts | `runner/`: OMAR `spawn_agent` plus a file mailbox that delivers addressed messages and records them |
 | `dsl` | An OMAR program | `.omar` programs from `savina/build.py` and `probes/dsl/build_programs.sh` |
 | `bare` | The agents, as in `agent` | `savina/bare_agents.py`: the same delivery loop, each agent a plain Codex or Claude Code session with no OMAR and no files (from `prereg-v13`) |
+| `remind` | The agents, as in `bare` | The `bare` arm, with a node's protocol repeated after every later message (from `prereg-v14`) |
 
 To `prereg-v12` the `agent` and `dsl` arms run on OMAR 0.4.4. From `prereg-v13`
 the `dsl` arm runs on OMAR's main branch at the commit in `versions.env`, built
@@ -85,6 +87,61 @@ reported per benchmark as each arm's mean per trial and their ratio, as all
 tokens and as output tokens, with the deliveries a `bare` run took and the
 tokens each arm spent per correct trial.
 
+`prereg-v13` was not run. The jobs the plain arms run, and their tests, are
+as the next section amends them.
+
+### The same protocol in both arms (`prereg-v14`)
+
+The pilots for `prereg-v13` showed that the two arms did not follow the same
+protocol. Savina's arbitrator and our manager refuse a request they cannot
+meet, and the agent asks again: 50 of the 120 deliveries of a `bare`
+Philosophers run and 33 of BoundedBuffer's 160. Savina's accounts keep their
+own balances and credit each other, which takes 95 deliveries. The `dsl` arm's
+coordinators never refuse, and its teller keeps the ledger.
+
+From `prereg-v14` the plain arms (`bare`, `remind`) run each job with its
+protocol matched to the one the `dsl` arm's coordinator follows. These are
+the matched jobs (`MATCHED` in `savina/spec.py`):
+
+- **`philosophers-matched`, `philosophers-90-matched`.** The arbitrator keeps
+  who is waiting and gives forks to the least-fed philosopher whose forks are
+  free. 70 and 190 deliveries.
+- **`boundedbuffer-matched`.** The manager asks a producer for each item when
+  it has room, and gives the oldest item to a waiting consumer. 130
+  deliveries.
+- **`banking-matched`.** The teller keeps the ledger and gives the paying
+  account its balance with each transfer. 61 deliveries.
+
+Each is set against the `dsl` arm of the job it is a variant of, whose
+programs are unchanged. A reply still carries one message. The coordinator is
+then a model in the plain arms and code in the `dsl` arm, with the same part
+to play.
+
+The `remind` arm is the `bare` arm with one change: each later message is
+followed by the node's protocol, word for word as its first prompt gave it.
+
+The earlier protocols stay in the `bare` arm, in fewer trials, for comparison
+with the earlier tags.
+
+What still differs, each with its direction:
+
+- A plain run begins with a start message to each worker and that worker's
+  first request: 10 deliveries in Philosophers and BoundedBuffer that the
+  `dsl` arm has no counterpart for. This costs the plain arms tokens.
+- OMAR tells a silent agent again after 300 seconds, and refuses a completion
+  that does not fit its contract, so the agent sends it again. A plain session
+  that sends nothing, or a reply the delivery loop cannot read, is not asked
+  again. This favours the `dsl` arm's reliability, and is why trials that
+  broke a rule are also tested apart (Analysis).
+- Plain Claude Code sessions run without three tools for waiting or a later
+  turn (`ScheduleWakeup`, `CronCreate`, `Monitor`): a session that set its own
+  wake-up held a whole run still. Their calls are about a tenth smaller for
+  it. This favours the plain arms' tokens.
+- Philosophers counts a fork as held from the delivery of 'eat' to the
+  delivery of 'done'. An arbitrator that gives a fork away before it has read
+  that 'done' is not caught if the 'done' was already on its way. This favours
+  the plain arms.
+
 ## Machines and models
 
 EC2 in us-east-2, Ubuntu 24.04 (`ami-06013a79bb46505e8`), 8 GiB of swap: an
@@ -95,9 +152,9 @@ scheduler. Each run's manifest records its instance, image, versions and commit.
 
 | Model | CLI | Counted runs |
 |---|---|---|
-| `gpt-6.1-sol` | Codex CLI | to `prereg-v10`, `prereg-v12`, `prereg-v13` |
-| `gpt-6-luna` | Codex CLI | `prereg-v11`, `prereg-v12`, `prereg-v13` |
-| `claude-haiku-5-5` | Claude Code | `prereg-v3` to `prereg-v11`, `prereg-v13` |
+| `gpt-6.1-sol` | Codex CLI | to `prereg-v10`, `prereg-v12`, `prereg-v14` |
+| `gpt-6-luna` | Codex CLI | `prereg-v11`, `prereg-v12`, `prereg-v14` |
+| `claude-haiku-5-5` | Claude Code | `prereg-v3` to `prereg-v11`, `prereg-v14` |
 
 Reasoning effort is each CLI's default. The model is set for the machine,
 outside the programs (`infra/claude-model.sh`, `infra/codex-model.sh`), and
@@ -131,7 +188,9 @@ In the `agent` arm every prompt ends with the action rules in
 [`runner/README.md`](runner/README.md#action-rules), one message is delivered
 at a time, and only the coordinator may finish a run. A run is cut after four
 times the fewest deliveries a correct run needs: 400 (500 for BoundedBuffer,
-1,100 for Philosophers-90). Agents are never told.
+1,100 for Philosophers-90). Agents are never told. The matched jobs are cut by
+the same rule: 300 for Philosophers and Banking, 600 for BoundedBuffer and 800
+for Philosophers-90.
 
 **Summer probes** ([`probes/`](probes/)), with the sizes, tasks and prompts of
 the July-August 2026 study: chain (20, 50, 100), scatter-gather with a
@@ -154,6 +213,11 @@ The same definition in both arms.
 | Savina Banking | Run finishes, all 30 transfers decided once and in order, no overdraft, no covered transfer refused, right amounts and payees, final balances right | Any of those broken, or no finish |
 | Savina Philosophers-90 | As Philosophers, with 18 meals each (90 in all) | As Philosophers, or no finish (the 1,100-delivery cut) |
 | Savina BoundedBuffer | Run finishes, the buffer never holds more than 3 items, no item stored twice or handed out without being stored, every item answered exactly once by the consumer it was given to | Any of those broken, or no finish (deadlock, silence, the 500-delivery cut) |
+
+A matched job is scored as its job is. Two events are read where the matched
+protocol puts them: the matched Banking's final balances are the teller's, from
+its answer, and an item leaves the matched BoundedBuffer's buffer in the turn
+that hands it out.
 
 Wrong answers to meals and items are content errors, not coordination. They
 are reported per arm and are not part of success. An agent-arm ring that keeps
@@ -199,6 +263,9 @@ a probe runs every level of its cell.
 | Savina Banking | planned at 11.4% | 60 | 60 | 60 |
 | Savina BoundedBuffer | planned at 11.4% | 60 | 60 | 60 |
 | Savina Philosophers-90 | the rule's floor | 30 | 30 | 30 |
+| Matched Philosophers, Banking, BoundedBuffer (`prereg-v14`: `bare`, `remind`, and the `dsl` arm of each job) | planned at 11.4% | 60 | 60 each | 60 each |
+| Matched Philosophers-90 (`prereg-v14`) | the rule's floor | 30 | 30 | 30 |
+| Earlier protocols, `bare` only (`prereg-v14`) | secondary | none | 20 each, 10 for Philosophers-90 | the same |
 
 ## Running
 
@@ -262,6 +329,21 @@ any cause but success. Tests of single benchmarks are secondary. For earlier
 tags no test over benchmarks was named in advance; where the report gives
 one, it was found afterwards.
 
+From `prereg-v14` each model's primary test is of the `bare` arm against the
+`dsl` arm over the three 30-round matched jobs together, one-sided and exact,
+stratified by job, alpha = 0.05. A trial lost to a dropped or unreadable
+message is a failure in it, like any other. Secondary, and named now:
+
+- the same test of the `remind` arm;
+- the 90-round matched job, and each earlier protocol, by its own Fisher test;
+- beside every test, the same test counting only the trials that broke a rule
+  of their job (a fork held by two, an overdraft, a covered transfer refused,
+  a wrong amount or payee, a wrong ledger, a buffer overflow, an item handed
+  out twice), under whichever cause they are filed.
+
+Tokens are reported per job for each arm beside its deliveries or model
+calls, and on Claude Code as cost too.
+
 Time, and the week's Codex use before and after every trial, come from the
 scheduler's ledger. On Claude every trial records what its agents used as
 Claude Code recorded it: tokens in and out, cached tokens read and written,
@@ -294,8 +376,7 @@ Raw logs, CSVs and each run's command are published with the results.
 | `prereg-v11` | `claude-haiku-5-5` | Philosophers, Banking, BoundedBuffer | 2 x 8 GiB | 2026-11-27 21:00 UTC |
 | `prereg-v11` | `gpt-6-luna` | Philosophers, Banking, BoundedBuffer | 4 x 8 GiB | 2026-11-29 00:00 UTC, or 98% of the week's Codex use |
 | `prereg-v12` | `gpt-6-luna`, `gpt-6.1-sol` | Philosophers, Banking, BoundedBuffer | 2 x 8 GiB each | 2026-12-02 12:00 UTC, or 98% of the week's Codex use |
-| `prereg-v13` | `gpt-6-luna`, `gpt-6.1-sol` | Philosophers, Banking, BoundedBuffer, Philosophers-90, in the `bare` and `dsl` arms | 2 x 8 GiB each | 2026-12-05 00:00 UTC, or 98% of the week's Codex use |
-| `prereg-v13` | `claude-haiku-5-5` | the same | up to 4 x 8 GiB, as the Codex runs free them | 2026-12-06 00:00 UTC |
+| `prereg-v13` | `gpt-6-luna`, `gpt-6.1-sol`, `claude-haiku-5-5` | Philosophers, Banking, BoundedBuffer, Philosophers-90, in the `bare` and `dsl` arms | up to 4 x 8 GiB | not run: `prereg-v14` takes its place |
 
 Runs under earlier tags were stopped or replaced, for the reasons in
 CHANGES.md. Every tag's trials are kept and are published under

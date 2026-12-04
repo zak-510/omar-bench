@@ -2,7 +2,10 @@
 """Run Savina trials in one arm and score each with check.py.
 
 Usage:
-  python3 savina/sweep.py --bench philosophers|philosophers-90|banking|boundedbuffer --arm agent|dsl|bare --tier sol|terra|luna|haiku55|stub|mock
+  python3 savina/sweep.py --bench philosophers|philosophers-90|banking|boundedbuffer
+                                  |philosophers-matched|philosophers-90-matched
+                                  |boundedbuffer-matched|banking-matched
+                          --arm agent|dsl|bare|remind --tier sol|terra|luna|haiku55|stub|mock
                           [--trials N] [--timeout SECS]
 
 Two tiers use no model, to try the harness itself: `stub` runs the dsl arm on
@@ -10,7 +13,12 @@ OMAR's stub backend, and `mock` runs the agent arm against scripted agents
 (mock_agents.py, with $MOCK_FAULT naming a fault to play).
 
 The `bare` arm is the agent arm's delivery loop over plain sessions of the
-tier's CLI, with no OMAR and no files (bare_agents.py).
+tier's CLI, with no OMAR and no files (bare_agents.py). The `remind` arm is the
+bare arm with a node's protocol repeated after every later message.
+
+A `-matched` job is its job with the protocol matched to the one the dsl arm's
+coordinator follows (spec.py, `MATCHED`). It has no dsl arm of its own, and is
+set against the dsl arm of its job.
 
 One CSV row per trial in $RESULTS_DIR/savina-<bench>-<model>-<arm>.csv, the
 full delivery log or trace in the matching .jsonl, and every failed boot
@@ -60,7 +68,9 @@ ARM = flag("--arm", "dsl")
 TIER = flag("--tier", "sol")
 TRIALS = int(flag("--trials", "3"))
 TIMEOUT = int(flag("--timeout", "3600"))
-assert BENCH in spec.FUSE and ARM in ("agent", "dsl", "bare"), (BENCH, ARM)
+assert BENCH in spec.FUSE and ARM in ("agent", "dsl", "bare", "remind"), (BENCH, ARM)
+assert not (ARM == "dsl" and BENCH in spec.MATCHED), f"the dsl arm of {BENCH} is the dsl arm of {spec.MATCHED.get(BENCH)}"
+PLAIN = ARM in ("bare", "remind")  # each agent a plain session
 TIERS = {"sol": ("gpt-6.1-sol", "Codex"), "terra": ("gpt-6.1-terra", "Codex"), "luna": ("gpt-6-luna", "Codex"),
          "haiku55": ("claude-haiku-5-5", "Claude"),
          "opus55": ("claude-opus-5-5", "Claude"), "stub": ("stub", "Stub"), "mock": ("mock", "Mock")}
@@ -184,16 +194,16 @@ def bare_trial(trial):
     assert BACKEND in ("Codex", "Claude"), "the bare arm runs plain Codex or Claude Code sessions"
     spec_file = os.path.join(HERE, "specs", f"{BENCH}.json")
     runner = os.environ.get("OMAR_MASS_BIN", os.path.join(ROOT, "runner", "target", "release", "omar-mass"))
-    calls = os.path.join(RESULTS, "bare-calls", f"{BENCH}-{SLUG}-t{trial}.jsonl")
+    calls = os.path.join(RESULTS, f"{ARM}-calls", f"{BENCH}-{SLUG}-t{trial}.jsonl")
     os.makedirs(os.path.dirname(calls), exist_ok=True)
     if os.path.exists(calls):
         os.remove(calls)  # left by a sweep that crashed before it wrote this trial's row
     # An empty folder for each agent, under the workdir the other arms' agents start in.
-    base = os.path.join(machine.workdir(TIER) or RESULTS, "agents", f"bare-{BENCH}-t{trial}-{int(time.time())}")
+    base = os.path.join(machine.workdir(TIER) or RESULTS, "agents", f"{ARM}-{BENCH}-t{trial}-{int(time.time())}")
     agents = " ".join(shlex.quote(x) for x in (
         sys.executable, os.path.join(HERE, "bare_agents.py"), "--backend", BACKEND.lower(), "--model", MODEL,
         "--dir", base, "--calls", calls,
-        "--deadline", str(time.time() + TIMEOUT)))
+        "--deadline", str(time.time() + TIMEOUT), *(["--remind"] if ARM == "remind" else [])))
     cmd = [runner, "simulate", "--spec", spec_file, "--max-messages", str(FUSE), "--agents", agents]
     rc, out, err, t0, _ = run(cmd, TIMEOUT + GRACE + KILL_AFTER)
     try:
@@ -278,10 +288,10 @@ def main():
         if trial in done:
             continue
         machine.clear()
-        meter = machine.CodexMeter() if BACKEND == "Codex" and ARM != "bare" else None
+        meter = machine.CodexMeter() if BACKEND == "Codex" and not PLAIN else None
         calls = None
         try:
-            if ARM == "bare":
+            if PLAIN:
                 result, rc, err, t0, attempts, calls = bare_trial(trial)
                 raw = {k: result[k] for k in ("messages", "output", "end", "end_node", "evidence")
                        if result and k in result}
@@ -314,7 +324,7 @@ def main():
         with open(RAW, "a") as f:
             f.write(json.dumps({"trial": trial, **raw}) + "\n")
         try:
-            score = (check.agent(BENCH, result, rc, err) if ARM in ("agent", "bare")
+            score = (check.agent(BENCH, result, rc, err) if ARM == "agent" or PLAIN
                      else check.dsl(BENCH, outputs, completed, rc, err))
         except Exception as e:  # noqa: BLE001: whatever it is, the trial must not vanish
             score = {"success": False, "cause": "harness", "reason": f"the scorer failed: {e!r}"[:200]}

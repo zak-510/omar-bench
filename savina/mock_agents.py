@@ -31,7 +31,7 @@ FAULTS = {
     "bad-address": "one worker addresses 'the coordinator' instead of a node",
     "no-address": "one worker leaves the 'To:' line off one message",
     "two-messages": "one worker puts two messages in one reply",
-    "lost-state": "one worker forgets what it did earlier",
+    "lost-state": "one agent forgets what it did earlier",
     "never-finishes": "the coordinator never says DONE",
     "silent": "one agent stops answering",
 }
@@ -50,8 +50,9 @@ def done(result):
 
 
 class Philosophers:
-    def __init__(self, count):
+    def __init__(self, count, matched=False):
         self.count = count
+        self.matched, self.waiting = matched, set()  # a matched arbitrator keeps who has asked, and never refuses
         self.held = {}  # fork -> philosopher, as the arbitrator sees it
         self.eaten = {i: 0 for i in range(1, spec.N + 1)}  # as the arbitrator sees it
         self.mine = {i: 0 for i in range(1, spec.N + 1)}  # each philosopher's own count
@@ -65,6 +66,22 @@ class Philosophers:
             self.held.update({f: i for f in spec.forks(i)})
             return send(i, "eat")
         return send(i, "denied")
+
+    def serve(self, fault):
+        """The arbitrator's one answer in the matched jobs: forks to the least-fed philosopher
+        waiting whose forks are free, and nothing if there is none."""
+        free = lambda j: all(f not in self.held for f in spec.forks(j))  # noqa: E731
+        order = sorted(self.waiting, key=lambda j: (self.eaten[j], j))
+        if fault == "unsafe" and not getattr(self, "broke", False) and any(not free(j) for j in order):
+            self.broke = True  # hand over a fork its neighbour still holds
+            order = [j for j in order if not free(j)]
+        else:
+            order = [j for j in order if free(j)]
+        if not order:
+            return WAIT
+        self.waiting.discard(order[0])
+        self.held.update({f: order[0] for f in spec.forks(order[0])})
+        return send(order[0], "eat")
 
     def act(self, frm, to, body, fault):
         if to == COORD:
@@ -81,7 +98,12 @@ class Philosophers:
                     if fault == "never-finishes":
                         return WAIT
                     return done("\n".join(f"philosopher {i}: {', '.join(a)}" for i, a in self.answers.items()))
-                return self.hungry(frm, fault) if self.eaten[frm] < self.count else WAIT
+                if self.eaten[frm] == self.count and not self.matched:
+                    return WAIT
+            if self.matched:
+                if self.eaten[frm] < self.count:
+                    self.waiting.add(frm)
+                return self.serve(fault)
             return self.hungry(frm, fault)
         if body == "eat":
             if fault == "lost-state" and to == 2 and self.mine[2] == 2:
@@ -93,20 +115,53 @@ class Philosophers:
 
 
 class Banking:
-    def __init__(self):
+    def __init__(self, matched=False):
+        self.matched = matched  # a matched teller keeps the ledger, and gives the payer its balance with each transfer
         self.sched = spec.schedule()
         self.at = 0
         self.outcome = {}
-        self.bal = {i: spec.START_BALANCE for i in range(1, spec.N + 1)}  # each account's own
+        self.bal = {i: spec.START_BALANCE for i in range(1, spec.N + 1)}  # each account's own, or the teller's ledger in the matched job
         self.reports = {}
 
-    def next_transfer(self):
+    def next_transfer(self, fault=""):
         if self.at < len(self.sched):
             k, payer, payee, amount = self.sched[self.at]
+            if self.matched:
+                has = self.bal[payer]
+                if fault == "unsafe" and amount > has and not getattr(self, "broke", False):
+                    self.broke, has = True, amount  # tells the payer it holds more than it does
+                return send(payer, f"transfer T{k}: pay ${amount} to account {payee}; your balance is ${has}")
             return send(payer, f"transfer T{k}: pay ${amount} to account {payee}")
         return send(1, "report balance")
 
+    def matched_teller(self, body, fault):
+        if body.startswith("start"):
+            return self.next_transfer(fault)
+        k, payer, payee, amount = self.sched[self.at]
+        self.outcome[k] = "approved" if body.startswith("approved") else "denied"
+        if self.outcome[k] == "approved":
+            if not (fault == "lost-state" and self.at == 0):
+                self.bal[payer] -= amount  # with the fault, the teller forgets the first debit
+            self.bal[payee] += amount
+        self.at += 1
+        if fault == "premature-done" and self.at == len(self.sched) // 2:
+            return done("stopping early")
+        if self.at < len(self.sched):
+            return self.next_transfer(fault)
+        if fault == "never-finishes":
+            return WAIT
+        return done("\n".join(f"T{k}: {v}" for k, v in self.outcome.items())
+                    + "\n" + "\n".join(f"balance of account {i}: ${b}" for i, b in self.bal.items()))
+
     def act(self, frm, to, body, fault):
+        if self.matched:
+            if to == COORD:
+                return self.matched_teller(body, fault)
+            if body.startswith("transfer"):
+                k = body.split()[1].rstrip(":")
+                amount, has = (int(part.split()[0]) for part in body.split("$")[1:3])
+                return send(COORD, f"approved {k}" if amount <= has else f"denied {k}")
+            return WAIT
         if to == COORD:
             if body.startswith("start"):
                 return self.next_transfer()
@@ -143,7 +198,9 @@ class Banking:
 
 
 class BoundedBuffer:
-    def __init__(self):
+    def __init__(self, matched=False):
+        # In the matched job the manager asks for each item and never refuses: it keeps who is waiting, and what it has asked for.
+        self.matched, self.idle, self.asked = matched, set(), 0
         self.buf = []
         self.next = {p: 1 for p in range(1, spec.PRODUCERS + 1)}
         self.finished = {}
@@ -155,7 +212,44 @@ class BoundedBuffer:
             return send(c, f"take P{p}-{k}: {spec.item_text(p, k).split(': ', 1)[1]}")
         return send(c, "empty")
 
+    def serve(self, fault):
+        """The manager's one answer in the matched job: the oldest item to a waiting consumer, or else
+        a request for the next item to a waiting producer, or else nothing."""
+        consumers = sorted(a for a in self.idle if a > spec.PRODUCERS)
+        if self.buf and consumers:
+            self.idle.discard(consumers[0])
+            p, k = self.buf[0]
+            if fault == "unsafe" and not getattr(self, "broke", False):
+                self.broke = True  # hand out an item and keep it, to hand out again
+            else:
+                self.buf.pop(0)
+            return send(consumers[0], f"take P{p}-{k}: {spec.item_text(p, k).split(': ', 1)[1]}")
+        producers = sorted((self.next[p], p) for p in self.idle if p <= spec.PRODUCERS and self.next[p] <= spec.PER_PRODUCER)
+        if producers and len(self.buf) + self.asked < spec.BUFFER:
+            k, p = producers[0]
+            self.idle.discard(p)
+            self.asked, self.next[p] = self.asked + 1, k + 1
+            return send(p, f"make P{p}-{k}")
+        return WAIT
+
     def act(self, frm, to, body, fault):
+        if to == COORD and self.matched:
+            if body.startswith("put"):
+                self.buf.append((frm, int(body.split("-", 1)[1].split(":")[0])))
+                self.asked -= 1
+            elif body.startswith("done"):
+                name, answer = body.split()[1].rstrip(":"), body.rsplit(" ", 1)[1]
+                self.finished[name] = answer
+                if fault == "premature-done" and len(self.finished) == spec.ROUNDS // 2:
+                    return done("stopping early")
+                if len(self.finished) == spec.ROUNDS and fault != "never-finishes":
+                    return done("\n".join(f"{n}: {a}" for n, a in sorted(self.finished.items())))
+            self.idle.add(frm)
+            return self.serve(fault)
+        if to <= spec.PRODUCERS and self.matched:
+            if body.startswith("make"):
+                return send(COORD, f"put {spec.item_text(to, int(body.split('-', 1)[1]))}")
+            return send(COORD, "ready")
         if to == COORD:
             if body.startswith("put"):
                 k = int(body.split("-", 1)[1].split(":")[0])
@@ -231,8 +325,9 @@ def main():
     bench = sys.argv[1]
     fault = sys.argv[2] if len(sys.argv) > 2 else ""
     assert not fault or fault in FAULTS, fault
-    game = (Philosophers(spec.PHILOSOPHER_MEALS[bench]) if bench in spec.PHILOSOPHER_MEALS
-            else Banking() if bench == "banking" else BoundedBuffer())
+    game = (Philosophers(spec.PHILOSOPHER_MEALS[bench], bench in spec.MATCHED) if bench in spec.PHILOSOPHER_MEALS
+            else Banking(bench in spec.MATCHED) if bench in ("banking", "banking-matched")
+            else BoundedBuffer(bench in spec.MATCHED))
     state = {}
     for line in sys.stdin:
         d = json.loads(line)

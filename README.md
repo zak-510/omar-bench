@@ -19,13 +19,16 @@
 
 Every benchmark runs in two arms. Only the coordinator differs. Up to
 `prereg-v12` the agents' side is the `agent` arm, built on OMAR's own agent
-API. From `prereg-v13` it is the `bare` arm, which needs no OMAR.
+API. From `prereg-v13` it is the `bare` arm, which needs no OMAR. From
+`prereg-v14` the plain arms follow the protocol the OMAR program's coordinator
+does, so the coordinator is a model on one side and code on the other.
 
 | Arm | Who coordinates | How |
 |-----|-----------------|-----|
 | `agent` | The agents | A protocol in their prompts; agents address each other by message |
 | `dsl` | OMAR | An OMAR program; agents only do the work they are handed |
 | `bare` | The agents | The `agent` arm's protocol and delivery loop, each agent a plain Codex or Claude Code session with no OMAR and no files |
+| `remind` | The agents | The `bare` arm, with a node's protocol repeated after every later message |
 
 What runs, how many times and how it is scored is fixed in the
 [pre-registration](PREREGISTRATION.md) before any counted trial, and every
@@ -138,7 +141,7 @@ None of these uses a model.
 (cd runner && cargo test --release --locked && cargo build --release --locked)
 python3 savina/test_check.py      # the scorer
 python3 savina/test_harness.py    # runner and scorer together: scripted agents, and a recorded trial replayed
-python3 savina/test_bare.py       # the bare arm, over a stand-in for the Codex CLI
+python3 savina/test_bare.py       # the bare and remind arms, over a stand-in for each CLI
 python3 probes/test_sweep.py      # what the probe sweep records, keeps and voids
 python3 run/test_schedule.py      # which trials run, count, and are run again
 ```

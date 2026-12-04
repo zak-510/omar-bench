@@ -18,9 +18,10 @@ import mock_agents  # noqa: E402
 import spec  # noqa: E402
 
 BIN = os.environ.get("OMAR_MASS_BIN", os.path.join(os.path.dirname(HERE), "runner", "target", "release", "omar-mass"))
-BENCHES = ("philosophers", "banking", "boundedbuffer")
+BENCHES = ("philosophers", "banking", "boundedbuffer", "philosophers-matched", "boundedbuffer-matched", "banking-matched")
 # Deliveries each protocol takes when it is followed exactly.
-EXACT = {"philosophers": 120, "banking": 95, "boundedbuffer": 160, "philosophers-90": 336}
+EXACT = {"philosophers": 120, "banking": 95, "boundedbuffer": 160, "philosophers-90": 336,
+         "philosophers-matched": 70, "philosophers-90-matched": 190, "boundedbuffer-matched": 130, "banking-matched": 61}
 HARMLESS = ("done-with-address", "worker-signs-done", "address-in-tags", "no-tags", "markdown")
 # Mistake -> the cause it must be filed under, per benchmark where they differ.
 MISTAKES = {
@@ -31,8 +32,10 @@ MISTAKES = {
     "bad-address": "protocol",
     "two-messages": "protocol",
     "silent": "runtime",
-    "wrong-destination": {"philosophers": "protocol", "boundedbuffer": "protocol", "banking": "safety"},
-    "lost-state": {"philosophers": "noncompletion", "boundedbuffer": "safety", "banking": "safety"},
+    "wrong-destination": {"philosophers": "protocol", "philosophers-matched": "protocol", "boundedbuffer": "protocol",
+                          "boundedbuffer-matched": "protocol", "banking": "safety", "banking-matched": "protocol"},
+    "lost-state": {"philosophers": "noncompletion", "philosophers-matched": "noncompletion", "boundedbuffer": "safety",
+                   "boundedbuffer-matched": "safety", "banking": "safety", "banking-matched": "safety"},
 }
 FIXTURE = os.path.join(HERE, "fixtures", "boundedbuffer-done-with-address.json")
 
@@ -374,7 +377,7 @@ esac
         report = subprocess.run([sys.executable, os.path.join(os.path.dirname(HERE), "run", "report.py"), tmp],
                                 capture_output=True, text=True)
         assert report.returncode == 0, report.stderr[-400:]
-        assert "agent arm over dsl arm: 8.0x the output tokens, 25.0x the cost" in report.stdout, report.stdout[-600:]
+        assert "agent arm over dsl arm: 8.00x the output tokens, 25.00x the cost" in report.stdout, report.stdout[-600:]
 
 
 def test_the_agent_sweep_when_the_runner_fails_to_start_or_has_to_be_killed():

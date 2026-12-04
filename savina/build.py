@@ -52,7 +52,30 @@ def agent_specs():
         "seeds": spec.philosophers_seeds(),
         "finishers": [spec.FINISHER],
     }
-    return {"philosophers": phil, "banking": bank, "boundedbuffer": buffer, "philosophers-90": longer}
+    matched = {name: {
+        "name": name,
+        "prompts": [spec.philosopher_agent_prompt(i, spec.PHILOSOPHER_MEALS[name], matched=True)
+                    for i in range(1, spec.N + 1)]
+        + [spec.arbitrator_agent_prompt(spec.PHILOSOPHER_MEALS[name], matched=True)],
+        "seeds": spec.philosophers_seeds(),
+        "finishers": [spec.FINISHER],
+    } for name in spec.MATCHED if name in spec.PHILOSOPHER_MEALS}
+    matched["banking-matched"] = {
+        "name": "banking-matched",
+        "prompts": [spec.account_agent_prompt(i, matched=True) for i in range(1, spec.N + 1)]
+        + [spec.teller_agent_prompt(matched=True)],
+        "seeds": spec.banking_seeds(),
+        "finishers": [spec.FINISHER],
+    }
+    matched["boundedbuffer-matched"] = {
+        "name": "boundedbuffer-matched",
+        "prompts": [spec.producer_agent_prompt(p, matched=True) for p in range(1, spec.PRODUCERS + 1)]
+        + [spec.consumer_agent_prompt(c, matched=True) for c in range(1, spec.CONSUMERS + 1)]
+        + [spec.manager_agent_prompt(matched=True)],
+        "seeds": spec.boundedbuffer_seeds(matched=True),
+        "finishers": [spec.FINISHER],
+    }
+    return {"philosophers": phil, "banking": bank, "boundedbuffer": buffer, "philosophers-90": longer, **matched}
 
 
 # ------------------------------------------------------------------ DSL arm

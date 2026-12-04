@@ -20,7 +20,8 @@ import spec  # noqa: E402
 BIN = os.environ.get("OMAR_MASS_BIN", os.path.join(os.path.dirname(HERE), "runner", "target", "release", "omar-mass"))
 ADAPTER = os.path.join(HERE, "bare_agents.py")
 # Deliveries each protocol takes when it is followed exactly.
-EXACT = {"philosophers": 120, "banking": 95, "boundedbuffer": 160, "philosophers-90": 336}
+EXACT = {"philosophers": 120, "banking": 95, "boundedbuffer": 160, "philosophers-90": 336,
+         "philosophers-matched": 70, "boundedbuffer-matched": 130, "banking-matched": 61}
 FAKE = r'''#!/usr/bin/env python3
 """A stand-in for `codex exec [resume ID] --json ... -` and for `claude -p --output-format json [--resume ID]`:
 one answer a call, with the session's running totals as each CLI gives them."""
@@ -38,7 +39,7 @@ else:
 node = int(os.path.basename(os.getcwd()).split("-")[1])
 log = os.path.join(state, "prompts.jsonl")
 with open(log, "a") as f:
-    f.write(json.dumps({"node": node, "session": session, "resumed": resumed, "text": sys.stdin.read()}) + "\n")
+    f.write(json.dumps({"node": node, "session": session, "resumed": resumed, "args": args, "text": sys.stdin.read()}) + "\n")
 if os.path.exists(os.path.join(state, "fail-once")):
     os.remove(os.path.join(state, "fail-once"))
     sys.exit(1)
@@ -96,10 +97,11 @@ def read(folder):
     return lines(os.path.join(folder, "calls.jsonl")), lines(os.path.join(folder, "state", "prompts.jsonl"))
 
 
-def drive(requests, deadline=None, fail_once=False, backend="codex"):
+def drive(requests, deadline=None, fail_once=False, backend="codex", remind=False):
     with tempfile.TemporaryDirectory() as folder:
         cmd, env = stage(folder, fail_once, backend)
-        p = subprocess.run(cmd + (["--deadline", str(deadline)] if deadline else []), env=env, capture_output=True,
+        p = subprocess.run(cmd + (["--deadline", str(deadline)] if deadline else []) + ["--remind"] * remind,
+                           env=env, capture_output=True,
                            text=True, input="".join(json.dumps(r) + "\n" for r in requests))
         records, prompts = read(folder)
         return [json.loads(line)["reply"] for line in p.stdout.splitlines()], records, prompts
@@ -136,6 +138,25 @@ def test_claude_code_sessions_get_the_same_messages_and_a_delivery_is_charged_th
     assert prompts[1]["resumed"] and prompts[1]["session"] == prompts[0]["session"] != prompts[2]["session"]
     assert [(r["input_tokens"], r["cache_creation_input_tokens"], r["cache_read_input_tokens"], r["output_tokens"],
              r["cost_usd"], r["model"]) for r in records] == [(3, 100, 20000, 10, 0.002, "m")] * 3
+
+
+def test_claude_code_sessions_cannot_wait_or_wake_themselves():
+    _, _, prompts = drive(THREE, backend="claude")
+    for p in prompts:  # a session's first call and every resumed one
+        off = p["args"][p["args"].index("--disallowedTools") + 1].split(",")
+        assert {"ScheduleWakeup", "CronCreate", "Monitor"} <= set(off), p["args"]
+    assert not any("--disallowedTools" in p["args"] for p in drive(THREE)[2])  # not an option of Codex
+
+
+def test_with_reminders_each_later_message_is_followed_by_the_nodes_protocol():
+    ruled = [dict(r, payload=r["payload"].replace("Do the job.", "Do the job.\n\nProtocol. If denied, ask again."))
+             for r in THREE]
+    for backend in ("codex", "claude"):
+        _, _, prompts = drive(ruled, backend=backend, remind=True)
+        assert prompts[0]["text"] == ruled[0]["payload"] and prompts[2]["text"] == ruled[2]["payload"], backend
+        assert prompts[1]["text"] == ("New message from node 2:\n\nhello\n\nA reminder of your protocol:\n\n"
+                                      "Protocol. If denied, ask again."), prompts[1]["text"]
+    assert drive(ruled)[2][1]["text"] == "New message from node 2:\n\nhello"  # and not in the bare arm
 
 
 def test_nothing_is_sent_past_the_time_limit():

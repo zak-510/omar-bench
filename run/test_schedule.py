@@ -366,21 +366,52 @@ with open(os.path.join(out, "savina-test.csv"), "w", newline="") as f:
 printed = io.StringIO()
 with contextlib.redirect_stdout(printed):
     R.savina([out])
-assert ("all 3 together   failures, agent vs dsl: 6/70 vs 0/77, one-sided exact test stratified by benchmark "
+assert ("all 3 together           failures, agent vs dsl: 6/70 vs 0/77, one-sided exact test stratified by benchmark "
         "(primary from prereg-v11) p = 0.012") \
     in printed.getvalue(), printed.getvalue()
-# The same three benchmarks with the bare arm where the agent arm was: the same test, under its own name.
+print("the report: one test over a model's benchmarks, stratified by benchmark")
+# The same three benchmarks in the plain arms, each job in the protocol the dsl arm's coordinator follows (its
+# matched variant where it has one): the same test, primary for the bare arm and secondary for the remind arm.
+def plain(text, arm):
+    return "".join(line.replace(",agent,", f",{arm},").replace("m,philosophers,", "m,philosophers-matched,")
+                   .replace("m,boundedbuffer,", "m,boundedbuffer-matched,").replace("m,banking,", "m,banking-matched,") + "\n"
+                   for line in text.splitlines() if ",agent," in line)
+
+
 bare = os.path.join(tmp, "report-bare")
 os.makedirs(bare)
 with open(os.path.join(out, "savina-test.csv")) as f, open(os.path.join(bare, "savina-test.csv"), "w") as g:
-    g.write(f.read().replace(",agent,", ",bare,"))
+    rows = f.read()
+    dsl = "".join(line + "\n" for line in rows.splitlines() if ",agent," not in line)  # the header and the dsl arm
+    # An earlier tag's protocol, in the bare arm alone: tested by itself, in no test together. One of its two
+    # failures broke no rule.
+    earlier = "".join(f"m,philosophers,bare,{k + 1},{('safety', 'noncompletion')[k] if k < 2 else 'success'},"
+                       f"2026-11-24T00:{k:02d}:00,60\n" for k in range(20))
+    # The 90-round job, in its matched variant: tested by itself too.
+    longer = "".join(f"m,{bench},{arm},{k + 1},{'safety' if arm == 'bare' and k < 1 else 'success'},2026-11-24T00:{k:02d}:00,60\n"
+                     for bench, arm in (("philosophers-90-matched", "bare"), ("philosophers-90", "dsl")) for k in range(10))
+    g.write(dsl + plain(rows, "bare") + plain(rows, "remind") + earlier + longer)
 printed = io.StringIO()
 with contextlib.redirect_stdout(printed):
     R.savina([bare])
-assert ("all 3 together   failures, bare vs dsl: 6/70 vs 0/77, one-sided exact test stratified by benchmark "
-        "(primary from prereg-v13) p = 0.012") \
-    in printed.getvalue(), printed.getvalue()
-print("the report: one test over a model's benchmarks, stratified by benchmark")
+text = printed.getvalue()
+assert ("all 3 together           failures, bare vs dsl: 6/70 vs 0/77, one-sided exact test stratified by benchmark "
+        "(primary from prereg-v14) p = 0.012; leaving runtime failures out: 6/70 vs 0/77, p = 0.012; "
+        "a rule broken: 6/70 vs 0/77, p = 0.012") in text, text
+assert ("all 3 together           failures, remind vs dsl: 6/70 vs 0/77, one-sided exact test stratified by benchmark "
+        "(secondary) p = 0.012") in text, text
+assert "philosophers-matched     failures, bare vs dsl of philosophers: 3/30 vs 0/30, one-sided Fisher p = 0.119" in text, text
+assert ("philosophers             failures, bare vs dsl: 2/20 vs 0/30, one-sided Fisher p = 0.155; leaving runtime "
+        "failures out: 2/20 vs 0/30, p = 0.155; a rule broken: 1/20 vs 0/30, p = 0.400") in text, text
+# A failed trial that lost a message is filed under protocol; if it also broke a rule, it is counted as having.
+assert R.broke_a_rule({"cause": "protocol", "overflows": "2"}) and not R.broke_a_rule({"cause": "protocol", "overflows": "0"})
+assert R.broke_a_rule({"cause": "safety"}) and not R.broke_a_rule({"cause": "noncompletion", "safety_violations": ""})
+assert "philosophers-90-matched  failures, bare vs dsl of philosophers-90: 1/10 vs 0/10, one-sided Fisher p = 0.500" in text, text
+assert "all 4 together" not in text, text
+assert not [line for line in text.splitlines() if line.startswith("m ") and "-matched" in line and " dsl " in line], text
+assert sorted(u.name for u in S.plan.bare("remind")) == sorted(R.spec.MATCHED)
+assert {u.name for u in S.plan.bare()} - {u.name for u in S.plan.bare("remind")} == set(R.spec.MATCHED.values())
+print("the report: the plain arms in the matched jobs, and the earlier protocols apart")
 
 # Tokens per correct trial: every counted trial's tokens, failed ones too, over the trials that succeeded.
 cost = os.path.join(tmp, "report-cost")
@@ -389,14 +420,20 @@ with open(os.path.join(cost, "savina-test.csv"), "w", newline="") as f:
     w = csv.writer(f)
     w.writerow(["model", "bench", "arm", "trial", "cause", "started_at", "secs", "tokens_in", "tokens_out",
                 "tokens_cache_read", "tokens_cache_write", "cost_usd", "models", "metered"])
-    for arm, causes, used in (("bare", ["success", "safety"], 300), ("dsl", ["success", "success"], 100)):
+    for bench, arm, causes, used in (("banking", "bare", ["success", "safety"], 300), ("banking", "dsl", ["success"] * 2, 100),
+                                     ("banking", "remind", ["success"] * 2, 360), ("philosophers", "dsl", ["success"] * 2, 200),
+                                     ("philosophers-matched", "bare", ["success", "noncompletion"], 220)):
         for k, cause in enumerate(causes):
-            w.writerow(["m", "banking", arm, k + 1, cause, f"2026-12-03T00:0{k}:00", 60, 0, used, 0, 0, "", "m", "6/6"])
+            w.writerow(["m", bench, arm, k + 1, cause, f"2026-12-03T00:0{k}:00", 60, 0, used, 0, 0, "", "m", "6/6"])
 printed = io.StringIO()
 with contextlib.redirect_stdout(printed):
     R.savina([cost])
-assert "bare arm over dsl arm: 3.0x the output tokens, 3.0x all tokens; per correct trial 6.0x (600 against 100)" \
-    in printed.getvalue(), printed.getvalue()
+for line in ("bare arm over dsl arm: 3.00x the output tokens, 3.00x all tokens; per correct trial 6.00x (600 against 100)",
+             "remind arm over dsl arm: 3.60x the output tokens, 3.60x all tokens; per correct trial 3.60x (360 against 100)",
+             "remind arm over bare arm: 1.20x the output tokens, 1.20x all tokens; per correct trial 0.60x (360 against 600)",
+             "bare arm over dsl arm of philosophers: 1.10x the output tokens, 1.10x all tokens; per correct trial 2.20x "
+             "(440 against 200)"):
+    assert line in printed.getvalue(), (line, printed.getvalue())
 print("the report: tokens per correct trial")
 
 # The real lock: held by one, refused to the next, free again once released.

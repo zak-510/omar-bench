@@ -4,8 +4,10 @@
 
 Each benchmark has worker agents and one coordinator, and runs 30 rounds. In
 the `agent` arm the coordinator is an agent following Savina's protocol in its
-prompt; in the `dsl` arm it is code in an OMAR program. The full design is in
-the [pre-registration](../PREREGISTRATION.md).
+prompt; in the `dsl` arm it is code in an OMAR program. From `prereg-v14` each
+job also has a matched variant (`banking-matched` and so on), in which the
+agents' coordinator follows the protocol the OMAR program's does. The full
+design is in the [pre-registration](../PREREGISTRATION.md).
 
 ## Benchmarks
 
@@ -23,9 +25,11 @@ the [pre-registration](../PREREGISTRATION.md).
 | `build.py` | Renders `specs/` (agent arm) and `programs/` (DSL arm) from `spec.py` |
 | `check.py` | Scores a trial in either arm from the same ordered events, and files it under one cause |
 | `sweep.py` | Runs trials in one arm and records each one |
+| `bare_agents.py` | The plain arms: each agent a plain Codex or Claude Code session |
 | `mock_agents.py` | Scripted agents that play each protocol exactly, with one fault on request |
 | `test_check.py` | Checks the scorer, and that each protocol followed exactly finishes under its cut |
 | `test_harness.py` | Runs the runner and scorer together against scripted agents and a recorded trial |
+| `test_bare.py` | Checks the plain arms over a stand-in for each CLI |
 | `fixtures/` | The recorded trial that the tests replay |
 
 ## Scoring

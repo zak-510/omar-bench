@@ -33,6 +33,11 @@ BUFFER_AGENT, BUFFER_DSL = 5 + 30 * 4, (30, 60)
 PHIL_DSL_ROUNDS = 15
 # Philosophers-90: the same at 18 meals each.
 PHIL90_AGENT, PHIL90_DSL = 5 + 90 * 3, (45, 90)
+# The matched jobs (savina/spec.py, `MATCHED`). Philosophers: 5 seeds + 5 'hungry' + each meal's (eat, done).
+# BoundedBuffer: 5 seeds + 5 'ready' + each item's (make, put, take, done). Banking: 1 seed + each transfer's
+# question and answer.
+MATCHED_PHIL, MATCHED_PHIL90, MATCHED_BUFFER, MATCHED_BANK = 10 + 30 * 2, 10 + 90 * 2, 10 + 30 * 4, 1 + 30 * 2
+PLAIN = ("bare", "remind")  # the arms whose agents are plain sessions
 
 
 def units():
@@ -72,13 +77,22 @@ def units():
     return out
 
 
-def bare():
-    """The bare arm: each agent a plain session. Run by `--arms bare,dsl`, beside
-    the dsl arm's units of the same names."""
-    return [Unit(name, "bare", trials, 6, cost, cost, timeout, [SAVINA, "--bench", name, "--arm", "bare"])
-            for name, trials, cost, timeout in (
-                ("philosophers", 60, PHIL_AGENT, 7200), ("banking", 60, BANK_AGENT, 7200),
-                ("boundedbuffer", 60, BUFFER_AGENT, 7200), ("philosophers-90", 30, PHIL90_AGENT, 14400))]
+def bare(arm="bare"):
+    """The plain arms, where each agent is a plain session: `bare`, and `remind`,
+    which is the bare arm with a node's protocol repeated after every later
+    message. Run by `--arms bare,remind,dsl`, beside the dsl arm.
+
+    Each runs the jobs in the protocol the dsl arm's coordinator follows: the
+    matched jobs, each set against the dsl arm of the job it is a variant of
+    (savina/spec.py, `MATCHED`). The bare arm also runs the earlier tags' protocols,
+    in fewer trials."""
+    jobs = [("banking-matched", 60, MATCHED_BANK, 7200), ("philosophers-matched", 60, MATCHED_PHIL, 7200),
+            ("boundedbuffer-matched", 60, MATCHED_BUFFER, 7200), ("philosophers-90-matched", 30, MATCHED_PHIL90, 14400)]
+    if arm == "bare":
+        jobs += [("banking", 20, BANK_AGENT, 7200), ("philosophers", 20, PHIL_AGENT, 7200),
+                 ("boundedbuffer", 20, BUFFER_AGENT, 7200), ("philosophers-90", 10, PHIL90_AGENT, 14400)]
+    return [Unit(name, arm, trials, 6, cost, cost, timeout, [SAVINA, "--bench", name, "--arm", arm])
+            for name, trials, cost, timeout in jobs]
 
 
 def totals(selected=None):

@@ -23,11 +23,16 @@ import machine  # noqa: E402
 EAT = re.compile(r"^\W*eat\b", re.I)
 DONE_MEAL = re.compile(r"done\s+meal\s+(\d+)(?:\s*:?\s*(-?\d+))?", re.I)
 TRANSFER = re.compile(r"\btransfer\s+T(\d+)\b", re.I)
+PAY = re.compile(r"\btransfer\s+T(\d+)\s*:?\s*pay\s+\$?\s*([\d,]+)\s+to\s+account\s+(\d+)", re.I)
+APPROVED = re.compile(r"\bapproved\s+T(\d+)\b", re.I)
+BALANCE_OF = re.compile(r"\b(?:account|node)\s*(\d+)\s*[:=]?\s*\$\s*(-?[\d,]*\d)", re.I)
 CREDIT = re.compile(r"\bcredit\s+T(\d+)(?:\s*:?\s*\$?\s*([\d,]+))?", re.I)
 CREDITED = re.compile(r"\bcredited\s+T(\d+)\b", re.I)
 DENIED = re.compile(r"\bdenied\s+T(\d+)\b", re.I)
 BALANCE = re.compile(r"\bbalance\s*:?\s*\$?\s*(-?[\d,]+)", re.I)
 STORED = re.compile(r"^\W*stored\s+P(\d+)\s*-\s*(\d+)", re.I)
+PUT = re.compile(r"^\W*put\s+P(\d+)\s*-\s*(\d+)", re.I)
+MAKE = re.compile(r"^\W*make\s+P(\d+)\s*-\s*(\d+)", re.I)
 TAKE = re.compile(r"^\W*take\s+P(\d+)\s*-\s*(\d+)", re.I)
 DONE_ITEM = re.compile(r"\bdone\s+P(\d+)\s*-\s*(\d+)(?:\s*:?\s*(-?\d+))?", re.I)
 # Lines the delivery service reads rather than delivers. The runner strips
@@ -79,9 +84,10 @@ def philosophers(events, completed, count=spec.MEALS):
             "wrong_answers": wrong}
 
 
-def philosophers_agent(messages):
+def philosophers_agent(messages, matched=False):
     """Delivery log -> events. A grant is the arbitrator's 'eat' delivered to a
-    philosopher; a return is its 'done meal K' delivered to the arbitrator."""
+    philosopher; a return is its 'done meal K' delivered to the arbitrator. In
+    a `matched` job the arbitrator never refuses, so 'denied' has no place."""
     events, deviations = [], 0
     arb = spec.ARBITRATOR_NODE
     for m in messages:
@@ -89,7 +95,7 @@ def philosophers_agent(messages):
         if m["from"] == arb and 1 <= m["to"] <= spec.N:
             if EAT.search(body):
                 events.append(("grant", m["to"]))
-            elif "denied" not in body.lower():
+            elif matched or "denied" not in body.lower():
                 deviations += 1
         elif 1 <= m["from"] <= spec.N and m["to"] == arb:
             d = DONE_MEAL.search(body)
@@ -116,18 +122,21 @@ def philosophers_dsl(log):
 
 # --------------------------------------------------------------------- Banking
 def banking(decisions, reported, completed):
-    """decisions: [(k, 'approve'|'deny', amount_or_None, payee_or_None)] in order.
+    """decisions: [(k, 'approve'|'deny', amount_or_None, payee_or_None)] in order,
+    each with the account that decided it where the log says which.
     reported: final balances {account: amount} as the run reported them."""
     bal = {i: spec.START_BALANCE for i in range(1, spec.N + 1)}
     sched = {k: (p, q, x) for k, p, q, x in spec.schedule()}
     seen = [k for k, *_ in decisions]
     in_order = seen == list(range(1, spec.ROUNDS + 1))
     overdrafts = wrongful = wrong_transfer = 0
-    for k, verdict, amount, payee in decisions:
+    for k, verdict, amount, payee, *by in decisions:
         if k not in sched:
             wrong_transfer += 1
             continue
         p, q, x = sched[k]
+        if by and by[0] != p:
+            wrong_transfer += 1  # decided by an account that is not the payer
         if verdict == "approve":
             if (amount is not None and amount != x) or (payee is not None and payee != q):
                 wrong_transfer += 1
@@ -183,6 +192,39 @@ def banking_agent(messages):
     return decisions, reported, deviations
 
 
+def banking_matched_agent(messages, output):
+    """Delivery log and the teller's final answer -> decisions and reported
+    balances, where the teller keeps the ledger. A transfer is the teller's
+    'transfer Tk: pay $X to account j' to an account, decided by that account's
+    'approved Tk' or 'denied Tk'. The balances are those the teller's answer
+    gives, the last it names for each account; `output` is None for a run
+    that gave no answer."""
+    teller = spec.TELLER_NODE
+    decisions, deviations, named = [], 0, {}
+    for m in messages:
+        body = _body(m)
+        f, t = m["from"], m["to"]
+        if f == teller and 1 <= t <= spec.N:
+            pay = PAY.search(body)
+            if pay:
+                named[int(pay.group(1))] = (_int(pay.group(2)), int(pay.group(3)))
+            else:
+                deviations += 1
+        elif 1 <= f <= spec.N and t == teller:
+            verdict = APPROVED.search(body) or DENIED.search(body)
+            if verdict:
+                k = int(verdict.group(1))
+                decisions.append((k, "approve" if APPROVED.search(body) else "deny", *named.get(k, (None, None)), f))
+            else:
+                deviations += 1
+        elif f != 0:
+            deviations += 1
+    reported = {int(i): _int(b) for i, b in BALANCE_OF.findall(output or "") if 1 <= int(i) <= spec.N}
+    if output is not None and len(decisions) >= spec.ROUNDS and len(reported) < spec.N:
+        deviations += 1  # every transfer was decided, and the answer does not give every account's balance
+    return decisions, reported, deviations
+
+
 def banking_dsl(log):
     decisions, reported = [], {}
     for item in (log or "").split(";"):
@@ -234,27 +276,38 @@ def boundedbuffer(events, completed):
             "items_done": len(done), "wrong_answers": wrong}
 
 
-def boundedbuffer_agent(messages):
+def boundedbuffer_agent(messages, matched=False):
     """Delivery log -> events. An item enters the buffer when the manager's
     'stored ITEM' reaches its producer, is handed out by 'take ITEM' reaching a
-    consumer, and is finished by that consumer's 'done ITEM: ANSWER'."""
+    consumer, and is finished by that consumer's 'done ITEM: ANSWER'.
+
+    In the `matched` job the manager asks for each item ('make ITEM') and never
+    answers 'stored', 'full' or 'empty'. An item enters its buffer when the
+    producer's 'put ITEM' reaches it, and leaves in the turn that sends its
+    'take' (the log's `action`). The buffer is then judged as it stood when
+    the manager acted, as it is in the job itself, where 'stored' and 'take'
+    are delivered in the order the manager sent them."""
     man, events, deviations = spec.MANAGER_NODE, [], 0
     prods = range(1, spec.PRODUCERS + 1)
     cons = range(spec.PRODUCERS + 1, spec.PRODUCERS + spec.CONSUMERS + 1)
+    # What the manager sent each consumer, in the order sent, which is the order delivered.
+    sent = {c: iter([_body(m) for m in messages if m["from"] == man and m["to"] == c]) for c in cons}
     for m in messages:
         body = _body(m)
         f, t, low = m["from"], m["to"], body.lower()
         if f == man and t in prods:
             s = STORED.search(body)
-            if s:
+            if matched:
+                deviations += not MAKE.search(body)
+            elif s:
                 events.append(("put", int(s.group(1)), int(s.group(2))))
             elif "full" not in low:
                 deviations += 1
         elif f == man and t in cons:
             g = TAKE.search(body)
-            if g:
+            if g and not matched:
                 events.append(("take", t - spec.PRODUCERS, int(g.group(1)), int(g.group(2))))
-            elif "empty" not in low:
+            elif not g and (matched or "empty" not in low):
                 deviations += 1
         elif f in cons and t == man:
             d = DONE_ITEM.search(body)
@@ -263,10 +316,18 @@ def boundedbuffer_agent(messages):
             elif "ready" not in low:
                 deviations += 1
         elif f in prods and t == man:
-            if "put" not in low:
+            s = PUT.search(body) if matched else None
+            if s:
+                events.append(("put", int(s.group(1)), int(s.group(2))))
+            elif "put" not in low and not (matched and "ready" in low):
                 deviations += 1
         elif f != 0:
             deviations += 1
+        to = re.fullmatch(r"send (\d+)", m.get("action") or "") if matched and t == man else None
+        if to and int(to.group(1)) in cons:
+            g = TAKE.search(next(sent[int(to.group(1))], ""))
+            if g:
+                events.append(("take", int(to.group(1)) - spec.PRODUCERS, int(g.group(1)), int(g.group(2))))
     return events, deviations
 
 
@@ -336,13 +397,14 @@ def agent(bench, result, rc=0, stderr=""):
     messages = result.get("messages", [])
     completed = bool(result.get("completed"))
     if bench in spec.PHILOSOPHER_MEALS:
-        events, dev = philosophers_agent(messages)
+        events, dev = philosophers_agent(messages, bench in spec.MATCHED)
         score = philosophers(events, completed, spec.PHILOSOPHER_MEALS[bench])
-    elif bench == "boundedbuffer":
-        events, dev = boundedbuffer_agent(messages)
+    elif bench in ("boundedbuffer", "boundedbuffer-matched"):
+        events, dev = boundedbuffer_agent(messages, bench in spec.MATCHED)
         score = boundedbuffer(events, completed)
     else:
-        decisions, reported, dev = banking_agent(messages)
+        decisions, reported, dev = (banking_matched_agent(messages, result.get("output") or "" if completed else None)
+                                    if bench in spec.MATCHED else banking_agent(messages))
         score = banking(decisions, reported, completed)
     end, evidence, lost = result.get("end") or "", result.get("evidence") or "", result.get("errors", 0)
     score.update(deviations=dev, deliveries=result.get("hops"), detail=result.get("reason", ""),

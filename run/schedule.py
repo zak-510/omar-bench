@@ -17,7 +17,7 @@ minutes during it on Claude, before and after it on Codex), or the sweep found
 the provider at fault or could not score the trial (savina/check.py, `cause`).
 
   python3 run/schedule.py --tier sol|terra|luna|haiku55 [--max-agents N] [--units a,b] [--quota 98]
-                          [--arms bare,dsl] [--trials N]
+                          [--arms bare,remind,dsl] [--trials N]
                           [--until 2026-11-25T18:00] [--shard 0/2] [--name NAME] [--pilot 3] [--dry-run]
 
 --max-agents keeps units this machine has memory for; both arms of a unit
@@ -197,7 +197,7 @@ def main():
 
     arms = set(flag("--arms", "agent,dsl").split(","))
     cap = int(flag("--trials", "0"))  # a run that names fewer trials a cell than the plan's
-    planned = plan.units() + (plan.bare() if "bare" in arms else [])
+    planned = plan.units() + [u for arm in plan.PLAIN if arm in arms for u in plan.bare(arm)]
     units = planned
     keep = set(flag("--units", "").split(",")) - {""}
     max_agents = int(flag("--max-agents", "1000"))

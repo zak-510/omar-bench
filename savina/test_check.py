@@ -101,13 +101,67 @@ def test_banking():
     assert check.banking(d, rep, True)["success"]
 
 
-def rule_following_philosophers(count=spec.MEALS):
+def test_matched_banking():
+    """The teller keeps the ledger and gives the payer its balance with each transfer; its answer gives the balances."""
+    decisions, bal = correct_banking()
+    sched = {k: (p, q, x) for k, p, q, x in spec.schedule()}
+
+    def played(told=lambda k, has: has, to=lambda k, payer: payer, ledger=None):
+        has, msgs = {i: spec.START_BALANCE for i in range(1, spec.N + 1)}, [{"from": 0, "to": 6, "body": "start: run the transfers"}]
+        for k in range(1, spec.ROUNDS + 1):
+            p, q, x = sched[k]
+            b = told(k, has[p])
+            msgs.append({"from": 6, "to": to(k, p), "body": f"transfer T{k}: pay ${x} to account {q}; your balance is ${b}"})
+            ok = x <= b
+            msgs.append({"from": to(k, p), "to": 6, "body": f"approved T{k}" if ok else f"denied T{k}"})
+            if ok:
+                has[p], has[q] = has[p] - x, has[q] + x
+        answer = "\n".join(f"T{k}: {v}d" for k, v, *_ in decisions) + "\n" + "\n".join(
+            f"balance of account {i}: ${b:,}" for i, b in (ledger or has).items())
+        return msgs, answer
+
+    msgs, answer = played()
+    d, rep, dev = check.banking_matched_agent(msgs, answer)
+    assert dev == 0 and rep == bal and check.banking(d, rep, True)["success"], (dev, rep)
+    assert len(msgs) == 1 + 2 * spec.ROUNDS < spec.FUSE["banking-matched"], len(msgs)
+    # However the answer words them, the balances are read: 'Node 1: $1,400' as well.
+    loose = "Balances:\n" + "\n".join(f"Node {i}: ${b:,}" for i, b in bal.items())
+    assert check.banking_matched_agent(msgs, loose)[1:] == (bal, 0)
+    # A teller that gives a payer more than it holds gets an overdraft approved.
+    exp, _ = spec.expected_banking()
+    k_deny = next(k for k, ok in exp.items() if not ok)
+    d, rep, dev = check.banking_matched_agent(*played(told=lambda k, has: 10**6 if k == k_deny else has))
+    r = check.banking(d, rep, True)
+    assert dev == 0 and not r["success"] and r["overdrafts"] >= 1, r
+    # A ledger that does not add up, a transfer put to the wrong account, and an answer with no balances.
+    r = check.banking(*check.banking_matched_agent(*played(ledger={**bal, 1: bal[1] + 50}))[:2], True)
+    assert not r["success"] and r["reason"] == "wrong final balances", r
+    d, rep, dev = check.banking_matched_agent(*played(to=lambda k, payer: payer % spec.N + 1 if k == 3 else payer))
+    assert check.banking(d, rep, True)["wrong_transfers"] >= 1
+    d, rep, dev = check.banking_matched_agent(msgs, "all done")
+    assert dev == 1 and rep == {} and not check.banking(d, rep, True)["success"]
+    # The job's own messages have no place here, nor these in the job.
+    assert check.banking_matched_agent(msgs[:1] + [{"from": 6, "to": 1, "body": "report balance"}] + msgs[1:], answer)[2] == 1
+    assert check.banking_agent(msgs)[2] > 0
+    return len(msgs)
+
+
+def rule_following_philosophers(count=spec.MEALS, matched=False):
     """The agent-arm protocol in savina/spec.py played by agents that follow it
-    exactly, one delivery at a time in the order sent, as the runner delivers."""
+    exactly, one delivery at a time in the order sent, as the runner delivers.
+    `matched` is the protocol of the matched jobs, whose arbitrator never refuses."""
     arb, msgs, held, eaten = spec.ARBITRATOR_NODE, [], {}, {i: 0 for i in range(1, spec.N + 1)}
     queue = deque((0, i, "start: ask for your forks") for i in range(1, spec.N + 1))
+    waiting = set()
 
     def answer_hungry(i):
+        if matched:  # one answer: forks to the least-fed philosopher waiting whose forks are free
+            waiting.add(i)
+            free = sorted((eaten[j], j) for j in waiting if all(f not in held for f in spec.forks(j)))
+            if not free:
+                return
+            i = free[0][1]
+            waiting.discard(i)
         if all(f not in held for f in spec.forks(i)):
             held.update({f: i for f in spec.forks(i)})
             queue.append((arb, i, "eat"))
@@ -127,6 +181,8 @@ def rule_following_philosophers(count=spec.MEALS):
                     return msgs
                 if eaten[i] < count:  # a done with meals left also asks again
                     answer_hungry(i)
+                elif matched and waiting:  # the forks it gave back may be what another is waiting for
+                    answer_hungry(min(waiting))
             else:
                 answer_hungry(i)
         elif body == "eat":
@@ -139,12 +195,32 @@ def rule_following_philosophers(count=spec.MEALS):
 
 def test_agent_protocol_fits_the_fuse(bench="philosophers"):
     count = spec.PHILOSOPHER_MEALS[bench]
-    msgs = rule_following_philosophers(count)
-    events, dev = check.philosophers_agent(msgs)
+    msgs = rule_following_philosophers(count, bench in spec.MATCHED)
+    events, dev = check.philosophers_agent(msgs, bench in spec.MATCHED)
     ok = check.philosophers(events, True, count)
     assert dev == 0 and ok["success"] and ok["safety_violations"] == 0, (dev, ok)
     assert len(msgs) < spec.FUSE[bench], len(msgs)
     return len(msgs)
+
+
+def test_matched_philosophers():
+    """The arbitrator never refuses: no 'denied', nobody asks twice, and a refusal is a message out of place."""
+    for bench, twin in spec.MATCHED.items():
+        if bench not in spec.PHILOSOPHER_MEALS:
+            continue  # the matched BoundedBuffer and Banking have tests of their own
+        count = spec.PHILOSOPHER_MEALS[bench]
+        assert count == spec.PHILOSOPHER_MEALS[twin]
+        msgs = rule_following_philosophers(count, matched=True)
+        assert test_agent_protocol_fits_the_fuse(bench) == len(msgs) == 2 * spec.N + 2 * spec.N * count
+        assert not any(m["body"] == "denied" for m in msgs)
+        assert sum(m["body"] == "hungry" for m in msgs) == spec.N
+        # Nobody waits long: between two meals of one philosopher, no other eats more than twice.
+        order = [m["to"] for m in msgs if m["body"] == "eat"]
+        for i in range(1, spec.N + 1):
+            at = [n for n, who in enumerate(order) if who == i]
+            assert all(max(order[a + 1:b].count(j) for j in range(1, spec.N + 1)) <= 2 for a, b in zip(at, at[1:])), i
+        refused = msgs[:6] + [{"from": spec.ARBITRATOR_NODE, "to": 2, "body": "denied"}] + msgs[6:]
+        assert check.philosophers_agent(refused, True)[1] == 1 and check.philosophers_agent(refused)[1] == 0
 
 
 def test_longer_philosophers():
@@ -186,6 +262,80 @@ def correct_buffer_trace():
             if room > 0 and not asked[p] and nxt[p] <= PER:
                 asked[p], nxt[p], room = nxt[p], nxt[p] + 1, room - 1
                 made.append(p)
+
+
+def rule_following_matched_buffer():
+    """The matched job's protocol played exactly, one delivery at a time in order sent. The
+    manager never refuses: it asks for each item, and keeps who is waiting."""
+    man, P, msgs = spec.MANAGER_NODE, spec.PRODUCERS, []
+    buf, nxt, asked, idle, finished = deque(), {p: 1 for p in range(1, P + 1)}, 0, set(), 0
+    queue = deque([(0, a, b) for a, b in spec.boundedbuffer_seeds(matched=True)])
+
+    def send(frm, to, body):
+        queue.append((frm, to, body))
+        msgs[-1]["action"] = f"send {to}"
+
+    while queue:
+        frm, to, body = queue.popleft()
+        msgs.append({"from": frm, "to": to, "body": body, "action": "wait"})
+        if to == man:
+            if body.startswith("put"):
+                buf.append((frm, int(body.split("-", 1)[1].split(":")[0])))
+                asked -= 1
+            elif body.startswith("done"):
+                finished += 1
+                if finished == spec.ROUNDS:
+                    return msgs
+            idle.add(frm)
+            consumers = sorted(a for a in idle if a > P)
+            producers = sorted((nxt[p], p) for p in idle if p <= P and nxt[p] <= spec.PER_PRODUCER)
+            if buf and consumers:
+                idle.discard(consumers[0])
+                p, k = buf.popleft()
+                send(man, consumers[0], f"take P{p}-{k}: {spec.item_text(p, k).split(': ', 1)[1]}")
+            elif producers and len(buf) + asked < spec.BUFFER:
+                k, p = producers[0]
+                idle.discard(p)
+                asked, nxt[p] = asked + 1, k + 1
+                send(man, p, f"make P{p}-{k}")
+        elif body.startswith("make"):
+            send(to, man, f"put {spec.item_text(to, int(body.split('-', 1)[1]))}")
+        elif body.startswith("take"):
+            p, k = (int(x) for x in body.split()[1].rstrip(":")[1:].split("-"))
+            send(to, man, f"done P{p}-{k}: {sum(spec.item(p, k))}")
+        else:
+            send(to, man, "ready")
+    return msgs
+
+
+def test_matched_boundedbuffer():
+    msgs = rule_following_matched_buffer()
+    events, dev = check.boundedbuffer_agent(msgs, matched=True)
+    ok = check.boundedbuffer(events, True)
+    assert dev == 0 and ok["success"] and ok["items_done"] == spec.ROUNDS, (dev, ok)
+    # 5 seeds and 5 'ready', then each item's make, put, take and done: no 'stored', 'full' or 'empty'.
+    assert len(msgs) == 10 + 4 * spec.ROUNDS < spec.FUSE["boundedbuffer-matched"], len(msgs)
+    assert not any(m["body"].split()[0] in ("stored", "full", "empty") for m in msgs)
+    # A refusal is a message out of place there, as it is not in the job itself.
+    refused = msgs[:12] + [{"from": spec.MANAGER_NODE, "to": 4, "body": "empty", "action": "wait"}] + msgs[12:]
+    assert check.boundedbuffer_agent(refused, matched=True)[1] == 1
+    # The buffer is judged as it stood when the manager acted. Here it hands two items straight to the waiting
+    # consumers and stores two more, so it never holds more than two; all four arrive before either 'take' does.
+    q = lambda p: spec.item_text(p, 1).split(": ", 1)[1]  # noqa: E731
+    early = ([{"from": c, "to": 6, "body": "ready", "action": "wait"} for c in (4, 5)]
+             + [{"from": 1, "to": 6, "body": f"put {spec.item_text(1, 1)}", "action": "send 4"},
+                {"from": 2, "to": 6, "body": f"put {spec.item_text(2, 1)}", "action": "send 5"},
+                {"from": 3, "to": 6, "body": f"put {spec.item_text(3, 1)}", "action": "wait"},
+                {"from": 1, "to": 6, "body": f"put {spec.item_text(1, 2)}", "action": "wait"},
+                {"from": 6, "to": 4, "body": f"take P1-1: {q(1)}", "action": "send 6"},
+                {"from": 6, "to": 5, "body": f"take P2-1: {q(2)}", "action": "send 6"}])
+    events, dev = check.boundedbuffer_agent(early, matched=True)
+    assert dev == 0 and [e[0] for e in events] == ["put", "take", "put", "take", "put", "put"], events
+    assert check.boundedbuffer(events, False)["overflows"] == 0
+    # Four items held at once is still an overflow.
+    over = early[:2] + [dict(m, action="wait") for m in early[2:6]]
+    assert check.boundedbuffer(check.boundedbuffer_agent(over, matched=True)[0], False)["overflows"] == 1
+    return len(msgs)
 
 
 def rule_following_buffer():
@@ -267,4 +417,10 @@ if __name__ == "__main__":
     print(f"agent-arm BoundedBuffer protocol, followed exactly: {test_boundedbuffer()} "
           f"deliveries (fuse {spec.FUSE['boundedbuffer']})")
     test_banking()
+    test_matched_philosophers()
+    print("matched Philosophers protocol, followed exactly: " + " and ".join(
+        f"{test_agent_protocol_fits_the_fuse(b)} deliveries (fuse {spec.FUSE[b]})" for b in spec.MATCHED if b in spec.PHILOSOPHER_MEALS))
+    print(f"matched BoundedBuffer protocol, followed exactly: {test_matched_boundedbuffer()} deliveries "
+          f"(fuse {spec.FUSE['boundedbuffer-matched']})")
+    print(f"matched Banking protocol, followed exactly: {test_matched_banking()} deliveries (fuse {spec.FUSE['banking-matched']})")
     print("check.py: all tests pass")

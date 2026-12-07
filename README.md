@@ -128,6 +128,7 @@ python3 run/report.py results/<tag>     # reliability by cause, then tokens and 
 | [`CHANGES.md`](CHANGES.md) | Every change to the pre-registration, by tag, with its reason |
 | [`savina/`](savina/) | Savina benchmarks: specs, both arms and the checker |
 | [`probes/`](probes/) | The original study's coordination probes |
+| [`prover/`](prover/) | A second study with rules of its own: one multi-agent workflow coordinated by a prompt and by an OMAR program |
 | [`runner/`](runner/) | The agent-arm runner (Rust) |
 | `run/` | Trial plan, scheduler, results table, the recorder of model calls and the audit of earlier runs |
 | `infra/` | Machine launch, setup and sync |

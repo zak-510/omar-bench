@@ -111,8 +111,8 @@ The first pass is the primary result. Later passes are reported the same way.
 
 ## Running it
 
-No run starts after 2026-12-12 00:00 UTC, or once the week's Codex use is at
-85% or more.
+A pass can be paused between runs and goes on later from where it stopped. No
+run starts after 2026-12-12 00:00 UTC.
 
 ```
 python3 prover/build.py       # off the run machine: programs, prompts, the order; answers kept outside
@@ -121,3 +121,8 @@ bash prover/run.sh stub       # every program with stub agents, no model
 bash prover/run.sh 1          # the first pass
 python3 prover/table.py DIR   # the tables, from the runs' records
 ```
+
+## Changes since the tag
+
+- 2026-12-08: how a pass is paused (`run.sh`, "Running it"). Nothing that is
+  run, recorded, counted or analysed changed.

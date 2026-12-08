@@ -19,7 +19,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "run"))
-from machine import PROVIDER  # noqa: E402  what a usage limit, an outage or a sign-in failure looks like
+from machine import PROVIDER  # noqa: E402  what the provider limiting use, an outage or a sign-in failure looks like
 
 MODEL, EFFORT, LIMIT = "gpt-6.1-sol", "medium", 7200
 CALLS = ("function_call", "custom_tool_call", "local_shell_call", "web_search_call", "tool_search_call")

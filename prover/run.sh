@@ -7,14 +7,15 @@
 # /var/lib/prover, out of the agents' reach, where ledger.tsv has a line for every run.
 # PROVER_ENV is the machine's environment file, OMAR_LOCAL where OMAR is installed (infra/bootstrap.sh).
 # PROVER_LEAVE, if set, is a time (UTC, written as UNTIL below) after which this machine starts no run.
+# A pass is paused by making the file ~/.prover-pause: the run that is going ends, no other starts, and the same
+# command later goes on from there.
 set -u
 cd "$(dirname "$0")/.."
 ROOT=$(pwd); . ./versions.env; . "${PROVER_ENV:-$HOME/omar-rerun.env}"
 L=${OMAR_LOCAL:-$ROOT/local}; B=$ROOT/prover/build; KEEP=/var/lib/prover; W=$HOME/prover-run; PASS=${1:?pass, check or stub}; shift
 LIMIT=7200                    # seconds a run may take
-CAP=85                        # no run starts at or above this much of the week's Codex use (percent)
 UNTIL=2026-12-12T00:00        # no run starts after this (UTC)
-SHARED_UNTIL=2026-12-06T10:00 # the Savina run's Codex trials are over by then (UTC)
+PAUSE=$HOME/.prover-pause     # no run starts while this file exists
 [ -n "${PROVER_LEAVE:-}" ] && [ "$PROVER_LEAVE" \< "$UNTIL" ] && UNTIL=$PROVER_LEAVE
 exec 9> "$HOME/.prover.lock"; flock -n 9 || { echo "a prover run is already going on this machine"; exit 1; }
 # Between runs every agent on the machine is ended: never beside the benchmark's own runs.
@@ -34,21 +35,9 @@ if [ "$PASS" = stub ]; then
     rm -rf "$W"; exit 0
 fi
 
-# The week's Codex allowance is shared with the Savina run under prereg-v14. While that run's Codex trials are
-# going, the prover stays under a ceiling that rises as fast as that run uses the week, so it keeps its share.
-# The prover never starts a run at or above CAP.
-USED=-1 REFUSING=0 CEILING=$CAP
+# No run starts while the provider is refusing work, or does not say: such a run would not count.
 may_start() {
-    read -r USED REFUSING < <(py "import codex_quota; s = codex_quota.state() or {}; print(s.get('used', -1), int(bool(s.get('limited'))))")
-    [ "${USED%.*}" -ge 0 ] 2>/dev/null || return 1   # Codex did not say
-    [ -f "$HOME/.prover-start" ] || echo "$(date +%s) $USED" > "$HOME/.prover-start"
-    CEILING=$(python3 - "$(cat "$HOME/.prover-start")" "$SHARED_UNTIL" "$CAP" <<'PY'
-import calendar, sys, time
-(began, used_then), shared_until, cap = map(float, sys.argv[1].split()), calendar.timegm(time.strptime(sys.argv[2], "%Y-%m-%dT%H:%M")), int(sys.argv[3])
-print(cap if time.time() >= shared_until else int(min(cap, used_then + 12 + 1.2 * (time.time() - began) / 3600)))
-PY
-)
-    [ "$REFUSING" = 0 ] && [ "${USED%.*}" -lt "$CEILING" ]
+    [ "$(py "import codex_quota; s = codex_quota.state(); print(int(s is None or bool(s.get('limited'))))")" = 0 ]
 }
 
 # OMAR has Codex delete an agent's session record as it ends the agent, an instant after the agent's last answer.
@@ -64,13 +53,13 @@ logged() { sudo journalctl -q -o cat --since "@$(cat "$W/began")" --until "@$(( 
 one() {   # name side: one run that counts, run again while it does not
     local name=$1 side=$2 try=1 void dest session
     while :; do
+        [ -f "$PAUSE" ] && { echo "paused: stopping"; exit 0; }
         until may_start; do
             past "$UNTIL" && { echo "past $UNTIL: stopping"; exit 0; }
-            [ "${USED%.*}" -ge "$CAP" ] 2>/dev/null && { echo "Codex use ${USED}%: no run starts at or above ${CAP}%, stopping"; exit 0; }
-            echo "  $(date -u +%H:%M) waiting: Codex use ${USED}% against a ceiling of ${CEILING}%$([ "$REFUSING" = 0 ] || echo ', and Codex is refusing work')"; sleep 600
+            echo "  $(date -u +%H:%M) waiting: the provider is refusing work, or does not say"; sleep 600
         done
         past "$UNTIL" && { echo "past $UNTIL: stopping"; exit 0; }
-        echo "=== $(date -u +%H:%M:%S) $name $side$([ $try = 1 ] || echo ", run $try") | Codex use ${USED}%"
+        echo "=== $(date -u +%H:%M:%S) $name $side$([ $try = 1 ] || echo ", run $try")"
         clear_agents; rm -rf "$W"; mkdir -p "$W/work" "$W/sessions" "$CODEX_HOME/sessions"
         bash prover/lockdown.sh status > "$W/lockdown-before" 2>&1
         sudo stat -c %s /var/log/prover-dns.log > "$W/dns.from" 2>/dev/null

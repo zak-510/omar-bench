@@ -224,13 +224,17 @@ def test_matched_philosophers():
 
 
 def test_longer_philosophers():
-    count = spec.PHILOSOPHER_MEALS["philosophers-90"]
-    log = correct_philosophers_trace(count)
-    ok = check.philosophers(check.philosophers_dsl(log), True, count)
-    assert ok["success"] and ok["wrong_answers"] == 0, ok
-    # The 30-round scorer must not pass an 18-meal run, nor the reverse.
-    assert not check.philosophers(check.philosophers_dsl(log), True)["success"]
-    assert not check.philosophers(check.philosophers_dsl(correct_philosophers_trace()), True, count)["success"]
+    for bench in ("philosophers-90", "philosophers-270"):
+        count = spec.PHILOSOPHER_MEALS[bench]
+        log = correct_philosophers_trace(count)
+        ok = check.philosophers(check.philosophers_dsl(log), True, count)
+        assert ok["success"] and ok["wrong_answers"] == 0, ok
+        # The 30-round scorer must not pass a longer run, nor the reverse.
+        assert not check.philosophers(check.philosophers_dsl(log), True)["success"]
+        assert not check.philosophers(check.philosophers_dsl(correct_philosophers_trace()), True, count)["success"]
+    # Nor does one length's scorer pass another's run.
+    assert not check.philosophers(check.philosophers_dsl(correct_philosophers_trace(18)), True, 54)["success"]
+    assert not check.philosophers(check.philosophers_dsl(correct_philosophers_trace(54)), True, 18)["success"]
 
 
 def correct_buffer_trace():
@@ -412,8 +416,9 @@ if __name__ == "__main__":
     print(f"agent-arm Philosophers protocol, followed exactly: {test_agent_protocol_fits_the_fuse()} "
           f"deliveries (fuse {spec.FUSE['philosophers']})")
     test_longer_philosophers()
-    print(f"agent-arm Philosophers-90 protocol, followed exactly: "
-          f"{test_agent_protocol_fits_the_fuse('philosophers-90')} deliveries (fuse {spec.FUSE['philosophers-90']})")
+    for bench in ("philosophers-90", "philosophers-270"):
+        print(f"agent-arm {bench.capitalize()} protocol, followed exactly: "
+              f"{test_agent_protocol_fits_the_fuse(bench)} deliveries (fuse {spec.FUSE[bench]})")
     print(f"agent-arm BoundedBuffer protocol, followed exactly: {test_boundedbuffer()} "
           f"deliveries (fuse {spec.FUSE['boundedbuffer']})")
     test_banking()

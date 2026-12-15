@@ -31,13 +31,19 @@ PHIL_AGENT, BANK_AGENT = 5 + 30 * 3, 1 + 24 * 3 + 6 * 2 + 5 * 2
 BUFFER_AGENT, BUFFER_DSL = 5 + 30 * 4, (30, 60)
 # DSL arbitrator: at most 2 of 5 philosophers eat at once, so 30 meals take 15 rounds.
 PHIL_DSL_ROUNDS = 15
-# Philosophers-90: the same at 18 meals each.
+# Philosophers-90: the same at 18 meals each. Philosophers-270: at 54 (prereg-v15).
 PHIL90_AGENT, PHIL90_DSL = 5 + 90 * 3, (45, 90)
+PHIL270_DSL = (135, 270)
 # The matched jobs (savina/spec.py, `MATCHED`). Philosophers: 5 seeds + 5 'hungry' + each meal's (eat, done).
 # BoundedBuffer: 5 seeds + 5 'ready' + each item's (make, put, take, done). Banking: 1 seed + each transfer's
 # question and answer.
 MATCHED_PHIL, MATCHED_PHIL90, MATCHED_BUFFER, MATCHED_BANK = 10 + 30 * 2, 10 + 90 * 2, 10 + 30 * 4, 1 + 30 * 2
+MATCHED_PHIL270 = 10 + 270 * 2
 PLAIN = ("bare", "remind")  # the arms whose agents are plain sessions
+# prereg-v15: Philosophers at 30, 90 and 270 rounds, this many trials an arm at each length (`--trials`).
+LENGTH_TRIALS = 20
+LENGTHS = {30: ("philosophers", "philosophers-matched"), 90: ("philosophers-90", "philosophers-90-matched"),
+           270: ("philosophers-270", "philosophers-270-matched")}  # rounds: the dsl arm's job, the plain arms'
 
 
 def units():
@@ -74,6 +80,9 @@ def units():
     pair("boundedbuffer", 60, 6, (BUFFER_AGENT, BUFFER_AGENT), BUFFER_DSL, 7200,
          [SAVINA, "--bench", "boundedbuffer", "--arm", "agent"],
          [SAVINA, "--bench", "boundedbuffer", "--arm", "dsl"])
+    # No arm whose agents coordinate runs this job in its earlier protocol: only the matched job is run at 270 rounds.
+    out.append(Unit("philosophers-270", "dsl", LENGTH_TRIALS, 6, *PHIL270_DSL, 28800,
+                    [SAVINA, "--bench", "philosophers-270", "--arm", "dsl"]))
     return out
 
 
@@ -87,7 +96,8 @@ def bare(arm="bare"):
     (savina/spec.py, `MATCHED`). The bare arm also runs the earlier tags' protocols,
     in fewer trials."""
     jobs = [("banking-matched", 60, MATCHED_BANK, 7200), ("philosophers-matched", 60, MATCHED_PHIL, 7200),
-            ("boundedbuffer-matched", 60, MATCHED_BUFFER, 7200), ("philosophers-90-matched", 30, MATCHED_PHIL90, 14400)]
+            ("boundedbuffer-matched", 60, MATCHED_BUFFER, 7200), ("philosophers-90-matched", 30, MATCHED_PHIL90, 14400),
+            ("philosophers-270-matched", LENGTH_TRIALS, MATCHED_PHIL270, 28800)]
     if arm == "bare":
         jobs += [("banking", 20, BANK_AGENT, 7200), ("philosophers", 20, PHIL_AGENT, 7200),
                  ("boundedbuffer", 20, BUFFER_AGENT, 7200), ("philosophers-90", 10, PHIL90_AGENT, 14400)]

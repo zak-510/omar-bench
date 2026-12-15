@@ -1,7 +1,7 @@
 # Pre-registration: coordination reliability
 
 Frozen at tag `prereg-v1` on 2026-11-21 and amended by tag since. The current
-tag is `prereg-v14`; `prereg-v13` was tagged and not run. Every change and its
+tag is `prereg-v15`; `prereg-v13` was tagged and not run. Every change and its
 reason is in [CHANGES.md](CHANGES.md).
 No counted run starts before its tag. Pilot runs are kept in `results/pilot/`
 and never count.
@@ -15,6 +15,9 @@ holds (`git show prereg-v10:PREREGISTRATION.md`).
 Coordination owned by a runtime fails less often than the same coordination
 written into agents' prompts, with the same model, the same job text and the
 same budgets. This is not a comparison with other frameworks.
+
+From `prereg-v15` a second claim is tested: the share of the agents' tokens
+that the runtime saves grows with the length of the job.
 
 ## Arms
 
@@ -142,6 +145,31 @@ What still differs, each with its direction:
   that 'done' is not caught if the 'done' was already on its way. This favours
   the plain arms.
 
+### Job length (`prereg-v15`)
+
+In the trials under `prereg-v14` the `dsl` arm's share of the `bare` arm's
+tokens was smaller on Philosophers at 90 rounds than at 30, on every model.
+That was read after the run. `prereg-v15` tests it in a run of its own:
+Philosophers at 30, 90 and 270 rounds, 20 trials an arm at each length, in one
+shuffled order.
+
+The 270-round job is new: `philosophers-270` (54 meals each) in the `dsl` arm
+and `philosophers-270-matched` in the plain arms, 550 deliveries. The 30- and
+90-round jobs, their prompts and programs, the arms and the versions are those
+of `prereg-v14`. No earlier protocol is run.
+
+What grows with the job is the treatment (State, above). A plain session keeps
+every message it was sent and reads them again with each call, and the
+arbitrator is called for every meal. In the `dsl` arm the program keeps the
+state, and a philosopher's session holds only its own meals.
+
+A `remind` session grows fastest, since its protocol comes again with every
+message. By its growth at 90 rounds its arbitrator's session ends a 270-round
+run near 180,000 to 220,000 tokens, and in the validation on
+`claude-haiku-5-5` it ended at 196,000, about all that model holds. Whatever a
+session or its CLI does at that size is its arm's outcome. This can count
+against the `remind` arm, whose tests are secondary.
+
 ## Machines and models
 
 EC2 in us-east-2, Ubuntu 24.04 (`ami-06013a79bb46505e8`), 8 GiB of swap: an
@@ -152,9 +180,9 @@ scheduler. Each run's manifest records its instance, image, versions and commit.
 
 | Model | CLI | Counted runs |
 |---|---|---|
-| `gpt-6.1-sol` | Codex CLI | to `prereg-v10`, `prereg-v12`, `prereg-v14` |
-| `gpt-6-luna` | Codex CLI | `prereg-v11`, `prereg-v12`, `prereg-v14` |
-| `claude-haiku-5-5` | Claude Code | `prereg-v3` to `prereg-v11`, `prereg-v14` |
+| `gpt-6.1-sol` | Codex CLI | to `prereg-v10`, `prereg-v12`, `prereg-v14`, `prereg-v15` |
+| `gpt-6-luna` | Codex CLI | `prereg-v11`, `prereg-v12`, `prereg-v14`, `prereg-v15` |
+| `claude-haiku-5-5` | Claude Code | `prereg-v3` to `prereg-v11`, `prereg-v14`, `prereg-v15` |
 
 Reasoning effort is each CLI's default. The model is set for the machine,
 outside the programs (`infra/claude-model.sh`, `infra/codex-model.sh`), and
@@ -177,7 +205,8 @@ same events.
 
 - **Philosophers** (arbitrator variant): 5 philosophers eat 6 meals each, a
   meal only while holding both forks. Each meal is a sum with one right answer.
-  **Philosophers-90** is the same at 18 meals each.
+  **Philosophers-90** is the same at 18 meals each, and **Philosophers-270**
+  at 54 (from `prereg-v15`).
 - **Banking** (one transfer at a time): 5 accounts start at $1,000 and a
   teller runs 30 transfers drawn with seed 20261119, of which 6 should be
   refused. The paying account decides each transfer.
@@ -189,8 +218,8 @@ In the `agent` arm every prompt ends with the action rules in
 at a time, and only the coordinator may finish a run. A run is cut after four
 times the fewest deliveries a correct run needs: 400 (500 for BoundedBuffer,
 1,100 for Philosophers-90). Agents are never told. The matched jobs are cut by
-the same rule: 300 for Philosophers and Banking, 600 for BoundedBuffer and 800
-for Philosophers-90.
+the same rule: 300 for Philosophers and Banking, 600 for BoundedBuffer, 800
+for Philosophers-90 and 2,200 for Philosophers-270.
 
 **Summer probes** ([`probes/`](probes/)), with the sizes, tasks and prompts of
 the July-August 2026 study: chain (20, 50, 100), scatter-gather with a
@@ -212,6 +241,7 @@ The same definition in both arms.
 | Savina Philosophers | Run finishes, no fork held by two philosophers at once, nobody eats without both forks, everyone eats meals 1 to 6 exactly once | Any of those broken, or no finish (deadlock, silence, the 400-delivery cut) |
 | Savina Banking | Run finishes, all 30 transfers decided once and in order, no overdraft, no covered transfer refused, right amounts and payees, final balances right | Any of those broken, or no finish |
 | Savina Philosophers-90 | As Philosophers, with 18 meals each (90 in all) | As Philosophers, or no finish (the 1,100-delivery cut) |
+| Savina Philosophers-270 | As Philosophers, with 54 meals each (270 in all) | As Philosophers, or no finish (the 2,200-delivery cut of its matched job) |
 | Savina BoundedBuffer | Run finishes, the buffer never holds more than 3 items, no item stored twice or handed out without being stored, every item answered exactly once by the consumer it was given to | Any of those broken, or no finish (deadlock, silence, the 500-delivery cut) |
 
 A matched job is scored as its job is. Two events are read where the matched
@@ -266,6 +296,10 @@ a probe runs every level of its cell.
 | Matched Philosophers, Banking, BoundedBuffer (`prereg-v14`: `bare`, `remind`, and the `dsl` arm of each job) | planned at 11.4% | 60 | 60 each | 60 each |
 | Matched Philosophers-90 (`prereg-v14`) | the rule's floor | 30 | 30 | 30 |
 | Earlier protocols, `bare` only (`prereg-v14`) | secondary | none | 20 each, 10 for Philosophers-90 | the same |
+| Philosophers at 30, 90 and 270 rounds (`prereg-v15`: the `dsl` arm of each job, `bare` and `remind` on its matched job) | sized for the token test | none | 20 at each length | the same |
+
+At 20 trials the cells of `prereg-v15` are below this section's floor for a
+test of failures. Their tests of failures are secondary.
 
 ## Running
 
@@ -279,10 +313,10 @@ a probe runs every level of its cell.
 - **Time limits**, the same in both arms: 900 s for scatter-gather, missing
   workers, chain 20 and ring 10; 1,800 s for chain 50 and ring 25; 2,400 s for
   chain 100; 3,600 s for ring 40; 7,200 s for a Savina trial; 14,400 s for
-  Philosophers-90. A trial still running two minutes past its limit is
-  stopped. From `prereg-v13` OMAR has no time limit for a run, so this is what
-  ends a `dsl` trial that does not finish. An agent may take as long as its
-  trial to answer.
+  Philosophers-90; 28,800 s for Philosophers-270. A trial still running two
+  minutes past its limit is stopped. From `prereg-v13` OMAR has no time limit
+  for a run, so this is what ends a `dsl` trial that does not finish. An agent
+  may take as long as its trial to answer.
 - **Retries**, the same in both arms: only when an agent never receives its
   task, at most 3, each logged in `*-attempts.csv`. A stall or a timeout is an
   outcome of its arm.
@@ -307,7 +341,9 @@ a probe runs every level of its cell.
 - **Stopping.** When every trial is done, at 98% of the week's Codex use, or
   at a stated deadline, past which no trial starts. The order is shuffled, so
   a stopped run is a balanced sample. A cell short of its planned n is called
-  underpowered.
+  underpowered. From `prereg-v15` a run can be paused between trials by a file
+  on its machine: no trial starts while it is there, and the order is
+  unchanged.
 
 ## Analysis
 
@@ -345,6 +381,21 @@ message is a failure in it, like any other. Secondary, and named now:
 Tokens are reported per job for each arm beside its deliveries or model
 calls, and on Claude Code as cost too.
 
+From `prereg-v15` each model's primary test is of tokens, on Philosophers by
+length. The saving at a length is one minus the `dsl` arm's mean tokens per
+trial over the `bare` arm's, over the counted trials whose every agent was
+metered, failed trials too. The test is that the saving at 270 rounds is
+larger than at 30: one-sided, alpha = 0.05, over 10,000 bootstrap resamples of
+the trials within each arm and length (`lengths` in `run/report.py`, seeded
+with 20261119, the model and the arm). Each saving is given with its 95%
+bootstrap interval. Secondary, and named now:
+
+- the same test of 90 rounds against 30 and of 270 against 90, and all three
+  for the `remind` arm;
+- tokens per correct trial at each length, and on Claude Code the cost;
+- each length's Fisher test of failures, `bare` and `remind` against `dsl`,
+  with the test of trials that broke a rule beside it.
+
 Time, and the week's Codex use before and after every trial, come from the
 scheduler's ledger. On Claude every trial records what its agents used as
 Claude Code recorded it: tokens in and out, cached tokens read and written,
@@ -379,6 +430,7 @@ Raw logs, CSVs and each run's command are published with the results.
 | `prereg-v12` | `gpt-6-luna`, `gpt-6.1-sol` | Philosophers, Banking, BoundedBuffer | 2 x 8 GiB each | 2026-12-02 12:00 UTC, or 98% of the week's Codex use |
 | `prereg-v13` | `gpt-6-luna`, `gpt-6.1-sol`, `claude-haiku-5-5` | Philosophers, Banking, BoundedBuffer, Philosophers-90, in the `bare` and `dsl` arms | up to 4 x 8 GiB | not run: `prereg-v14` takes its place |
 | `prereg-v14` | `gpt-6-luna`, `gpt-6.1-sol`, `claude-haiku-5-5` | The four jobs in the `dsl` arm, the matched jobs in the `bare` and `remind` arms, the earlier protocols in the `bare` arm | 2 x 8 GiB for each Codex model, then all 4 for Claude | Codex: 2026-12-08 00:00 UTC, or 98% of the week's Codex use. Claude: 2026-12-09 00:00 UTC |
+| `prereg-v15` | `claude-haiku-5-5`, `gpt-6.1-sol`, `gpt-6-luna` | Philosophers at 30, 90 and 270 rounds: the `dsl` arm, and the matched jobs in the `bare` and `remind` arms | 4 x 8 GiB: all four for Claude, then two for each Codex model | 2026-12-24 00:00 UTC |
 
 Runs under earlier tags were stopped or replaced, for the reasons in
 CHANGES.md. Every tag's trials are kept and are published under

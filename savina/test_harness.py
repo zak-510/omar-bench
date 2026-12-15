@@ -20,8 +20,9 @@ import spec  # noqa: E402
 BIN = os.environ.get("OMAR_MASS_BIN", os.path.join(os.path.dirname(HERE), "runner", "target", "release", "omar-mass"))
 BENCHES = ("philosophers", "banking", "boundedbuffer", "philosophers-matched", "boundedbuffer-matched", "banking-matched")
 # Deliveries each protocol takes when it is followed exactly.
-EXACT = {"philosophers": 120, "banking": 95, "boundedbuffer": 160, "philosophers-90": 336,
-         "philosophers-matched": 70, "philosophers-90-matched": 190, "boundedbuffer-matched": 130, "banking-matched": 61}
+EXACT = {"philosophers": 120, "banking": 95, "boundedbuffer": 160, "philosophers-90": 336, "philosophers-270": 984,
+         "philosophers-matched": 70, "philosophers-90-matched": 190, "philosophers-270-matched": 550,
+         "boundedbuffer-matched": 130, "banking-matched": 61}
 HARMLESS = ("done-with-address", "worker-signs-done", "address-in-tags", "no-tags", "markdown")
 # Mistake -> the cause it must be filed under, per benchmark where they differ.
 MISTAKES = {

@@ -87,19 +87,20 @@ S.time.sleep = lambda s: None
 S.LimitWatch.run = lambda self: None   # no background polling in the test
 
 
-def go(tier="haiku55", pilot="4", units="banking,philosophers", fresh=True, until=""):
+def go(tier="haiku55", pilot="4", units="banking,philosophers", fresh=True, until="", more=(), shard=""):
     if fresh:
         shutil.rmtree(os.path.join(tmp, "results"), ignore_errors=True)
     del ran[:]
     sys.argv = (["schedule.py", "--tier", tier, "--units", units] + (["--pilot", pilot] if pilot else [])
-                + (["--until", until] if until else []))
+                + (["--until", until] if until else []) + list(more) + (["--shard", shard] if shard else []))
     code = None
     try:
         with contextlib.redirect_stdout(io.StringIO()):
             S.main()
     except SystemExit as e:
         code = e.code
-    folder = os.path.join(tmp, "results", "pilot" if pilot else "prereg-v8", tier)
+    folder = os.path.join(tmp, "results", "pilot" if pilot else "prereg-v8", tier,
+                          "shard-{}-of-{}".format(*shard.split("/")) if shard else "")
     read = lambda name: (list(csv.DictReader(open(os.path.join(folder, name))))
                          if os.path.exists(os.path.join(folder, name)) else [])
     return read("schedule.csv"), read("exclusions.csv"), code
@@ -201,6 +202,33 @@ assert "keeps agents alive" in str(code) and [r["rc"] for r in rows] == ["unclea
 del machine["stale"][:]
 print("an unclean machine: the trial waits its turn again; three in a row stop the run")
 
+# A paused run starts no trial while the pause file is there, and goes on in the same order when it is gone. A
+# deadline that comes during the pause still stops the run.
+S.PAUSE = os.path.join(tmp, "pause")
+unpaused = [(r["unit"], r["arm"], r["trial"]) for r in go(units="banking")[0]]
+waits = []
+
+
+def lift_after_three(secs):
+    waits.append(secs)
+    if len(waits) == 3 and os.path.exists(S.PAUSE):
+        os.remove(S.PAUSE)
+
+
+open(S.PAUSE, "w").close()
+S.time.sleep = lift_after_three
+rows, excl, code = go(units="banking")
+assert waits[:3] == [60, 60, 60] and [(r["unit"], r["arm"], r["trial"]) for r in rows] == unpaused and not excl
+open(S.PAUSE, "w").close()
+clock[0] = time.time()
+S.time.gmtime = lambda t=None: real_gmtime(clock[0] if t is None else t)
+S.time.sleep = lambda s: clock.__setitem__(0, clock[0] + s)   # a wait moves the clock on
+rows, excl, code = go(units="banking", until=at(900))
+S.time.gmtime, S.time.sleep = real_gmtime, lambda s: None
+os.remove(S.PAUSE)
+assert not rows and not ran, rows
+print("a pause file: no trial starts while it is there; the order is unchanged; a deadline still ends the run")
+
 # A sweep that crashes scores nothing: the trial is tried again, and three crashes stop the run.
 sweep.update({(arm, 1): {"rc": 1} for arm in ("agent", "dsl")})
 rows, excl, code = go(units="banking")
@@ -221,6 +249,26 @@ ledger = os.path.join(tmp, "results", "prereg-v8", "haiku55", "schedule.csv")
 open(ledger, "w").write("unit,arm,trial,started_at,secs,rc,used_before,used_after\n")
 assert "another version" in str(go(pilot="", units="philosophers-90", fresh=False)[2])
 print("counted runs: refused unless clean and tagged; results under results/<tag>/; an older ledger is refused")
+
+# Philosophers at three lengths (prereg-v15): the dsl arm of each job and the plain arms of its matched job, as many
+# trials a cell as the run names. A unit named with its arm is kept in that arm only, so the bare arm's earlier
+# protocols stay out.
+LENGTHS = ("philosophers:dsl,philosophers-90:dsl,philosophers-270:dsl,"
+           "philosophers-matched,philosophers-90-matched,philosophers-270-matched")
+rows, excl, code = go(pilot="", units=LENGTHS, more=["--arms", "bare,remind,dsl", "--trials", "20"])
+assert code is None and not excl
+assert cells(rows) == {**{(job, "dsl"): 20 for job, _ in S.plan.LENGTHS.values()},
+                       **{(matched, arm): 20 for _, matched in S.plan.LENGTHS.values() for arm in S.plan.PLAIN}}, cells(rows)
+assert S.plan.LENGTH_TRIALS == 20 and sorted(S.plan.LENGTHS) == [30, 90, 270]
+# Two machines share the same order, and between them run every trial once.
+both = collections.Counter()
+for i in (0, 1):
+    rows, excl, code = go(pilot="", units=LENGTHS, more=["--arms", "bare,remind,dsl", "--trials", "20"], shard=f"{i}/2",
+                          fresh=not i)
+    assert code is None and len(rows) == 90, len(rows)
+    both.update(cells(rows))
+assert set(both.values()) == {20} and len(both) == 9, both
+print("philosophers at three lengths: nine cells of 20 trials, none of the earlier protocols, split over two machines")
 
 # One scheduler per machine.
 S.machine.lock = lambda: None
@@ -410,7 +458,9 @@ assert "philosophers-90-matched  failures, bare vs dsl of philosophers-90: 1/10 
 assert "all 4 together" not in text, text
 assert not [line for line in text.splitlines() if line.startswith("m ") and "-matched" in line and " dsl " in line], text
 assert sorted(u.name for u in S.plan.bare("remind")) == sorted(R.spec.MATCHED)
-assert {u.name for u in S.plan.bare()} - {u.name for u in S.plan.bare("remind")} == set(R.spec.MATCHED.values())
+# The bare arm also runs every job in its earlier protocol, but for the 270-round one (prereg-v15).
+assert {u.name for u in S.plan.bare()} - {u.name for u in S.plan.bare("remind")} == \
+    set(R.spec.MATCHED.values()) - {"philosophers-270"}
 print("the report: the plain arms in the matched jobs, and the earlier protocols apart")
 
 # Tokens per correct trial: every counted trial's tokens, failed ones too, over the trials that succeeded.
@@ -435,6 +485,51 @@ for line in ("bare arm over dsl arm: 3.00x the output tokens, 3.00x all tokens; 
              "(440 against 200)"):
     assert line in printed.getvalue(), (line, printed.getvalue())
 print("the report: tokens per correct trial")
+
+# Philosophers by length (prereg-v15): the share of the bare arm's tokens that the dsl arm saves, at each length, and
+# whether it is larger at the longer one. A run that names 20 trials a cell is short of none of them at 20.
+by_length = os.path.join(tmp, "report-length")
+os.makedirs(by_length)
+with open(os.path.join(by_length, "savina-test.csv"), "w", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["model", "bench", "arm", "trial", "cause", "started_at", "secs", "tokens_in", "tokens_out",
+                "tokens_cache_read", "tokens_cache_write", "cost_usd", "models", "metered"])
+    for rounds, bare_used, dsl_used in ((30, 1000, 900), (90, 3000, 2100), (270, 9000, 4500)):
+        job, matched = S.plan.LENGTHS[rounds]
+        for bench, arm, used in ((matched, "bare", bare_used), (matched, "remind", bare_used * 1.2), (job, "dsl", dsl_used)):
+            for k in range(20):
+                w.writerow(["m", bench, arm, k + 1, "success", f"2026-12-15T00:{k:02d}:00", 60, 0, used + (k % 5 - 2) * 10,
+                            0, 0, "", "m", "6/6"])
+printed = io.StringIO()
+with contextlib.redirect_stdout(printed):
+    R.savina([by_length], 20)
+text = printed.getvalue()
+assert "UNDERPOWERED" not in text and " bare     20   20    0   20 " in text, text
+for line in ("m                  bare    30 rounds: dsl saves  10.0% [", "m                  bare   270 rounds: dsl saves  50.0% [",
+             "bare   the saving at 270 rounds over 30: +40.0 points, one-sided bootstrap p = 0.0001 (primary from prereg-v15)",
+             "bare   the saving at 90 rounds over 30: +20.0 points, one-sided bootstrap p = 0.0001\n",
+             "remind the saving at 270 rounds over 90: +16.7 points, one-sided bootstrap p = 0.0001\n",
+             "(20 bare and 20 dsl trials)"):
+    assert line in text, (line, text)
+# Without the run's own number, the plan's 60 and 30 trials stand and the same cells are short of them.
+printed = io.StringIO()
+with contextlib.redirect_stdout(printed):
+    R.savina([by_length])
+assert printed.getvalue().count("UNDERPOWERED") == 6, printed.getvalue()
+# No growth: the test says so.
+flat = os.path.join(tmp, "report-flat")
+os.makedirs(flat)
+with open(os.path.join(by_length, "savina-test.csv")) as f, open(os.path.join(flat, "savina-test.csv"), "w") as g:
+    g.write("".join(line for line in f if "philosophers-270" not in line and "-90" not in line))
+    for k in range(20):
+        g.write(f"m,philosophers-270-matched,bare,{k + 1},success,2026-12-15T00:{k:02d}:00,60,0,{9000 + (k % 5 - 2) * 10},0,0,,m,6/6\n")
+        g.write(f"m,philosophers-270,dsl,{k + 1},success,2026-12-15T00:{k:02d}:00,60,0,{8100 + (k % 5 - 2) * 10},0,0,,m,6/6\n")
+printed = io.StringIO()
+with contextlib.redirect_stdout(printed):
+    R.savina([flat], 20)
+found = [line for line in printed.getvalue().splitlines() if "the saving at 270 rounds over 30" in line]
+assert len(found) == 1 and "+0.0 points" in found[0] and 0.2 < float(found[0].split("p = ")[1].split()[0]) < 0.8, found
+print("the report: what the dsl arm saves by the job's length, and the test that it grows")
 
 # The real lock: held by one, refused to the next, free again once released.
 a = real_lock("test-lock")

@@ -18,8 +18,9 @@ ROUNDS = 30
 FINISHER = N + 1
 # Agent arm: deliveries allowed before the runner cuts a trial, which the agents
 # are never told: four times the fewest a correct run needs (seeds included).
-FUSE = {"philosophers": 400, "banking": 400, "boundedbuffer": 500, "philosophers-90": 1100,
-        "philosophers-matched": 300, "philosophers-90-matched": 800, "boundedbuffer-matched": 600, "banking-matched": 300}
+FUSE = {"philosophers": 400, "banking": 400, "boundedbuffer": 500, "philosophers-90": 1100, "philosophers-270": 3300,
+        "philosophers-matched": 300, "philosophers-90-matched": 800, "philosophers-270-matched": 2200,
+        "boundedbuffer-matched": 600, "banking-matched": 300}
 # Agent arm only: each job again, with its protocol matched to the one the dsl arm's
 # coordinator follows. By the job it is a variant of.
 #
@@ -31,6 +32,7 @@ FUSE = {"philosophers": 400, "banking": 400, "boundedbuffer": 500, "philosophers
 # A matched job gives the agent arm's coordinator that same part to play. It has no dsl arm
 # of its own, and is set against the dsl arm of the job named here.
 MATCHED = {"philosophers-matched": "philosophers", "philosophers-90-matched": "philosophers-90",
+           "philosophers-270-matched": "philosophers-270",
            "boundedbuffer-matched": "boundedbuffer", "banking-matched": "banking"}
 
 # ---------------------------------------------------------------- Philosophers
@@ -39,8 +41,8 @@ MATCHED = {"philosophers-matched": "philosophers", "philosophers-90-matched": "p
 # (right), so neighbours share a fork.
 MEALS = ROUNDS // N  # 6 meals each
 # Philosophers at more than one length: meals per philosopher, by bench name.
-PHILOSOPHER_MEALS = {"philosophers": MEALS, "philosophers-90": 18,
-                     "philosophers-matched": MEALS, "philosophers-90-matched": 18}
+PHILOSOPHER_MEALS = {"philosophers": MEALS, "philosophers-90": 18, "philosophers-270": 54,
+                     "philosophers-matched": MEALS, "philosophers-90-matched": 18, "philosophers-270-matched": 54}
 # What a philosopher is told about a request that cannot be met yet. In the matched jobs the
 # arbitrator keeps it waiting and hands forks out least-fed first, as the dsl arm's does.
 ASK_AGAIN = "If node {a} sends you 'denied', send 'hungry' to node {a} again. "

@@ -45,7 +45,7 @@ is in [`runner/`](runner/#action-rules).
 
 ## Benchmarks
 
-- **Savina Philosophers**: Five agents share five forks through an arbitrator. Tests mutual exclusion and starvation. Philosophers-90 is the same job three times as long.
+- **Savina Philosophers**: Five agents share five forks through an arbitrator. Tests mutual exclusion and starvation. Philosophers-90 and Philosophers-270 are the same job three and nine times as long.
 - **Savina Banking**: Five accounts and a teller run 30 transfers. Tests consistent shared state.
 - **Savina BoundedBuffer**: Three producers and two consumers share a three-item buffer. Tests backpressure.
 - **Coordination probes**: Chain, ring, scatter-gather and missing workers, from the original study of July–August 2026.

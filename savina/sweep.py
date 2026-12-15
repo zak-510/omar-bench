@@ -2,8 +2,8 @@
 """Run Savina trials in one arm and score each with check.py.
 
 Usage:
-  python3 savina/sweep.py --bench philosophers|philosophers-90|banking|boundedbuffer
-                                  |philosophers-matched|philosophers-90-matched
+  python3 savina/sweep.py --bench philosophers|philosophers-90|philosophers-270|banking|boundedbuffer
+                                  |philosophers-matched|philosophers-90-matched|philosophers-270-matched
                                   |boundedbuffer-matched|banking-matched
                           --arm agent|dsl|bare|remind --tier sol|terra|luna|haiku55|stub|mock
                           [--trials N] [--timeout SECS]
@@ -248,8 +248,8 @@ def bare_usage(path):
 def dsl_trial():
     assert BACKEND != "Mock", "the mock tier plays the agent arm; use --tier stub for the dsl arm"
     suffix = {"Codex": ".codex.omar", "Claude": ".omar", "Stub": ".stub.omar"}[BACKEND]
-    name = {"philosophers": "Philosophers", "philosophers-90": "Philosophers90", "banking": "Banking",
-            "boundedbuffer": "BoundedBuffer"}[BENCH]
+    name = {"philosophers": "Philosophers", "philosophers-90": "Philosophers90", "philosophers-270": "Philosophers270",
+            "banking": "Banking", "boundedbuffer": "BoundedBuffer"}[BENCH]
     program = os.path.join(HERE, "programs", name + suffix)
     local = os.environ.get("OMAR_LOCAL", os.path.join(ROOT, "local"))  # installed by infra/bootstrap.sh
     cmd = [os.path.join(local, "bin", "omar-dsl"), "-c", os.path.join(local, f"config-{TIER}.toml"), "run",

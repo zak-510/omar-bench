@@ -15,6 +15,8 @@ import spec
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BACKENDS = {"Claude": ".omar", "Codex": ".codex.omar", "Stub": ".stub.omar"}
+# Philosophers at more rounds than 30: the job, and the name of its program.
+LONGER = {"philosophers-90": "Philosophers90", "philosophers-270": "Philosophers270"}
 
 
 def indent(text, pad):
@@ -45,13 +47,13 @@ def agent_specs():
         "seeds": spec.boundedbuffer_seeds(),
         "finishers": [spec.FINISHER],
     }
-    longer = {
-        "name": "philosophers-90",
-        "prompts": [spec.philosopher_agent_prompt(i, 18) for i in range(1, spec.N + 1)]
-        + [spec.arbitrator_agent_prompt(18)],
+    longer = {name: {
+        "name": name,
+        "prompts": [spec.philosopher_agent_prompt(i, spec.PHILOSOPHER_MEALS[name]) for i in range(1, spec.N + 1)]
+        + [spec.arbitrator_agent_prompt(spec.PHILOSOPHER_MEALS[name])],
         "seeds": spec.philosophers_seeds(),
         "finishers": [spec.FINISHER],
-    }
+    } for name in LONGER}
     matched = {name: {
         "name": name,
         "prompts": [spec.philosopher_agent_prompt(i, spec.PHILOSOPHER_MEALS[name], matched=True)
@@ -75,7 +77,7 @@ def agent_specs():
         "seeds": spec.boundedbuffer_seeds(matched=True),
         "finishers": [spec.FINISHER],
     }
-    return {"philosophers": phil, "banking": bank, "boundedbuffer": buffer, "philosophers-90": longer, **matched}
+    return {"philosophers": phil, "banking": bank, "boundedbuffer": buffer, **longer, **matched}
 
 
 # ------------------------------------------------------------------ DSL arm
@@ -428,8 +430,9 @@ def main():
             f.write(banking_program(backend))
         with open(os.path.join(HERE, "programs", f"BoundedBuffer{suffix}"), "w") as f:
             f.write(boundedbuffer_program(backend))
-        with open(os.path.join(HERE, "programs", f"Philosophers90{suffix}"), "w") as f:
-            f.write(philosophers_program(backend, spec.PHILOSOPHER_MEALS["philosophers-90"]))
+        for name, program in LONGER.items():
+            with open(os.path.join(HERE, "programs", f"{program}{suffix}"), "w") as f:
+                f.write(philosophers_program(backend, spec.PHILOSOPHER_MEALS[name]))
     decisions, final = spec.expected_banking()
     print(f"banking: {sum(not ok for ok in decisions.values())} of {spec.ROUNDS} transfers should be "
           f"denied; final balances {final}")

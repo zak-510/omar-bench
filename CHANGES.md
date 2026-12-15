@@ -683,3 +683,52 @@ took its 61, 70, 130 or 190 deliveries. Where both were correct, a matched
 `bare` run used 0.91 to 1.05 times the `dsl` run's tokens on Codex and 1.28
 to 1.78 times on Claude Code. The recorder's token count was within 2% of the
 harness's in every trial.
+
+**`prereg-v15`, 2026-12-15: Philosophers at three lengths.**
+In the trials under `prereg-v14` the `dsl` arm's share of the `bare` arm's
+tokens was smaller on Philosophers at 90 rounds than at 30, on every model.
+That was read after the run, in trials sized for another test. v15 asks it
+before the run and adds a longer job.
+
+What v15 changes:
+
+1. *A 270-round job.* `philosophers-270` (54 meals each) in the `dsl` arm and
+   `philosophers-270-matched` in the plain arms: 550 deliveries, cut at 2,200,
+   with a time limit of 28,800 s. The prompts and programs of the 30- and
+   90-round jobs are byte-for-byte unchanged, and so is `versions.env`.
+2. *One run at three lengths.* Philosophers at 30, 90 and 270 rounds, 20
+   trials an arm at each length, in one shuffled order, so the lengths are
+   compared inside one run. No earlier protocol is run.
+3. *Tests.* Primary, for each model: the share of the `bare` arm's tokens that
+   the `dsl` arm saves is larger at 270 rounds than at 30, by a one-sided
+   bootstrap test. Secondary: each step between lengths, the `remind` arm,
+   tokens per correct trial, cost on Claude Code, and each length's tests of
+   failures. Twenty trials a cell is below the floor of 30 for a test of
+   failures, which is why those are secondary here.
+4. *The `remind` arm at 270 rounds* is expected to fill its arbitrator's
+   session to about what `claude-haiku-5-5` holds. Whatever the session or
+   its CLI then does is the arm's outcome.
+5. *A pause.* A run waits between trials while the file `~/.omar-bench-pause`
+   is on its machine. The order of trials does not change.
+
+`run/schedule.py` keeps a unit in one arm when it is named `name:arm`.
+`run/report.py` takes the run's `--trials` and prints the savings by length.
+
+*Run under this tag* (entered before it starts): `claude-haiku-5-5` on four
+machines, then `gpt-6.1-sol` and `gpt-6-luna` on two of them each: 180 trials
+a model. Every run stops at 2026-12-24 00:00 UTC.
+
+*Validated* before the tag: the tests that need no model on each machine, and
+the 270-round program on OMAR's stub backend, where all 270 meals were eaten
+and no rule was broken. Then one uncounted trial of each new cell on
+`claude-haiku-5-5`. The `dsl` and `bare` runs were correct, in 166 s and
+1,227 s, and the `bare` run took its 550 deliveries. In the `remind` run every
+meal was eaten and no rule was broken, but its arbitrator, at 196,000 tokens,
+would not write out the answers, and the run did not finish. The `dsl` run
+used 11.5M tokens, the `bare` run 22.7M and the `remind` run 36.3M. The
+recorder's token count equalled the harness's in all three. Claude Code priced
+a call about five times higher once its prompt passed about 100,000 tokens,
+which only the plain arms' arbitrators reach; cost is reported as the CLI
+gives it.
+The Codex models' new cells are tried the same way, uncounted, before their
+runs start.

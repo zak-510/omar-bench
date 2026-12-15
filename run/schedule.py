@@ -21,13 +21,15 @@ the provider at fault or could not score the trial (savina/check.py, `cause`).
                           [--until 2026-11-25T18:00] [--shard 0/2] [--name NAME] [--pilot 3] [--dry-run]
 
 --max-agents keeps units this machine has memory for; both arms of a unit
-always run on the same instance type. --shard I/N splits the order across N
+always run on the same instance type. --units keeps the named units; `name:arm`
+keeps a unit in that arm only. --shard I/N splits the order across N
 identical machines: machine I takes picks I, I+N, I+2N..., so each machine's
 share stays interleaved, and writes to its own results folder. --name puts a
 run's results in a folder of their own under the tier. Counted runs (no --pilot)
 refuse to start unless REVISION names a clean, tagged commit, and write under
 results/<tag>/, so the trials of one frozen version never share a folder with
-another's.
+another's. While the file ~/.omar-bench-pause exists on the machine no trial
+starts: the run waits, and its order is unchanged.
 """
 import collections
 import csv
@@ -54,6 +56,8 @@ LEDGER = ["unit", "arm", "trial", "started_at", "secs", "rc", "used_before", "us
           "cleared", "stale_agents", "mem_available_mib", "swap_used_mib", "load1"]
 # Stop instead of looping when the machine or the sweep keeps failing.
 MAX_IN_A_ROW = 3
+# While this file exists no trial starts.
+PAUSE = os.path.expanduser("~/.omar-bench-pause")
 
 
 def flag(name, default=None):
@@ -202,7 +206,8 @@ def main():
     keep = set(flag("--units", "").split(",")) - {""}
     max_agents = int(flag("--max-agents", "1000"))
     fits = {u.name for u in units if all(v.agents <= max_agents for v in units if v.name == u.name)}
-    units = [u for u in units if u.name in fits and (not keep or u.name in keep) and u.arm in arms]
+    units = [u for u in units if u.name in fits and u.arm in arms
+             and (not keep or u.name in keep or f"{u.name}:{u.arm}" in keep)]
 
     order = [u for u in planned for _ in range(pilot or (min(u.trials, cap) if cap else u.trials))]
     random.Random(SEED).shuffle(order)
@@ -307,6 +312,12 @@ def main():
                 print(f"{time.strftime('%H:%M:%S')} Codex is refusing work; waiting", flush=True)
                 time.sleep(600)
                 codex = codex_quota.state() or codex
+            if os.path.exists(PAUSE):
+                print(f"{time.strftime('%H:%M:%S')} paused; waiting", flush=True)
+                while os.path.exists(PAUSE) and not past_deadline():
+                    time.sleep(60)
+                codex = codex_quota.state() if backend == "codex" else None
+                used = (codex["used"], codex["resets_at"]) if codex else None
             if past_deadline():  # it came during a wait: no trial starts past it
                 print(f"deadline {until} reached; stopping", flush=True)
                 break

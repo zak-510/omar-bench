@@ -2,7 +2,10 @@
 """The results table the pre-registration promises, from the files the sweeps
 and the scheduler write.
 
-  python3 run/report.py RESULTS_DIR [RESULTS_DIR...]     e.g. results/prereg-v8
+  python3 run/report.py [--trials N] RESULTS_DIR [RESULTS_DIR...]     e.g. results/prereg-v8
+
+--trials N is for a run that named fewer trials a cell than the plan's
+(run/schedule.py, --trials): a cell's planned number is then at most N.
 
 Every trial is under one heading (savina/check.py, `cause`), and the headings
 are never merged:
@@ -40,12 +43,20 @@ job (a fork held by two, an overdraft, a wrong ledger, a buffer overflow, an
 item handed out twice), whatever cause they are filed under. It is secondary:
 a trial lost to a message that was dropped or could not be read is a failure,
 and counts in the tests above.
+
+From prereg-v15 the report also gives, for Philosophers at each length, the
+share of a plain arm's tokens per trial that the dsl arm saves, with a 95%
+bootstrap interval, and a one-sided bootstrap test that the share is larger at
+the longer of two lengths. The test of 270 rounds against 30 in the bare arm is
+primary for runs from prereg-v15. Where it is given for earlier trials, it was
+found afterwards.
 """
 import collections
 import csv
 import glob
 import math
 import os
+import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -108,8 +119,9 @@ def broke_a_rule(row):
         "safety_violations", "overflows", "overdrafts", "wrongful_denials", "wrong_transfers"))
 
 
-def savina(roots):
-    planned = {(u.name, u.arm): u.trials for u in plan.units() + [u for arm in plan.PLAIN for u in plan.bare(arm)]}
+def savina(roots, cap=0):
+    planned = {(u.name, u.arm): min(u.trials, cap) if cap else u.trials
+               for u in plan.units() + [u for arm in plan.PLAIN for u in plan.bare(arm)]}
     cells = collections.defaultdict(list)
     void = collections.defaultdict(list)
     old = 0
@@ -197,6 +209,7 @@ def savina(roots):
         for (model, bench, arm, kind), n in sorted(reasons.items()):
             print(f"  {model} {bench} {arm}: {n} ({kind})")
     tokens(cells, planned)
+    lengths(cells, planned)
 
 
 def every_agent_metered(row):
@@ -253,6 +266,54 @@ def tokens(cells, planned):
                       + f"{every / their_every:.2f}x all tokens" + per_correct((model, bench, arm), every, other, their_every))
 
 
+DRAWS = 10000  # bootstrap resamples
+SEED = 20261119  # the study's seed (run/schedule.py)
+
+
+def saved(plain, dsl):
+    """The share of a plain arm's tokens per trial that the dsl arm saves."""
+    return 1 - (sum(dsl) / len(dsl)) / (sum(plain) / len(plain))
+
+
+def lengths(cells, planned, draws=DRAWS):
+    """Philosophers by length (prereg-v15): what the dsl arm saves of a plain
+    arm's tokens per trial, over the counted trials whose every agent was
+    metered, failed trials too. The interval and the test resample trials
+    within each arm and length."""
+    def used(model, bench, arm):
+        n_plan = planned.get((model, bench, arm), planned.get((bench, arm), 0))
+        counted = sorted(cells.get((model, bench, arm), []), key=lambda r: r["started_at"])[:n_plan or None]
+        return [sum(float(r[k] or 0) for k in ("tokens_out", "tokens_in", "tokens_cache_write", "tokens_cache_read"))
+                for r in counted if every_agent_metered(r)]
+
+    first = True
+    for model in sorted({k[0] for k in cells}):
+        for arm in plan.PLAIN:
+            have = {rounds: (used(model, matched, arm), used(model, job, "dsl"))
+                    for rounds, (job, matched) in plan.LENGTHS.items()}
+            have = {rounds: pair for rounds, pair in have.items() if all(pair)}
+            if len(have) < 2:
+                continue
+            rng = random.Random(f"{SEED} {model} {arm}")
+            again = {rounds: [saved(rng.choices(a, k=len(a)), rng.choices(d, k=len(d))) for _ in range(draws)]
+                     for rounds, (a, d) in sorted(have.items())}
+            if first:
+                print("\nTOKENS BY LENGTH, Philosophers (the share of a plain arm's tokens per trial that the dsl arm saves; "
+                      f"95% interval and tests from {draws:,} bootstrap resamples of the trials)")
+                first = False
+            for rounds, (a, d) in sorted(have.items()):
+                lo, hi = (sorted(again[rounds])[int(q * (draws - 1))] for q in (0.025, 0.975))
+                print(f"{model:18} {arm:6} {rounds:>3} rounds: dsl saves {saved(a, d):6.1%} [{lo:.1%}, {hi:.1%}] "
+                      f"({len(a)} {arm} and {len(d)} dsl trials)")
+            for short, long in ((30, 270), (30, 90), (90, 270)):
+                if short in have and long in have:
+                    less = sum(x <= y for x, y in zip(again[long], again[short]))
+                    print(f"{'':18} {arm:6} the saving at {long} rounds over {short}: "
+                          f"{(saved(*have[long]) - saved(*have[short])) * 100:+.1f} points, one-sided bootstrap "
+                          f"p = {(less + 1) / (draws + 1):.4f}"
+                          + (" (primary from prereg-v15)" if (arm, short, long) == ("bare", 30, 270) else ""))
+
+
 EXPECT = {("all", f): "no" for f in "123"}
 EXPECT.update({("quorum3", "1"): "yes", ("quorum3", "2"): "yes", ("quorum3", "3"): "no"})
 
@@ -302,6 +363,11 @@ def probes(roots):
 
 
 if __name__ == "__main__":
-    roots = sys.argv[1:] or [os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results")]
-    savina(roots)
+    args, cap = sys.argv[1:], 0
+    if "--trials" in args:
+        at = args.index("--trials")
+        cap = int(args[at + 1])
+        del args[at:at + 2]
+    roots = args or [os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results")]
+    savina(roots, cap)
     probes(roots)

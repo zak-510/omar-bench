@@ -29,8 +29,9 @@ os.environ["CODEX_HOME"] = os.path.join(tmp, "codex-home")   # where Codex's mod
 os.makedirs(os.environ["CODEX_HOME"])
 
 
-def pin(model):
-    open(os.path.join(os.environ["CODEX_HOME"], "config.toml"), "w").write(f'# only the model is set\nmodel = "{model}"\n')
+def pin(model, plugins="false"):
+    open(os.path.join(os.environ["CODEX_HOME"], "config.toml"), "w").write(
+        f'# the model, and the plugins feature off\nmodel = "{model}"\n\n[features]\nplugins = {plugins}\n\n[tui]\nx = true\n')
 
 
 pin("gpt-6.1-sol")
@@ -165,6 +166,17 @@ assert "set to no model" in str(go(tier="sol", units="banking")[2]) and not ran
 pin("gpt-6.1-sol")
 print("a codex tier: refused where the machine's Codex is set to another model, or to none")
 
+# Nor where Codex's plugins feature is on, as it is unless the machine's setting switches it off (prereg-v16): the
+# plain arms' sessions would be sent their list of skills again and again.
+pin("gpt-6.1-sol", plugins="true")
+assert "plugins feature is on" in str(go(tier="sol", units="banking")[2]) and not ran
+open(os.path.join(os.environ["CODEX_HOME"], "config.toml"), "w").write('model = "gpt-6.1-sol"\n[tui]\nplugins = false\n')
+assert "plugins feature is on" in str(go(tier="sol", units="banking")[2]) and not ran   # said of another table
+pin("gpt-6.1-sol")
+assert go(tier="sol", units="banking")[2] is None and S.codex_plugins() is False
+assert go(units="banking")[2] is None   # a Claude tier does not ask
+print("a codex tier: refused where Codex's plugins feature is on")
+
 # The same for Claude: every dsl-arm agent runs on the model the machine is set to.
 pin_claude("claude-sonnet-5-5")
 assert "set to claude-sonnet-5-5, not claude-haiku-5-5" in str(go(units="banking")[2]) and not ran
@@ -269,6 +281,18 @@ for i in (0, 1):
     both.update(cells(rows))
 assert set(both.values()) == {20} and len(both) == 9, both
 print("philosophers at three lengths: nine cells of 20 trials, none of the earlier protocols, split over two machines")
+
+# The Codex runs again (prereg-v16): the five jobs in the dsl arm and their matched jobs in the plain arms, with the
+# plan's own trials, and none of the earlier protocols.
+AGAIN = ("banking:dsl,boundedbuffer:dsl,philosophers:dsl,philosophers-90:dsl,philosophers-270:dsl,"
+         "banking-matched,boundedbuffer-matched,philosophers-matched,philosophers-90-matched,philosophers-270-matched")
+rows, excl, code = go(tier="sol", pilot="", units=AGAIN, more=["--arms", "bare,remind,dsl"])
+want = {"banking": 60, "boundedbuffer": 60, "philosophers": 60, "philosophers-90": 30, "philosophers-270": 20}
+assert code is None and not excl
+assert cells(rows) == {**{(job, "dsl"): n for job, n in want.items()},
+                       **{(job + "-matched", arm): n for job, n in want.items() for arm in S.plan.PLAIN}}, cells(rows)
+assert len(rows) == 690
+print("the codex runs again: fifteen cells and 690 trials a model, none of the earlier protocols")
 
 # One scheduler per machine.
 S.machine.lock = lambda: None

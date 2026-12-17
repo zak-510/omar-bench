@@ -1,7 +1,7 @@
 # Pre-registration: coordination reliability
 
 Frozen at tag `prereg-v1` on 2026-11-21 and amended by tag since. The current
-tag is `prereg-v15`; `prereg-v13` was tagged and not run. Every change and its
+tag is `prereg-v16`; `prereg-v13` was tagged and not run. Every change and its
 reason is in [CHANGES.md](CHANGES.md).
 No counted run starts before its tag. Pilot runs are kept in `results/pilot/`
 and never count.
@@ -170,6 +170,29 @@ run near 180,000 to 220,000 tokens, and in the validation on
 session or its CLI does at that size is its arm's outcome. This can count
 against the `remind` arm, whose tests are secondary.
 
+### Codex without its plugins (`prereg-v16`)
+
+Found on 2026-12-16, while the Codex runs under `prereg-v15` were going. A
+plain agent on Codex is a session resumed for each message (`codex exec
+resume`). With Codex CLI 0.162.0's `plugins` feature on, as it is unless
+switched off, the list of skills a session is given kept changing between two
+versions, of about 1,650 and 500 tokens. Each change was added to the session
+and read again by every later call. OMAR's agents are sessions that stay open,
+and are given the list once. So in every Codex run to `prereg-v15` the plain
+arms' tokens carry an overhead that is not coordination, and it grows with the
+deliveries of a run. Claude Code sessions are not affected.
+
+From `prereg-v16` the `plugins` feature is off for every Codex session on the
+machine, in both arms (`infra/codex-config.toml`), and the scheduler refuses a
+Codex tier where it is on. Every plain Codex trial records how many lists its
+sessions were sent after their first (`skills_again`). A trial with any is not
+an outcome of its arm, and is run again.
+
+The Codex runs are made again under this tag, for `gpt-6.1-sol` and
+`gpt-6-luna`: the cells of `prereg-v14` without the earlier protocols, and the
+270-round cells of `prereg-v15`. No test or comparison of tokens is drawn from
+a Codex run under an earlier tag.
+
 ## Machines and models
 
 EC2 in us-east-2, Ubuntu 24.04 (`ami-06013a79bb46505e8`), 8 GiB of swap: an
@@ -180,8 +203,8 @@ scheduler. Each run's manifest records its instance, image, versions and commit.
 
 | Model | CLI | Counted runs |
 |---|---|---|
-| `gpt-6.1-sol` | Codex CLI | to `prereg-v10`, `prereg-v12`, `prereg-v14`, `prereg-v15` |
-| `gpt-6-luna` | Codex CLI | `prereg-v11`, `prereg-v12`, `prereg-v14`, `prereg-v15` |
+| `gpt-6.1-sol` | Codex CLI | to `prereg-v10`, `prereg-v12`, `prereg-v14`, `prereg-v15`, `prereg-v16` |
+| `gpt-6-luna` | Codex CLI | `prereg-v11`, `prereg-v12`, `prereg-v14`, `prereg-v15`, `prereg-v16` |
 | `claude-haiku-5-5` | Claude Code | `prereg-v3` to `prereg-v11`, `prereg-v14`, `prereg-v15` |
 
 Reasoning effort is each CLI's default. The model is set for the machine,
@@ -301,6 +324,9 @@ a probe runs every level of its cell.
 At 20 trials the cells of `prereg-v15` are below this section's floor for a
 test of failures. Their tests of failures are secondary.
 
+The Codex runs under `prereg-v16` take the trials of these rows: 60 for each
+30-round cell, 30 for Philosophers-90 and 20 for Philosophers-270.
+
 ## Running
 
 - **Order.** `run/schedule.py` lists every (arm, cell, trial), shuffles the
@@ -330,7 +356,8 @@ test of failures. Their tests of failures are secondary.
     agent's terminal or the runtime's error shows a usage limit, an overload
     or a sign-in failure (`PROVIDER` in `run/machine.py`).
   - *Harness.* The scorer failed on the trial's record, or an agent ran on
-    another model than its cell's.
+    another model than its cell's, or (from `prereg-v16`) a plain Codex
+    session was sent Codex's list of skills again.
 
   An agent that never answers, agents that do not start, a runtime that fails
   and a run stopped from outside are none of these. They count.
@@ -396,6 +423,11 @@ bootstrap interval. Secondary, and named now:
 - each length's Fisher test of failures, `bare` and `remind` against `dsl`,
   with the test of trials that broke a rule beside it.
 
+From `prereg-v16`, for each Codex model, the primary test of failures is
+`prereg-v14`'s and the primary test of tokens is `prereg-v15`'s, with 60, 30
+and 20 trials an arm at the three lengths. The secondary tests are those named
+at both tags.
+
 Time, and the week's Codex use before and after every trial, come from the
 scheduler's ledger. On Claude every trial records what its agents used as
 Claude Code recorded it: tokens in and out, cached tokens read and written,
@@ -431,6 +463,7 @@ Raw logs, CSVs and each run's command are published with the results.
 | `prereg-v13` | `gpt-6-luna`, `gpt-6.1-sol`, `claude-haiku-5-5` | Philosophers, Banking, BoundedBuffer, Philosophers-90, in the `bare` and `dsl` arms | up to 4 x 8 GiB | not run: `prereg-v14` takes its place |
 | `prereg-v14` | `gpt-6-luna`, `gpt-6.1-sol`, `claude-haiku-5-5` | The four jobs in the `dsl` arm, the matched jobs in the `bare` and `remind` arms, the earlier protocols in the `bare` arm | 2 x 8 GiB for each Codex model, then all 4 for Claude | Codex: 2026-12-08 00:00 UTC, or 98% of the week's Codex use. Claude: 2026-12-09 00:00 UTC |
 | `prereg-v15` | `claude-haiku-5-5`, `gpt-6.1-sol`, `gpt-6-luna` | Philosophers at 30, 90 and 270 rounds: the `dsl` arm, and the matched jobs in the `bare` and `remind` arms | 4 x 8 GiB: all four for Claude, then two for each Codex model | 2026-12-24 00:00 UTC |
+| `prereg-v16` | `gpt-6.1-sol`, `gpt-6-luna` | Banking, BoundedBuffer and Philosophers at 30, 90 and 270 rounds: the `dsl` arm, and the matched jobs in the `bare` and `remind` arms | 2 x 8 GiB for each model | 2026-12-24 00:00 UTC |
 
 Runs under earlier tags were stopped or replaced, for the reasons in
 CHANGES.md. Every tag's trials are kept and are published under

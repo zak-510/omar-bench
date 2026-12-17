@@ -110,6 +110,18 @@ def codex_model():
     return found.group(1) if found else ""
 
 
+def codex_plugins():
+    """Whether Codex's plugins feature is on for this machine's sessions (CODEX_HOME/config.toml), as it is unless
+    switched off. With it on, a session resumed for each message is sent its list of skills again whenever the
+    list changes (CHANGES.md, prereg-v16)."""
+    path = os.path.join(os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex"), "config.toml")
+    try:
+        table = re.search(r"(?ms)^\[features\][ \t]*$(.*?)(?=^\[|\Z)", open(path).read())
+    except OSError:
+        return True
+    return not (table and re.search(r"(?m)^plugins\s*=\s*false\s*$", table.group(1)))
+
+
 def claude_model():
     """The model Claude Code is set to for every session on this machine (its
     user settings), which every dsl-arm agent runs on."""
@@ -176,7 +188,7 @@ def manifest(results, tier):
     m = {"started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "tier": tier, "argv": sys.argv[1:],
          "revision": revision(), "seed": SEED, **meta,
          "versions": open(os.path.join(ROOT, "versions.env")).read(),
-         "omar": out(["omar", "--version"]), "omar_commit": omar_commit(), "codex": out(["codex", "--version"]), "codex_model": codex_model(), "claude_model": claude_model(),
+         "omar": out(["omar", "--version"]), "omar_commit": omar_commit(), "codex": out(["codex", "--version"]), "codex_model": codex_model(), "codex_plugins": "on" if codex_plugins() else "off", "claude_model": claude_model(),
          "claude": out(["claude", "--version"]), "rustc": out(["rustc", "--version"]),
          "kernel": out(["uname", "-r"])}
     with open(os.path.join(results, f"manifest-{m['started']}.json"), "w") as f:
@@ -235,6 +247,9 @@ def main():
     if backend == "codex" and codex_model() != model:
         sys.exit(f"Codex on this machine is set to {codex_model() or 'no model'}, not {model}: "
                  f"sh infra/codex-model.sh {model}")
+    if backend == "codex" and codex_plugins():
+        sys.exit("Codex's plugins feature is on on this machine: cp infra/codex-config.toml "
+                 f"\"$CODEX_HOME/config.toml\" && sh infra/codex-model.sh {model}")
     if backend == "claude" and claude_model() != model:
         sys.exit(f"Claude Code on this machine is set to {claude_model() or 'no model'}, not {model}: "
                  f"sh infra/claude-model.sh {model}")

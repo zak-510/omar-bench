@@ -1,3 +1,9 @@
 # CODEX_HOME/config.toml on the benchmark machine. Only the model is pinned;
 # reasoning effort stays at Codex's default and is recorded from each session.
 model = "gpt-6.1-sol"
+
+# From prereg-v16 the plugins feature is off for every Codex session on the
+# machine, in both arms. With it on, a session resumed for each message was sent
+# its list of skills again whenever that list changed (CHANGES.md).
+[features]
+plugins = false

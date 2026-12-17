@@ -67,6 +67,19 @@ if claude:
                                            "cacheReadInputTokens": 20000 * mine, "outputTokens": 10 * mine,
                                            "costUSD": 0.002 * mine}}}))
     sys.exit(0)
+if os.environ.get("FAKE_SKILLS"):
+    # Codex's own file of the session: its model, the list of skills at its start, and the list again at the
+    # calls named. A user message that names the tag is not a list.
+    folder = os.path.join(os.environ["CODEX_HOME"], "sessions", "2026", "12", "17")
+    os.makedirs(folder, exist_ok=True)
+    item = lambda role, text: json.dumps({"type": "response_item", "payload": {
+        "type": "message", "role": role, "content": [{"type": "input_text", "text": text}]}}) + "\n"
+    with open(os.path.join(folder, f"rollout-2026-12-17T00-00-00-{session}.jsonl"), "a") as f:
+        if mine == 1:
+            f.write(json.dumps({"type": "turn_context", "payload": {"model": os.environ.get("FAKE_MODEL", "m")}}) + "\n")
+        if mine == 1 or str(mine) in os.environ["FAKE_SKILLS"].split(","):
+            f.write(item("developer", "<skills_instructions>\n## Skills\n</skills_instructions>"))
+        f.write(item("user", "what is <skills_instructions>?"))
 print(json.dumps({"type": "thread.started", "thread_id": session}))
 if reply is not None:
     print(json.dumps({"type": "item.completed", "item": {"type": "agent_message", "text": reply}}))
@@ -97,11 +110,11 @@ def read(folder):
     return lines(os.path.join(folder, "calls.jsonl")), lines(os.path.join(folder, "state", "prompts.jsonl"))
 
 
-def drive(requests, deadline=None, fail_once=False, backend="codex", remind=False):
+def drive(requests, deadline=None, fail_once=False, backend="codex", remind=False, skills=""):
     with tempfile.TemporaryDirectory() as folder:
         cmd, env = stage(folder, fail_once, backend)
         p = subprocess.run(cmd + (["--deadline", str(deadline)] if deadline else []) + ["--remind"] * remind,
-                           env=env, capture_output=True,
+                           env=dict(env, FAKE_SKILLS=skills), capture_output=True,
                            text=True, input="".join(json.dumps(r) + "\n" for r in requests))
         records, prompts = read(folder)
         return [json.loads(line)["reply"] for line in p.stdout.splitlines()], records, prompts
@@ -159,6 +172,15 @@ def test_with_reminders_each_later_message_is_followed_by_the_nodes_protocol():
     assert drive(ruled)[2][1]["text"] == "New message from node 2:\n\nhello"  # and not in the bare arm
 
 
+def test_a_codex_delivery_says_how_many_lists_of_skills_its_session_has_been_sent():
+    four = THREE[:2] + [request(3, 2, 1, "again"), request(4, 1, 2, "over to you")]
+    _, records, _ = drive(four, skills="2")   # every session is sent the list again at its second call
+    assert [r.get("skills") for r in records] == [1, 2, 2, 1], records
+    assert [r.get("skills") for r in drive(four, skills="0")[1]] == [1, 1, 1, 1]   # only at each session's start
+    assert all("skills" not in r for r in drive(four)[1])   # a session with no file: nothing is said
+    assert all("skills" not in r for r in drive(four, backend="claude", skills="2")[1])   # not Claude Code's
+
+
 def test_nothing_is_sent_past_the_time_limit():
     replies, records, prompts = drive(THREE[:1], deadline=time.time() - 1)
     assert replies == [None] and records[0]["skipped"] and not prompts
@@ -195,6 +217,30 @@ def test_through_the_runner_a_session_that_gives_no_answer_is_a_runtime_failure(
                                  text=True).stdout
             score = check.agent("boundedbuffer", json.loads(out[out.index("{"):]), 0, "")
             assert not score["success"] and score["cause"] == "runtime", (backend, score)
+
+
+def test_through_the_runner_a_codex_trial_whose_session_was_sent_the_list_again_is_voided():
+    import csv
+    for skills in ("0", "3"):   # the list at each session's start only; then again at every session's third call
+        with tempfile.TemporaryDirectory() as folder:
+            _, env = stage(folder)
+            env = dict(env, FAKE_BENCH="banking-matched", FAKE_MODEL="gpt-6.1-sol", FAKE_SKILLS=skills, HOME=folder,
+                       RESULTS_DIR=os.path.join(folder, "results"), VOID_FILE=os.path.join(folder, "void"),
+                       OMAR_BENCH_SCHEDULER="1", OMAR_MASS_BIN=BIN)
+            out = subprocess.run([sys.executable, os.path.join(HERE, "sweep.py"), "--bench", "banking-matched", "--arm",
+                                  "bare", "--tier", "sol", "--trials", "1"], env=env, capture_output=True, text=True)
+            assert out.returncode == 0, out.stderr[-400:]
+            row = list(csv.DictReader(open(os.path.join(folder, "results", "savina-banking-matched-gpt-6-1-sol-bare.csv"))))[0]
+            if skills == "0":
+                assert (row["cause"], row["skills_again"], row["models"]) == ("success", "0", "gpt-6.1-sol"), row
+                assert not os.path.exists(os.path.join(folder, "void"))
+                continue
+            # The teller's session, and each account that was called three times, read the list again: the run was
+            # played right all the same, and is not the arm's to answer for.
+            assert row["cause"] == "harness" and int(row["skills_again"]) >= 1 and row["completed"] == "True", row
+            assert "list of skills again" in row["reason"], row["reason"]
+            void = [json.loads(line) for line in open(os.path.join(folder, "void"))]
+            assert len(void) == 1 and void[0]["trial"] == 1 and void[0]["reason"].startswith("harness: Codex sent"), void
 
 
 if __name__ == "__main__":

@@ -32,7 +32,8 @@ run again.
 Each row also carries what the trial's agents used, as their CLI recorded it
 (run/machine.py, `usage` and `CodexMeter`): tokens, on Claude the cost the CLI
 worked out for them, and the models they ran on. A trial any of whose agents ran on another model than the tier's
-is voided the same way: it is not a trial of this study.
+is voided the same way: it is not a trial of this study. So is a plain Codex trial in which a session was sent
+Codex's list of skills again (`skills_again`; bare_agents.py, `skills_sent`).
 
 Run by hand, a sweep takes the machine's lock like a scheduler, since it
 clears agent sessions before each trial: it refuses to start where a
@@ -92,7 +93,7 @@ FIELDS = ["model", "arm", "bench", "trial", "completed", "success", "reason", "s
           "meal_counts", "wrong_answers", "overdrafts", "wrongful_denials", "wrong_transfers",
           "decided", "balances_ok", "deviations", "deliveries", "detail", "rc", "stderr",
           "started_at", "secs", "overflows", "items_done",
-          "cause", "end", "lost", "undelivered", "silent_secs", "evidence", "attempts", *machine.USAGE]
+          "cause", "end", "lost", "undelivered", "silent_secs", "evidence", "attempts", *machine.USAGE, "skills_again"]
 
 
 def done_trials():
@@ -240,9 +241,19 @@ def bare_usage(path):
                 "tokens_cache_read": total("cache_read_input_tokens"),
                 "tokens_cache_write": total("cache_creation_input_tokens"), "cost_usd": round(cost, 6),
                 "models": names, "metered": metered}, detail
+    # How many lists of skills the sessions were sent after their first: each line carries its session's count so far.
+    sent = {}
+    for line in open(path):
+        try:
+            call = json.loads(line)
+        except ValueError:
+            break
+        if "skills" in call:
+            sent[call["node"]] = max(sent.get(call["node"], 0), call["skills"])
+    again = sum(max(0, n - 1) for n in sent.values()) if len(sent) == len(nodes) else ""
     return {"tokens_in": total("input_tokens") - total("cached_input_tokens"), "tokens_out": total("output_tokens"),
             "tokens_cache_read": total("cached_input_tokens"), "tokens_cache_write": 0, "cost_usd": "",
-            "models": names, "metered": metered}, detail
+            "models": names, "metered": metered, "skills_again": again}, detail
 
 
 def dsl_trial():
@@ -332,6 +343,10 @@ def main():
             # Whatever it scored, it was not this model's trial.
             score = {**score, "success": False, "cause": "harness",
                      "reason": f"agents ran on {used['models']}, not {MODEL}"}
+        if used.get("skills_again"):
+            # Its sessions read Codex's list of skills again with every later call: not the arm's doing.
+            score = {**score, "success": False, "cause": "harness",
+                     "reason": f"Codex sent a session its list of skills again ({used['skills_again']} more)"}
         row = {"model": MODEL, "arm": ARM, "bench": BENCH, "trial": trial, "rc": rc,
                "stderr": err[-300:], "started_at": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(t0)),
                "secs": round(time.time() - t0), "attempts": attempts, **score, **used}

@@ -732,3 +732,54 @@ which only the plain arms' arbitrators reach; cost is reported as the CLI
 gives it.
 The Codex models' new cells are tried the same way, uncounted, before their
 runs start.
+
+**`prereg-v16`, 2026-12-17: the Codex runs again, with Codex's plugins feature off.**
+Found on 2026-12-16, in the first hours of the Codex runs under `prereg-v15`.
+Those runs repeat cells of `prereg-v14`, and the plain arms were taking far
+fewer tokens than the same cells had, while the `dsl` arm took the same. The
+cause is in Codex CLI 0.162.0, not in either arm's coordination.
+
+A plain agent on Codex is a session resumed for each message (`codex exec
+resume`). With the CLI's `plugins` feature on, the list of skills a session is
+given changes back and forth between two versions, of about 1,650 and 500
+tokens, and each change is added to the session, where every later call reads
+it again. In one 270-round run under `prereg-v15` the arbitrator's session was
+sent the list 72 more times. How often it happens varies from run to run, and
+our scheduler's readings of Codex's usage make it more frequent. OMAR's agents
+are sessions that stay open, and are given the list once. Claude Code sessions
+are not affected.
+
+So the plain arms' tokens in every Codex run to `prereg-v15` are too high, by
+an amount that grows with a run's deliveries. How much is reported with those
+runs' results. Their counts of correct runs are as measured.
+
+What v16 changes:
+
+1. *Codex's `plugins` feature is off* for every Codex session on the machine,
+   in both arms (`infra/codex-config.toml`). The scheduler refuses a Codex
+   tier where it is on.
+2. *Every plain Codex trial records* how many lists its sessions were sent
+   after their first (`skills_again`, read from each session's own file). A
+   trial with any is listed as not counted, under harness, and run again.
+3. *The Codex runs are made again*, for `gpt-6.1-sol` and `gpt-6-luna`: the
+   `dsl` arm of Banking, BoundedBuffer, Philosophers, Philosophers-90 and
+   Philosophers-270, and the `bare` and `remind` arms of their matched jobs,
+   with the trials of `prereg-v14` and `prereg-v15` (60, 30 and 20). The tests
+   are those tags'. Nothing else changes.
+
+The Codex runs under `prereg-v15` were stopped by us on 2026-12-16, between
+trials, at 88 of 360 trials. They are published and enter no test. That tag's
+Claude run was complete and stands.
+
+*Run under this tag* (entered before it starts): `gpt-6.1-sol` and
+`gpt-6-luna` on two machines each, 690 trials a model, until 2026-12-24 00:00
+UTC.
+
+*Validated* before the tag: the tests that need no model on each machine.
+With the feature on, a plain session resumed 40 times was sent the list again
+2 to 14 times; with it off, two sessions resumed 100 times each, beside a
+reader of Codex's usage, were sent none. One uncounted 30-round Philosophers
+trial in the `dsl` and `bare` arms on each model was correct, and the `bare`
+trials recorded no list sent again. One uncounted trial of every cell is run
+on each machine before its counted run starts, which begins only if every
+plain trial among them recorded none.

@@ -118,6 +118,7 @@ python3 run/report.py results/<tag>     # reliability by cause, then tokens and 
 
 - **OMAR 0.4.4 and Codex** (runs to `prereg-v12`): OMAR gives up on a Codex agent's app server that takes more than 3 seconds to answer, so the `dsl` arm can fail to hand tasks to several Codex agents starting at once. Savina trials recover on the pre-registered retry; the probes run on Codex once the fix is released ([omar-os/omar#456](https://github.com/omar-os/omar/issues/456)).
 - **Trials before `prereg-v8`**: An audit of the harness found faults in how the agent arm's replies were read and how machines were left between trials. They are fixed at `prereg-v8`. Earlier trials are published under their own tags with the audit's row beside each (`run/audit.py`), and are never pooled with later ones. See [CHANGES.md](CHANGES.md).
+- **Codex's `plugins` feature** (runs to `prereg-v15`): A Codex session resumed for each message was sent its list of skills again and again, so the plain arms' tokens on Codex are too high in those runs. The feature is off from `prereg-v16`, where the Codex runs are made again. See [CHANGES.md](CHANGES.md).
 - **The `agent` arm's tokens**: They include its harness, which runs agents on OMAR's `spawn_agent` and passes each message as a file. From `prereg-v13` the `bare` arm runs the same protocols without it.
 
 ## Repository Layout

@@ -18,7 +18,9 @@ One line per delivery goes to the --calls file: the node, the seconds it took
 and the tokens its CLI recorded. Codex reports a session's running totals, so
 a delivery's tokens are the difference from the one before. So does Claude
 Code (`modelUsage`), with the session's cost and the models it ran on: the
-same record the other arms' Claude agents are read from.
+same record the other arms' Claude agents are read from. A Codex delivery's
+line also says how many times the session has been sent Codex's list of skills
+so far (`skills`), read from the session's own file.
 """
 import glob
 import json
@@ -135,6 +137,39 @@ def ran_on(session):
     return ""
 
 
+def skills_sent(session, files):
+    """How many times Codex has sent a session its list of skills so far: developer messages in the session's own
+    file that begin `<skills_instructions>`. Once is every session's start. With the CLI's plugins feature on, a
+    session resumed for each message was sent the list again whenever it changed, and read every copy with each
+    later call (CHANGES.md, prereg-v16). `files` keeps each session's file, how far it has been read and the
+    count. None if the session has no file."""
+    path, offset, count = files.get(session) or (None, 0, 0)
+    if path is None:
+        home = os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex")
+        found = glob.glob(os.path.join(home, "sessions", "**", f"*{session}*.jsonl"), recursive=True)
+        if not found:
+            return None
+        path = found[0]
+    try:
+        with open(path, "rb") as f:
+            f.seek(offset)
+            new = f.read()
+    except OSError:
+        return None
+    whole = new.rfind(b"\n") + 1  # a line still being written is read next time
+    for line in new[:whole].splitlines():
+        if b"<skills_instructions>" not in line:
+            continue
+        try:
+            payload = json.loads(line).get("payload") or {}
+        except ValueError:
+            continue
+        text = "".join(str(c.get("text") or "") for c in payload.get("content") or [] if isinstance(c, dict))
+        count += payload.get("role") == "developer" and text.lstrip().startswith("<skills_instructions>")
+    files[session] = (path, offset + whole, count)
+    return count
+
+
 def main():
     model, base, calls = flag("--model"), flag("--dir"), flag("--calls")
     deadline = float(flag("--deadline", "0"))
@@ -142,7 +177,7 @@ def main():
     codex = os.environ.get("BARE_CLAUDE", "claude") if claude else os.environ.get("BARE_CODEX", "codex")
     one = call_claude if claude else call
     remind = "--remind" in sys.argv
-    sessions, before = {}, {}
+    sessions, before, files = {}, {}, {}
     with open(calls, "a") as log:
         for line in sys.stdin:
             request = json.loads(line)
@@ -182,6 +217,9 @@ def main():
                     if totals:
                         record.update({k: totals.get(k, 0) - before.get(node, {}).get(k, 0) for k in KEYS})
                         before[node] = totals
+                    sent = skills_sent(sessions[node], files) if node in sessions else None
+                    if sent is not None:
+                        record["skills"] = sent
                 record.update(secs=round(time.time() - started, 1), answered=reply is not None)
                 if reply is None:
                     print(f"bare agent {node} did not answer delivery {request['n']}: {err.strip()[-200:]}",

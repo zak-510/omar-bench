@@ -131,7 +131,7 @@ python3 run/report.py results/<tag>     # reliability by cause, then tokens and 
 | [`probes/`](probes/) | The original study's coordination probes |
 | [`prover/`](prover/) | A second study with rules of its own: one multi-agent workflow coordinated by a prompt and by an OMAR program |
 | [`runner/`](runner/) | The agent-arm runner (Rust) |
-| `run/` | Trial plan, scheduler, results table, the recorder of model calls and the audit of earlier runs |
+| `run/` | Trial plan, scheduler, results table, the meter both arms run through, the parity check between them, and the audit of earlier runs |
 | `infra/` | Machine launch, setup and sync |
 | `results/` | Counted results, by model and machine |
 

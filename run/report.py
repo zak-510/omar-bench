@@ -54,6 +54,7 @@ found afterwards.
 import collections
 import csv
 import glob
+import json
 import math
 import os
 import random
@@ -209,6 +210,8 @@ def savina(roots, cap=0):
         for (model, bench, arm, kind), n in sorted(reasons.items()):
             print(f"  {model} {bench} {arm}: {n} ({kind})")
     tokens(cells, planned)
+    calls(cells, planned)
+    savings(cells, planned)
     lengths(cells, planned)
 
 
@@ -266,6 +269,7 @@ def tokens(cells, planned):
                       + f"{every / their_every:.2f}x all tokens" + per_correct((model, bench, arm), every, other, their_every))
 
 
+JOBS = ("banking", "boundedbuffer", "philosophers", "philosophers-90", "philosophers-270")
 DRAWS = 10000  # bootstrap resamples
 SEED = 20261119  # the study's seed (run/schedule.py)
 
@@ -312,6 +316,65 @@ def lengths(cells, planned, draws=DRAWS):
                           f"{(saved(*have[long]) - saved(*have[short])) * 100:+.1f} points, one-sided bootstrap "
                           f"p = {(less + 1) / (draws + 1):.4f}"
                           + (" (primary from prereg-v15)" if (arm, short, long) == ("bare", 30, 270) else ""))
+
+
+def metered_tokens(cells, planned, model, bench, arm):
+    """All the tokens of each counted trial of a cell whose every agent was metered, failed trials too."""
+    n_plan = planned.get((model, bench, arm), planned.get((bench, arm), 0))
+    counted = sorted(cells.get((model, bench, arm), []), key=lambda r: r["started_at"])[:n_plan or None]
+    return [sum(float(r[k] or 0) for k in ("tokens_out", "tokens_in", "tokens_cache_write", "tokens_cache_read"))
+            for r in counted if every_agent_metered(r)]
+
+
+def savings(cells, planned, draws=DRAWS):
+    """What the dsl arm saves of each plain arm's tokens per trial, job by job and over a model's jobs (prereg-v18).
+    Over the jobs it is the mean of the jobs' savings, each job weighing the same. Interval and test resample the
+    trials within each arm and job."""
+    first = True
+    for model in sorted({k[0] for k in cells}):
+        for arm in plan.PLAIN:
+            have = {}
+            for job in JOBS:
+                a, d = (metered_tokens(cells, planned, model, f"{job}-matched", arm), metered_tokens(cells, planned, model, job, "dsl"))
+                if a and d:
+                    have[job] = (a, d)
+            if not have:
+                continue
+            rng = random.Random(f"{SEED} savings {model} {arm}")
+            again = {job: [saved(rng.choices(a, k=len(a)), rng.choices(d, k=len(d))) for _ in range(draws)] for job, (a, d) in have.items()}
+            if first:
+                print("\nTOKENS SAVED, by job and over a model's jobs (the share of a plain arm's tokens per trial that the dsl arm "
+                      f"saves; 95% interval and test from {draws:,} bootstrap resamples of the trials)")
+                first = False
+            ends = lambda x: tuple(sorted(x)[int(q * (draws - 1))] for q in (0.025, 0.975))  # noqa: E731
+            for job, (a, d) in have.items():
+                lo, hi = ends(again[job])
+                print(f"{model:18} {arm:6} {job:17} dsl saves {saved(a, d):6.1%} [{lo:.1%}, {hi:.1%}] ({len(a)} {arm} and {len(d)} dsl trials)")
+            over = [sum(x) / len(have) for x in zip(*again.values())]
+            lo, hi = ends(over)
+            print(f"{model:18} {arm:6} over the {len(have)} jobs   dsl saves {sum(saved(a, d) for a, d in have.values()) / len(have):6.1%} "
+                  f"[{lo:.1%}, {hi:.1%}], one-sided bootstrap p = {(sum(x <= 0 for x in over) + 1) / (draws + 1):.4f}"
+                  + (" (primary from prereg-v18)" if arm == "bare" else ""))
+
+
+def calls(cells, planned):
+    """How often the agents were asked and how many model calls that took: from the same meter in every arm."""
+    first = True
+    for (model, bench, arm), trials in sorted(cells.items()):
+        n_plan = planned.get((model, bench, arm), planned.get((bench, arm), 0))
+        rows = [r for r in sorted(trials, key=lambda r: r["started_at"])[:n_plan or None] if every_agent_metered(r) and r.get("model_calls")]
+        if not rows:
+            continue
+        if first:
+            print("\nTURNS AND MODEL CALLS per trial, mean (fewest to most)")
+            first = False
+        turns, made = [int(r["turns"] or 0) for r in rows], [int(r["model_calls"]) for r in rows]
+        tools = collections.Counter()
+        for r in rows:
+            tools.update(json.loads(r.get("tool_calls") or "{}"))
+        print(f"{model:18} {bench:24} {arm:6} turns {sum(turns) / len(rows):6.1f} ({min(turns)} to {max(turns)}), calls "
+              f"{sum(made) / len(rows):6.1f} ({min(made)} to {max(made)}), {sum(made) / max(sum(turns), 1):.2f} a turn"
+              + (f"; tools {', '.join(f'{k} {v}' for k, v in tools.most_common(6))}" if tools else ""))
 
 
 EXPECT = {("all", f): "no" for f in "123"}

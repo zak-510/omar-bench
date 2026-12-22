@@ -94,9 +94,17 @@ def version_drift():
             have = ""
         if pins.get(name, "") not in have:
             drift.append(f"{name}: want {pins.get(name)}, have {have.strip() or 'nothing'}")
-    if pins.get("OMAR_COMMIT") and omar_commit() != pins["OMAR_COMMIT"]:
-        drift.append(f"OMAR_COMMIT: want {pins['OMAR_COMMIT']}, have {omar_commit()}")
+    # From prereg-v18 the pinned build is a commit with a patch, and its record names both.
+    want = pins.get("OMAR_COMMIT", "") + (f" patch {pins['OMAR_PATCH_SHA256']}" if pins.get("OMAR_PATCH_SHA256") else "")
+    if want and omar_commit() != want:
+        drift.append(f"OMAR_COMMIT: want {want}, have {omar_commit()}")
     return drift
+
+
+def audited(tier):
+    """Whether the parity audit (run/parity.py) passed for this tier on this machine, for the very tree it would run."""
+    path = os.path.join(ROOT, "results", "pilot", tier, "parity.pass")
+    return bool(revision()) and os.path.exists(path) and open(path).read().strip() == revision()
 
 
 def codex_model():
@@ -212,6 +220,9 @@ def main():
         drift = version_drift()
         if drift:
             sys.exit("installed versions differ from versions.env: " + "; ".join(drift))
+        if not audited(tier):
+            sys.exit(f"no parity audit of this tree has passed for {tier} on this machine (run/parity.py --pass "
+                     f"results/pilot/{tier}/parity.pass)")
 
     arms = set(flag("--arms", "agent,dsl").split(","))
     cap = int(flag("--trials", "0"))  # a run that names fewer trials a cell than the plan's

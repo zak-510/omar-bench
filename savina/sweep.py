@@ -44,6 +44,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import signal
 import subprocess
 import sys
@@ -53,7 +54,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "run"))
-import bare_agents  # noqa: E402
+import tap  # noqa: E402
 import check  # noqa: E402
 import machine  # noqa: E402
 import spec  # noqa: E402
@@ -93,7 +94,8 @@ FIELDS = ["model", "arm", "bench", "trial", "completed", "success", "reason", "s
           "meal_counts", "wrong_answers", "overdrafts", "wrongful_denials", "wrong_transfers",
           "decided", "balances_ok", "deviations", "deliveries", "detail", "rc", "stderr",
           "started_at", "secs", "overflows", "items_done",
-          "cause", "end", "lost", "undelivered", "silent_secs", "evidence", "attempts", *machine.USAGE, "skills_again"]
+          "cause", "end", "lost", "undelivered", "silent_secs", "evidence", "attempts", *machine.USAGE, "skills_again",
+          "model_calls", "turns", "tool_calls"]
 
 
 def done_trials():
@@ -190,7 +192,34 @@ def agent_trial():
     return None, rc, err, t0, RETRIES
 
 
-def bare_trial(trial):
+def meter(trial):
+    """The meter's folder for one trial (run/tap.py) and the environment that puts it in front of both CLIs. What the
+    agents of either arm use is read from there, by the same code."""
+    folder = os.path.join(RESULTS, "meter", f"{BENCH}-{SLUG}-{ARM}-t{trial}")
+    shutil.rmtree(folder, ignore_errors=True)  # left by a sweep that crashed before it wrote this trial's row
+    front = tap.install(folder)
+    return folder, dict(os.environ, PATH=front + os.pathsep + os.environ["PATH"])
+
+
+def metered(folder, expect):
+    """What a trial's agents used, from the meter: the row's columns, and each agent's own for the raw log."""
+    agents = tap.read(folder)
+    total = tap.used(agents)
+    have = sum(1 for a in agents if a["calls"])
+    tools = {}
+    for a in agents:
+        for name, n in a["tools"].items():
+            tools[name] = tools.get(name, 0) + n
+    each = [{"cli": a["cli"], "turns": a["turns"], "calls": len(a["calls"]), "tools": a["tools"], **{
+        k: v for k, v in tap.used([a]).items() if k.startswith("tokens_")}} for a in agents]
+    if not have:
+        return {**{key: "" for key in machine.USAGE}, "metered": f"0/{expect}"}, {"agents": each}
+    return {**total, "models": total["models"] or "unknown", "metered": f"{have}/{max(expect, have)}",
+            "cost_usd": total["cost_usd"] if BACKEND == "Claude" else "", "turns": sum(a["turns"] for a in agents),
+            "tool_calls": json.dumps(tools, sort_keys=True) if tools else ""}, {"agents": each}
+
+
+def bare_trial(trial, env):
     """The agent arm's delivery loop, with each agent a plain session of the tier's CLI (bare_agents.py)."""
     assert BACKEND in ("Codex", "Claude"), "the bare arm runs plain Codex or Claude Code sessions"
     spec_file = os.path.join(HERE, "specs", f"{BENCH}.json")
@@ -206,7 +235,7 @@ def bare_trial(trial):
         "--dir", base, "--calls", calls,
         "--deadline", str(time.time() + TIMEOUT), *(["--remind"] if ARM == "remind" else [])))
     cmd = [runner, "simulate", "--spec", spec_file, "--max-messages", str(FUSE), "--agents", agents]
-    rc, out, err, t0, _ = run(cmd, TIMEOUT + GRACE + KILL_AFTER)
+    rc, out, err, t0, _ = run(cmd, TIMEOUT + GRACE + KILL_AFTER, env)
     try:
         result = json.loads(out[out.index("{"):])
     except ValueError:
@@ -214,49 +243,22 @@ def bare_trial(trial):
     return result, rc, err, t0, 1, calls
 
 
-def bare_usage(path):
-    """What a bare trial's sessions used, from the record bare_agents.py keeps of each delivery."""
-    keys = bare_agents.CLAUDE_KEYS if BACKEND == "Claude" else bare_agents.KEYS
-    nodes, models, cost = {}, set(), 0.0
+def skills_again(path):
+    """How many lists of skills a plain Codex trial's sessions were sent after their first: each line of the driver's
+    record carries its session's count so far. Blank if a session's could not be read."""
+    nodes, sent = set(), {}
     for line in open(path) if os.path.exists(path) else []:
         try:
             call = json.loads(line)
         except ValueError:
             break  # a torn last line
-        node = nodes.setdefault(call["node"], {"deliveries": 0, **{k: 0 for k in keys}})
-        node["deliveries"] += 1
-        for k in keys:
-            node[k] += call.get(k, 0)
-        cost += call.get("cost_usd", 0)
-        if "model" in call:
-            models.update(call["model"].split() or ["unknown"])
-    detail = {"agents": [{"node": n, **nodes[n]} for n in sorted(nodes)]}
-    if not nodes:
-        return {**{key: "" for key in machine.USAGE}}, detail
-    total = lambda k: sum(n[k] for n in nodes.values())  # noqa: E731
-    metered = f"{sum(1 for n in nodes.values() if any(n[k] for k in keys))}/{len(nodes)}"
-    names = " ".join(sorted(models)) or "unknown"  # a trial whose sessions' model could not be read is not this model's
-    if BACKEND == "Claude":
-        return {"tokens_in": total("input_tokens"), "tokens_out": total("output_tokens"),
-                "tokens_cache_read": total("cache_read_input_tokens"),
-                "tokens_cache_write": total("cache_creation_input_tokens"), "cost_usd": round(cost, 6),
-                "models": names, "metered": metered}, detail
-    # How many lists of skills the sessions were sent after their first: each line carries its session's count so far.
-    sent = {}
-    for line in open(path):
-        try:
-            call = json.loads(line)
-        except ValueError:
-            break
+        nodes.add(call["node"])
         if "skills" in call:
             sent[call["node"]] = max(sent.get(call["node"], 0), call["skills"])
-    again = sum(max(0, n - 1) for n in sent.values()) if len(sent) == len(nodes) else ""
-    return {"tokens_in": total("input_tokens") - total("cached_input_tokens"), "tokens_out": total("output_tokens"),
-            "tokens_cache_read": total("cached_input_tokens"), "tokens_cache_write": 0, "cost_usd": "",
-            "models": names, "metered": metered, "skills_again": again}, detail
+    return sum(max(0, n - 1) for n in sent.values()) if nodes and len(sent) == len(nodes) else ""
 
 
-def dsl_trial():
+def dsl_trial(env):
     assert BACKEND != "Mock", "the mock tier plays the agent arm; use --tier stub for the dsl arm"
     suffix = {"Codex": ".codex.omar", "Claude": ".omar", "Stub": ".stub.omar"}[BACKEND]
     name = {"philosophers": "Philosophers", "philosophers-90": "Philosophers90", "philosophers-270": "Philosophers270",
@@ -265,7 +267,7 @@ def dsl_trial():
     local = os.environ.get("OMAR_LOCAL", os.path.join(ROOT, "local"))  # installed by infra/bootstrap.sh
     cmd = [os.path.join(local, "bin", "omar-dsl"), "-c", os.path.join(local, f"config-{TIER}.toml"), "run",
            program, "--replace", "--fg"]  # OMAR has no time limit for a run: `run` below ends it
-    env = dict(os.environ, OMARC_BIN=os.path.join(local, "bin", "omarc"))
+    env = dict(env, OMARC_BIN=os.path.join(local, "bin", "omarc"))
     for attempt in range(1, RETRIES + 1):
         rc, out, err, t0, killed = run(cmd, TIMEOUT + GRACE, env)
         if killed or rc != 0:
@@ -299,11 +301,12 @@ def main():
         if trial in done:
             continue
         machine.clear()
-        meter = machine.CodexMeter() if BACKEND == "Codex" and not PLAIN else None
+        old = machine.CodexMeter() if BACKEND == "Codex" and ARM == "agent" else None
+        folder, env = meter(trial) if ARM != "agent" and BACKEND in ("Codex", "Claude") else (None, dict(os.environ))
         calls = None
         try:
             if PLAIN:
-                result, rc, err, t0, attempts, calls = bare_trial(trial)
+                result, rc, err, t0, attempts, calls = bare_trial(trial, env)
                 raw = {k: result[k] for k in ("messages", "output", "end", "end_node", "evidence")
                        if result and k in result}
                 folders, sessions = [], []
@@ -313,23 +316,22 @@ def main():
                        if result and k in result}
                 folders, sessions = (result or {}).get("folders") or [], []
             else:
-                outputs, completed, rc, err, t0, attempts, sessions = dsl_trial()
+                outputs, completed, rc, err, t0, attempts, sessions = dsl_trial(env)
                 raw, folders = {"outputs": outputs}, []
         finally:
             machine.clear()
-        # Claude Code keeps its record after an agent has gone, Codex only while it
-        # lives. The dsl arm's programs have one agent for each of spec.N workers:
-        # the coordinator is the runtime.
-        expect = 0 if ARM == "agent" else spec.N
-        read = meter.stop(folders, sessions, since=t0, expect=expect) if meter else None
-        if calls:
-            used, raw["usage"] = bare_usage(calls)
-        elif BACKEND == "Claude" and (folders or sessions):
-            used, raw["usage"] = machine.usage(folders, sessions, since=t0, expect=expect)
-        elif read and (folders or sessions):
-            used, raw["usage"] = read
-        else:
-            used, raw["usage"] = {}, {}
+        # The dsl arm's programs have one agent for each of spec.N workers: the coordinator is the runtime. In the plain
+        # arms it is one more agent.
+        if folder:
+            used, raw["usage"] = metered(folder, spec.N + PLAIN)
+            if PLAIN and BACKEND == "Codex":
+                used["skills_again"] = skills_again(calls)
+        else:  # the agent arm, to prereg-v12
+            read = old.stop(folders, sessions, since=t0) if old else None
+            if BACKEND == "Claude" and folders:
+                used, raw["usage"] = machine.usage(folders, sessions, since=t0)
+            else:
+                used, raw["usage"] = read if read and folders else ({}, {})
         # The record is kept before it is scored, so that a trial the scorer
         # cannot read is still there to be read.
         with open(RAW, "a") as f:

@@ -1,14 +1,97 @@
 # Pre-registration: coordination reliability
 
 Frozen at tag `prereg-v1` on 2026-11-21 and amended by tag since. The current
-tag is `prereg-v17`; `prereg-v13` was tagged and not run. Every change and its
-reason is in [CHANGES.md](CHANGES.md).
+tag is `prereg-v18`, the final run, and the next section describes it on its
+own. The sections after it are how the study got there: where they differ from
+the next one, the next one holds. Every change and its reason is in
+[CHANGES.md](CHANGES.md); `prereg-v13` was tagged and not run.
 No counted run starts before its tag. Pilot runs are kept in `results/pilot/`
 and never count.
 
 This file was shortened at `prereg-v11`. Where it and the text frozen at
 `prereg-v10` differ on a rule that CHANGES.md does not name, the frozen text
 holds (`git show prereg-v10:PREREGISTRATION.md`).
+
+## The final run (`prereg-v18`)
+
+**Claim.** When a program coordinates agents instead of the agents doing it
+themselves, the same job takes fewer tokens and fails less often, with the
+same model.
+
+**Arms.** Every job runs three ways:
+
+| Arm | Who coordinates | What an agent is told |
+|---|---|---|
+| `dsl` | an OMAR program | each task in full, every time |
+| `bare` | the agents, one of them as coordinator | its job and protocol once, then each message |
+| `remind` | the same | the same, with its protocol repeated after every message |
+
+The plain arms (`bare`, `remind`) follow the protocol the program follows, in
+as few messages as it allows (the *matched* jobs, below).
+
+**The same in every arm:** the model, its CLI and version, the machine, the
+job text, an empty folder to start in, the time limit and the scoring. From
+this tag also:
+
+- *How an agent runs.* Each is one process of the CLI that stays open for the
+  whole run and is spoken to over the CLI's own machine protocol, a turn for
+  each task or message. OMAR's runner does this with its agents, and
+  `savina/bare_agents.py` now does it with the plain ones.
+- *What it is started with.* The same tools switched off, no permission
+  prompts.
+- *How it is measured.* One meter in front of both CLIs (`run/tap.py`) records
+  every model call of every agent, in all three arms.
+
+**Parity check.** Before a counted run starts on a machine, `run/parity.py`
+compares trials of the three arms: what their agents are started with, the
+tools they are offered, the size of a first request, model calls a turn, and
+what each turn adds to a conversation. Whatever differs needs a reason written
+in that file, or the scheduler refuses to start. The reasons given are OMAR's
+own tools, instructions and hook, which count against OMAR, and two waiting
+tools that stay off in the plain arms because a session that waits holds the
+run still.
+
+**OMAR** is its main branch at `77ceb8e` (2026-12-21) with
+`infra/omar-reply-hand-in.patch`, which is not part of OMAR at the time of this
+tag. OMAR has an agent hand a task in by calling a tool, and Codex calls its
+model once more after any tool call. In the Codex runs under `prereg-v16` that
+second call came back empty and took 45% to 49% of OMAR's tokens. With the
+patch the agent's reply hands the task in; OMAR checks it as before and sends
+a refused one back. The patch was written after those results were seen and
+was tried on these jobs. Results are reported as this version's.
+
+**Models, jobs and trials.** Trials are per arm and job.
+
+| | Banking, BoundedBuffer, Philosophers (30 rounds) | Philosophers, 90 rounds | Philosophers, 270 rounds | All |
+|---|---|---|---|---|
+| `gpt-6.1-sol`, `gpt-6-luna`, `claude-haiku-5-5` | 60 each | 30 | 20 | 690 a model |
+| `claude-opus-5-5` | 20 each | none | none | 180 |
+
+**Tests.** One-sided, alpha = 0.05, each model on its own. Two are primary:
+
+1. *Failures:* `bare` against `dsl` over the three 30-round jobs together, exact
+   and stratified by job (`prereg-v14`'s test). For Opus, at 20 trials, it is
+   secondary.
+2. *Tokens:* the share of `bare`'s tokens per trial that `dsl` saves, as the
+   mean over the model's jobs, is above zero: 10,000 bootstrap resamples of
+   the trials within each arm and job (`savings` in `run/report.py`).
+
+Secondary: both against `remind`; each job by itself; whether the saving grows
+with the job's length (`prereg-v15`'s tests); failures with runtime failures
+left out, and trials that broke a rule; tokens per correct trial; on Claude
+Code, cost.
+
+**Seen before this tag:** the results of every earlier tag, and uncounted
+trials of this version, all correct under OMAR, at about half a plain
+agent's tokens. `gpt-6.1-sol`'s plain agents did not fail once under
+`prereg-v16`, so its test of failures is expected to find nothing.
+
+**After this tag** nothing changes: not the arms, OMAR, the jobs, the trials or
+the tests. A fault found later is reported with the results and is not fixed
+by another run. This tag's comparisons replace those of every earlier tag,
+whose results are published beside them.
+
+**Run** on four 8 GiB machines until 2026-12-28 00:00 UTC.
 
 ## Claim
 
@@ -232,10 +315,10 @@ scheduler. Each run's manifest records its instance, image, versions and commit.
 
 | Model | CLI | Counted runs |
 |---|---|---|
-| `gpt-6.1-sol` | Codex CLI | to `prereg-v10`, `prereg-v12`, `prereg-v14`, `prereg-v15`, `prereg-v16` |
-| `gpt-6-luna` | Codex CLI | `prereg-v11`, `prereg-v12`, `prereg-v14`, `prereg-v15`, `prereg-v16` |
-| `claude-haiku-5-5` | Claude Code | `prereg-v3` to `prereg-v11`, `prereg-v14`, `prereg-v15`, `prereg-v17` |
-| `claude-opus-5-5` | Claude Code | `prereg-v17` |
+| `gpt-6.1-sol` | Codex CLI | to `prereg-v10`, `prereg-v12`, `prereg-v14`, `prereg-v15`, `prereg-v16`, `prereg-v18` |
+| `gpt-6-luna` | Codex CLI | `prereg-v11`, `prereg-v12`, `prereg-v14`, `prereg-v15`, `prereg-v16`, `prereg-v18` |
+| `claude-haiku-5-5` | Claude Code | `prereg-v3` to `prereg-v11`, `prereg-v14`, `prereg-v15`, `prereg-v17`, `prereg-v18` |
+| `claude-opus-5-5` | Claude Code | `prereg-v17`, `prereg-v18` |
 
 Reasoning effort is each CLI's default. The model is set for the machine,
 outside the programs (`infra/claude-model.sh`, `infra/codex-model.sh`), and
@@ -509,6 +592,7 @@ Raw logs, CSVs and each run's command are published with the results.
 | `prereg-v15` | `claude-haiku-5-5`, `gpt-6.1-sol`, `gpt-6-luna` | Philosophers at 30, 90 and 270 rounds: the `dsl` arm, and the matched jobs in the `bare` and `remind` arms | 4 x 8 GiB: all four for Claude, then two for each Codex model | 2026-12-24 00:00 UTC |
 | `prereg-v16` | `gpt-6.1-sol`, `gpt-6-luna` | Banking, BoundedBuffer and Philosophers at 30, 90 and 270 rounds: the `dsl` arm, and the matched jobs in the `bare` and `remind` arms | 2 x 8 GiB for each model | 2026-12-24 00:00 UTC |
 | `prereg-v17` | `claude-haiku-5-5`, `claude-opus-5-5` | Haiku: the cells of `prereg-v16`. Opus: Banking, BoundedBuffer and Philosophers at 30 rounds, 20 trials a cell. Each in the `dsl` arm, with the matched jobs in the `bare` and `remind` arms | 3 x 8 GiB for Haiku, 1 x 8 GiB for Opus | 2026-12-26 00:00 UTC |
+| `prereg-v18` | all four | the final run, above | 4 x 8 GiB: Haiku on three and Opus on one, then two for each Codex model | 2026-12-28 00:00 UTC |
 
 Runs under earlier tags were stopped or replaced, for the reasons in
 CHANGES.md. Every tag's trials are kept and are published under

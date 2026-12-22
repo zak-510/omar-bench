@@ -50,6 +50,8 @@ def trouble(*, end="", silent_secs=None, evidence="", rc=0, stderr="", stopped=F
     return "provider" if PROVIDER.search(f"{evidence}\n{stderr}") else "runtime"
 # An agent process older than this at the start of a trial was not started by it.
 STALE_SECS = 300
+# Where running processes are looked for. The tests name an empty folder: a stand-in run must not end a real one's agents.
+PROC = os.environ.get("BENCH_PROC", "/proc")
 
 
 def _out(cmd, timeout=60):
@@ -65,19 +67,31 @@ def sessions():
     return [n for n in names if AGENT_SESSION.match(n)]
 
 
-def stale_agents():
-    """Agents that were running before the coming trial: Claude Code
-    processes, and Codex processes that OMAR started (their command line
-    names OMAR's runtime folder). A bare `codex app-server` is not an agent:
-    it is how Codex's usage is read."""
-    count = 0
-    for line in _out(["ps", "-eo", "etimes=,comm=,args="]).splitlines():
-        parts = line.split(None, 2)
-        if len(parts) < 3 or not parts[0].isdigit() or int(parts[0]) <= STALE_SECS:
+def left_behind():
+    """Processes of either arm's agents still running: a CLI, or what OMAR runs it under, whose folder is one of OMAR's
+    workspaces or one a plain trial gave its agents. From OMAR's protocol runner on (prereg-v18) an agent is no
+    session of the default tmux server, so its folder is what tells it."""
+    found = {}
+    for pid in os.listdir(PROC) if os.path.isdir(PROC) else []:
+        if not pid.isdigit() or int(pid) == os.getpid():
             continue
-        if parts[1] == "claude" or (parts[1] == "codex" and "/.omar/" in parts[2]):
-            count += 1
-    return count
+        def of(what, get=lambda path: open(path).read()):
+            try:
+                return get(os.path.join(PROC, pid, what))
+            except OSError:  # it has ended, or keeps this from others, as a session's daemon keeps its folder
+                return ""
+        name, where = of("comm").strip(), of("cwd", os.readlink) + "/"
+        since = int(time.time() - (of("", lambda path: os.stat(path).st_mtime) or time.time()))
+        # A session's own daemon outlives a run that was killed.
+        if "session-daemon" in of("cmdline").split("\0") or "/.omar/sessions/" in where or re.search(r"/wd/[a-z0-9]+/agents/", where):
+            found[int(pid)] = (name, since)
+    return found
+
+
+def stale_agents():
+    """Agents that were running before the coming trial. The CLI that reads Codex's usage is not one: it is in no
+    agent's folder."""
+    return sum(1 for name, since in left_behind().values() if since > STALE_SECS and name in ("claude", "codex"))
 
 
 def clear():
@@ -94,7 +108,19 @@ def clear():
             if not sessions():
                 break
             time.sleep(1)
-    return len(found), len(sessions())
+    ours = left_behind()
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        for pid in left_behind():
+            try:
+                os.kill(pid, sig)
+            except OSError:
+                pass
+        for _ in range(20):
+            if not left_behind():
+                break
+            time.sleep(0.25)
+    agents = lambda table: sum(1 for name, _ in table.values() if name in ("claude", "codex"))  # noqa: E731
+    return len(found) + agents(ours), len(sessions()) + agents(left_behind())
 
 
 def _end(session, limit=10):

@@ -12,6 +12,7 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+os.environ["BENCH_PROC"] = os.path.join(HERE, "no-processes")  # no sweep of these tests may end a real agent
 sys.path.insert(0, HERE)
 import check  # noqa: E402
 import mock_agents  # noqa: E402
@@ -291,18 +292,12 @@ def test_the_dsl_sweep_with_a_stand_in_runtime():
 [ "$1" = down ] && {{ echo "$3" >> {tmp}/stopped; exit 0; }}
 mode=$(head -1 {tmp}/script); sed -i.bak 1d {tmp}/script
 echo "Started session calm-otter; omar down -s calm-otter stops it" >&2
-# Claude Code's own record of what each of the run's five agents used, when a test names their model:
-# beside the records an earlier run left under the same session name, on another model.
-[ -f {tmp}/ran-on ] && {sys.executable} -c "
-import json, os, time
-root = os.environ['HOME'] + '/.omar/sessions/calm-otter/workspace-history/'
-use = {{'inputTokens': 10, 'outputTokens': 100, 'cacheReadInputTokens': 1000, 'cacheCreationInputTokens': 50, 'costUSD': 0.01}}
-now = int(time.time() * 1000)
-records = {{f'{{root}}{{i}}/repository.git': {{'lastModelUsage': {{open('{tmp}/ran-on').read().strip(): use}}, 'lastStartTime': now}}
-           for i in range(5)}}
-records.update({{f'{{root}}earlier-{{i}}/repository.git': {{'lastModelUsage': {{'claude-opus-5-5': use}}, 'lastStartTime': now - 3600000}}
-                for i in range(5)}})
-json.dump({{'projects': records}}, open(os.environ['HOME'] + '/.claude.json', 'w'))"
+# When a test names their model, the run has five agents: OMAR's runner starts each as `claude`, off the path, in a
+# workspace of its own.
+[ -f {tmp}/ran-on ] && for i in 1 2 3 4 5; do
+  mkdir -p {tmp}/.omar/sessions/calm-otter/w/$i && cd {tmp}/.omar/sessions/calm-otter/w/$i
+  echo '{{"type": "user", "message": {{"content": "a task"}}}}' | claude -p --input-format stream-json --output-format stream-json > /dev/null
+done
 case "$mode" in
   ok) echo 'Output m.log = "{trace}"'; echo "Run completed"; exit 0 ;;
   undelivered) echo "Error: failed to deliver the task to p1.agent: Resource temporarily unavailable (os error 11)" >&2; exit 1 ;;
@@ -311,10 +306,24 @@ case "$mode" in
 esac
 """)
         os.chmod(stand_in, 0o755)
+        os.makedirs(os.path.join(tmp, "real"))
+        claude = os.path.join(tmp, "real", "claude")
+        with open(claude, "w") as f:
+            f.write(f"""#!{sys.executable}
+import json, sys
+model = open({os.path.join(tmp, "ran-on")!r}).read().strip()
+for line in sys.stdin:
+    print(json.dumps({{"type": "assistant", "message": {{"id": "m1", "content": [{{"type": "text", "text": "done"}}],
+                      "usage": {{"input_tokens": 10, "cache_read_input_tokens": 1000, "cache_creation_input_tokens": 50, "output_tokens": 1}}}}}}))
+    print(json.dumps({{"type": "result", "subtype": "success", "total_cost_usd": 0.01, "modelUsage": {{model: {{
+        "inputTokens": 10, "outputTokens": 100, "cacheReadInputTokens": 1000, "cacheCreationInputTokens": 50, "costUSD": 0.01}}}}}}))
+""")
+        os.chmod(claude, 0o755)
 
         def sweep(trials, *script, tier="stub", model="stub"):
             open(os.path.join(tmp, "script"), "w").write("\n".join(script) + "\n")
-            env = dict(os.environ, RESULTS_DIR=tmp, OMAR_LOCAL=tmp, VOID_FILE=os.path.join(tmp, "void"), HOME=tmp)
+            env = dict(os.environ, RESULTS_DIR=tmp, OMAR_LOCAL=tmp, VOID_FILE=os.path.join(tmp, "void"), HOME=tmp,
+                       PATH=os.path.join(tmp, "real") + os.pathsep + os.environ["PATH"])
             out = subprocess.run([sys.executable, os.path.join(HERE, "sweep.py"), "--bench", "boundedbuffer", "--arm",
                                   "dsl", "--tier", tier, "--trials", str(trials)], env=env, capture_output=True, text=True)
             assert out.returncode == 0, out.stderr[-400:]
@@ -341,7 +350,7 @@ esac
         assert len(void) == 1 and void[0]["trial"] == 5 and void[0]["reason"].startswith("provider:"), void
         # Every run that failed had its session ended by name; the two that finished ended their own.
         assert open(os.path.join(tmp, "stopped")).read().split() == ["calm-otter"] * 6
-        # What the trial's agents used is read back from the agent CLI's own record, with the model they ran on.
+        # What the trial's agents used is read off the meter in front of their CLI, with the model they ran on.
         haiku = dict(tier="haiku55", model="claude-haiku-5-5")
         open(os.path.join(tmp, "ran-on"), "w").write("claude-haiku-5-5")
         row = sweep(1, "ok", **haiku)
@@ -349,10 +358,9 @@ esac
             ("True", "success", "claude-haiku-5-5", "5/5"), row
         assert (row["tokens_in"], row["tokens_out"], row["tokens_cache_read"], row["tokens_cache_write"],
                 row["cost_usd"]) == ("50", "500", "5000", "250", "0.05"), row
-        # OMAR had used that session name before: the earlier run's five agents, on another model, are in the
-        # same file under the same name. They are not this trial's, and it is not voided for them.
+        assert (row["model_calls"], row["turns"], row["tool_calls"]) == ("5", "5", ""), row
         kept = json.loads(open(os.path.join(tmp, "savina-boundedbuffer-claude-haiku-5-5-dsl.jsonl")).readlines()[-1])["usage"]
-        assert len(kept["agents"]) == 5 and kept["earlier_records"] == 5, kept
+        assert [a["tokens_out"] for a in kept["agents"]] == [100] * 5, kept
         assert not any("harness" in line for line in open(os.path.join(tmp, "void"))), "voided"
         # A trial whose agents ran on another model is not this model's trial, whatever it scored:
         # it is voided and run again. (This is how the dsl arm once ran on a larger model unnoticed.)

@@ -5,6 +5,7 @@ Run: python3 run/test_schedule.py"""
 import collections
 import contextlib
 import csv
+import glob
 import io
 import itertools
 import json
@@ -83,6 +84,7 @@ S.codex_quota.state = lambda: codex.pop(0) if codex else {"used": 10, "resets_at
 S.machine.clear = lambda: machine["clear"].pop(0) if machine["clear"] else (0, 0)
 S.machine.snapshot = lambda: {"mem_available_mib": 6000, "swap_used_mib": 0, "load1": "0.1",
                               "stale_agents": machine["stale"].pop(0) if machine["stale"] else 0}
+S.PAUSE = os.path.join(tmp, "no-pause-yet")   # a run paused on this very machine is none of the tests' business
 real_lock = S.machine.lock
 S.machine.lock = lambda: open(os.devnull)
 S.time.sleep = lambda s: None
@@ -91,7 +93,11 @@ S.LimitWatch.run = lambda self: None   # no background polling in the test
 
 def go(tier="haiku55", pilot="4", units="banking,philosophers", fresh=True, until="", more=(), shard=""):
     if fresh:
+        kept = {f: open(f).read() for f in glob.glob(os.path.join(tmp, "results", "pilot", "*", "parity.pass"))}
         shutil.rmtree(os.path.join(tmp, "results"), ignore_errors=True)
+        for f, text in kept.items():
+            os.makedirs(os.path.dirname(f), exist_ok=True)
+            open(f, "w").write(text)
     del ran[:]
     sys.argv = (["schedule.py", "--tier", tier, "--units", units] + (["--pilot", pilot] if pilot else [])
                 + (["--until", until] if until else []) + list(more) + (["--shard", shard] if shard else []))
@@ -265,6 +271,16 @@ print("a crashing sweep: retried, then the run stops")
 open(os.path.join(tmp, "REVISION"), "w").write("abc123 dirty ")
 assert "clean, tagged commit" in str(go(pilot="")[2])
 open(os.path.join(tmp, "REVISION"), "w").write("abc123 tag:prereg-v8 ")
+# A counted run starts only once the parity audit has passed for this tier and this very tree.
+def passed(revision, tier="haiku55"):
+    path = os.path.join(tmp, "results", "pilot", tier, "parity.pass")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    open(path, "w").write(revision)
+assert "no parity audit" in str(go(pilot="", units="philosophers-90")[2]) and not ran
+passed("another tree")
+assert "no parity audit" in str(go(pilot="", units="philosophers-90", fresh=False)[2]) and not ran
+passed("abc123 tag:prereg-v8"), passed("abc123 tag:prereg-v8", "sol")
+print("a counted run: refused until the audit has passed for its own tree")
 shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "versions.env"), tmp)
 rows, excl, code = go(pilot="", units="philosophers-90")
 assert code is None and cells(rows) == {("philosophers-90", "agent"): 30, ("philosophers-90", "dsl"): 30}
@@ -313,18 +329,26 @@ assert "another scheduler" in str(go()[2]) and not ran
 print("a second scheduler on the machine: refused")
 
 # What counts as an agent left over from an earlier trial, and what does not.
-ps = """   9000 claude          claude --dangerously-skip-permissions --model claude-haiku-5-5
-     40 claude          claude --dangerously-skip-permissions --model claude-haiku-5-5
-     90 claude          claude -p Reply with OK. --output-format json
-   7000 codex           /opt/codex app-server --listen unix:///home/ubuntu/.omar/codex-runtime/263d/app.sock -c x=y
-   7000 codex           /opt/codex --model gpt-6.1-sol --remote unix:///home/ubuntu/.omar/codex-runtime/263d/app.sock
-   7000 codex           /opt/codex app-server
-     12 codex           /opt/codex app-server --listen unix:///home/ubuntu/.omar/codex-runtime/77aa/app.sock
-  99999 python3         python3 -m http.server 8000
-"""
-real_out, S.machine._out = S.machine._out, lambda cmd, timeout=60: ps
-assert S.machine.stale_agents() == 3   # the old Claude agent and the old Codex agent's two processes
-S.machine._out = real_out
+proc = os.path.join(tmp, "proc")
+def process(pid, name, where, age):
+    d = os.path.join(proc, str(pid))
+    os.makedirs(d)
+    os.symlink(where, os.path.join(d, "cwd"))
+    open(os.path.join(d, "comm"), "w").write(name + "\n")
+    os.utime(d, (time.time() - age, time.time() - age))
+process(40, "claude", "/home/ubuntu/.omar/sessions/calm-otter/workspaces/x/worktree", 9000)   # an old agent of OMAR's
+process(41, "omar", "/home/ubuntu/.omar/sessions/calm-otter/workspaces/x/worktree", 9000)     # the runner over it
+process(42, "codex", "/home/ubuntu/wd/luna/agents/bare-banking-matched-t3-179/node-2", 7000)  # an old plain agent
+process(43, "claude", "/home/ubuntu/wd/haiku55/agents/bare-banking-matched-t4-180/node-1", 12)  # one just started
+process(44, "codex", "/home/ubuntu/omar-bench-v8", 7000)       # reads Codex's usage
+process(45, "claude", "/home/ubuntu/wd/haiku55", 90)           # the check for a usage limit
+process(46, "python3", "/home/ubuntu", 99999)
+process(47, "omar", "/gone", 7000)                             # the daemon of a session whose run was killed: it keeps
+os.remove(os.path.join(proc, "47", "cwd"))                      # its folder from others
+open(os.path.join(proc, "47", "cmdline"), "w").write("/x/omar\0session-daemon\0/x\0")
+real_proc, S.machine.PROC = S.machine.PROC, proc
+assert set(S.machine.left_behind()) == {40, 41, 42, 43, 47} and S.machine.stale_agents() == 2, S.machine.left_behind()
+S.machine.PROC = real_proc
 for text, provider in (("You've hit your 5-hour limit · resets 5:10am (UTC)", True), ("Usage limit reached", True),
                        ("API Error: 529 overloaded_error", True), ("full P1-3: the buffer limit is reached", False),
                        ("the buffer is overloaded with items", False), ("", False)):
@@ -567,6 +591,32 @@ with contextlib.redirect_stdout(printed):
 found = [line for line in printed.getvalue().splitlines() if "the saving at 270 rounds over 30" in line]
 assert len(found) == 1 and "+0.0 points" in found[0] and 0.2 < float(found[0].split("p = ")[1].split()[0]) < 0.8, found
 print("the report: what the dsl arm saves by the job's length, and the test that it grows")
+
+# What the dsl arm saves by job and over a model's jobs (prereg-v18), each job weighing the same: 10%, 30% and 50% are
+# 30% over the three. An arm that saves nothing over them is not found to save. Turns and calls come off the meter.
+for line in ("m                  bare   philosophers-90   dsl saves  30.0% [", "m                  bare   over the 3 jobs   dsl saves  30.0% ["):
+    assert line in text, (line, text)
+over = [line for line in text.splitlines() if " over the 3 jobs " in line]
+assert len(over) == 2 and over[0].endswith("one-sided bootstrap p = 0.0001 (primary from prereg-v18)") and "(primary" not in over[1], over
+same = os.path.join(tmp, "report-same")
+os.makedirs(same)
+with open(os.path.join(same, "savina-test.csv"), "w", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["model", "bench", "arm", "trial", "cause", "started_at", "secs", "tokens_in", "tokens_out", "tokens_cache_read",
+                "tokens_cache_write", "cost_usd", "models", "metered", "model_calls", "turns", "tool_calls"])
+    for job, more in (("banking", 1.2), ("boundedbuffer", 0.8)):
+        for bench, arm, used, turns in ((job + "-matched", "bare", 1000, 60), (job, "dsl", 1000 * more, 30)):
+            for k in range(20):
+                w.writerow(["m", bench, arm, k + 1, "success", f"2026-12-22T00:{k:02d}:00", 60, 0, used + (k % 5 - 2) * 10, 0, 0, "", "m",
+                            "6/6", turns + (k == 3), turns, '{"Bash": 1}' if k == 3 else ""])
+printed = io.StringIO()
+with contextlib.redirect_stdout(printed):
+    R.savina([same], 20)
+text = printed.getvalue()
+over = [line for line in text.splitlines() if " over the 2 jobs " in line]
+assert len(over) == 1 and "dsl saves   0.0%" in over[0] and 0.2 < float(over[0].split("p = ")[1].split()[0]) < 0.8, over
+assert "m                  banking                  dsl    turns   30.0 (30 to 30), calls   30.1 (30 to 31), 1.00 a turn; tools Bash 1" in text, text
+print("the report: what the dsl arm saves by job and over the jobs; turns and model calls")
 
 # The real lock: held by one, refused to the next, free again once released.
 a = real_lock("test-lock")

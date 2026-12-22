@@ -37,23 +37,24 @@ command -v rustup >/dev/null 2>&1 || curl -fsSL https://sh.rustup.rs | sh -s -- 
 rustup toolchain install "$RUST_VERSION" --profile minimal
 rustup default "$RUST_VERSION"   # OMAR builds code reactions with plain `cargo`
 
-# OMAR: its main branch at the pinned commit, built as `omar upgrade dev` builds
-# it (make build omarc) and laid out as a release is. omarc needs elan, the Lean
-# toolchain manager.
-SHORT=$(printf %s "$OMAR_COMMIT" | cut -c1-12)
-OMAR_DIR=$OPT/omar-main-$SHORT
+# OMAR: its main branch at the pinned commit with the pinned patch, built from source (without the web UI, which no
+# run uses) and laid out as a release is. omarc needs elan, the Lean toolchain manager.
+echo "$OMAR_PATCH_SHA256  $ROOT/$OMAR_PATCH" | sha256sum -c --quiet
+SHORT=$(printf %s "$OMAR_COMMIT" | cut -c1-12)-$(printf %s "$OMAR_PATCH_SHA256" | cut -c1-8)
+OMAR_DIR=$OPT/omar-$SHORT
 if [ ! -x "$OMAR_DIR/omar" ]; then
-    command -v lake >/dev/null 2>&1 || curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+    command -v lake >/dev/null 2>&1 || [ -x "$HOME/.elan/bin/lake" ] || curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
     PATH=$HOME/.elan/bin:$PATH
     SRC=$HOME/src/omar-$SHORT
     mkdir -p "$SRC"
     (cd "$SRC" && { [ -d .git ] || git init -q; } \
         && git fetch -q --depth 1 https://github.com/omar-os/omar.git "$OMAR_COMMIT" \
-        && git checkout -q --force --detach FETCH_HEAD && make build omarc)
+        && git checkout -q --force --detach FETCH_HEAD && git apply --whitespace=nowarn "$ROOT/$OMAR_PATCH" \
+        && cargo "+$RUST_VERSION" build --release && make omarc)
     mkdir -p "$OMAR_DIR/lib/lean/Omar"
     cp "$SRC/target/release/omar" "$SRC/lang/.lake/build/bin/omarc" "$OMAR_DIR/"
     cp "$SRC"/lang/.lake/build/lib/lean/Omar/*.olean "$SRC"/lang/.lake/build/lib/lean/Omar/*.ilean "$OMAR_DIR/lib/lean/Omar/"
-    printf '%s\n' "$OMAR_COMMIT" > "$OMAR_DIR/COMMIT"
+    printf '%s patch %s\n' "$OMAR_COMMIT" "$OMAR_PATCH_SHA256" > "$OMAR_DIR/COMMIT"
 fi
 
 # Both DSL arms call local/bin/omar-dsl and local/bin/omarc, with a config per tier.

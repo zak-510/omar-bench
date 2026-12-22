@@ -843,3 +843,57 @@ and `Monitor`, both with no permission prompts. A plain session's first
 request was about 12,600 tokens on Haiku, against about 17,200 under
 `prereg-v14`. One uncounted trial of every cell is run on each machine before
 its counted run starts, which begins only if they are fit.
+
+**`prereg-v18`, 2026-12-22: the final run: OMAR's current main with one fix, and both arms run and measured alike.**
+The runs so far measured OMAR at a commit of 2026-12-04. Since then OMAR
+changed how it runs an agent: it no longer starts the CLI's terminal
+interface but speaks the CLI's machine protocol to a process it keeps open.
+And more than once a plain arm's tokens turned out to hold something that was
+not coordination, found after the run. This tag settles both, and is the last.
+
+What v18 changes:
+
+1. *OMAR* is pinned at `77ceb8e` with `infra/omar-reply-hand-in.patch`. The
+   patch has an agent's reply hand its task in, in place of a tool call: Codex
+   calls its model once more after any tool call, and those calls came back
+   empty and took 45% to 49% of OMAR's tokens in the Codex runs under
+   `prereg-v16`. OMAR checks a reply as it checks a completion, and sends a
+   refused one back. The patch also stops sending a task's inputs twice.
+2. *A plain agent is run as OMAR runs its own* (`savina/bare_agents.py`): one
+   process of the CLI for the whole run and a turn for each message, in place
+   of a process for each message. Its tokens on Codex did not change with
+   this.
+3. *One meter for every arm* (`run/tap.py`), in place of three ways of reading
+   usage. It passes the CLI's protocol through and notes every model call. It
+   replaces the recorder of `prereg-v13`.
+4. *A parity check before every counted run* (`run/parity.py`, and
+   `audited` in `run/schedule.py`). Each fault this study has had in its
+   comparisons is a test the check has to fail (`run/test_parity.py`).
+5. *The primary test of tokens* is of the claim itself: the share of a plain
+   agent team's tokens that OMAR saves, over a model's jobs (`savings` in
+   `run/report.py`). Whether it grows with length is now secondary.
+6. *All four models under one tag.* The Claude runs under `prereg-v17` were
+   stopped by us after 38 Haiku and 5 Opus trials, since they measured the
+   older OMAR. They are published and enter no test.
+
+*Run under this tag* (entered before it starts): Haiku on three machines and
+Opus on one, then `gpt-6-luna` on two and `gpt-6.1-sol` on two, until
+2026-12-28 00:00 UTC. Each model's counted trials start on a machine only
+after one uncounted trial of each arm of the three 30-round jobs is scored,
+metered and at parity there.
+
+*Validated* before the tag:
+
+- *The patch.* OMAR's nine integration tests that hand tasks in pass with it.
+  Of its unit tests 1,052 pass; two in other parts of OMAR fail when the
+  machine is loaded and pass by themselves. Four machines built the same
+  binary. An earlier draft hung one uncounted trial: a reply that set both of
+  two outputs of which a task may set one was refused, and what it had set
+  stayed and refused every later reply. A refused reply now leaves nothing
+  behind, and a test holds that case.
+- *The harness.* Its tests pass on a machine. The plain arms ran the 270-round
+  job through the new driver on Haiku and `gpt-6-luna`, 550 deliveries each,
+  every agent metered.
+- *The four models.* One uncounted trial of each arm: of the three 30-round
+  jobs on Haiku and both Codex models, and of Philosophers on Opus. The
+  parity check passes on all four.

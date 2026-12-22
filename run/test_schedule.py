@@ -77,7 +77,8 @@ def fake_run(argv, *a, **k):
 
 
 S.subprocess.run = fake_run
-S.claude_limited = lambda: limits.pop(0) if limits else False
+asked = []       # the model each limit check named
+S.claude_limited = lambda model=None: (asked.append(model), limits.pop(0) if limits else False)[1]
 S.codex_quota.state = lambda: codex.pop(0) if codex else {"used": 10, "resets_at": 0, "limited": False}
 S.machine.clear = lambda: machine["clear"].pop(0) if machine["clear"] else (0, 0)
 S.machine.snapshot = lambda: {"mem_available_mib": 6000, "swap_used_mib": 0, "load1": "0.1",
@@ -184,6 +185,18 @@ os.remove(os.path.join(os.environ["CLAUDE_CONFIG_DIR"], "settings.json"))
 assert "set to no model" in str(go(units="banking")[2]) and not ran
 pin_claude("claude-haiku-5-5")
 print("a claude tier: refused where the machine's Claude Code is set to another model")
+
+# The Opus tier (prereg-v17) is refused on a machine set to Haiku, runs on one set to Opus, and every check for a
+# usage limit asks the run's own model.
+assert "set to claude-haiku-5-5, not claude-opus-5-5" in str(go(tier="opus55", units="banking")[2]) and not ran
+pin_claude("claude-opus-5-5")
+del asked[:]
+rows, excl, code = go(tier="opus55", units="banking")
+assert code is None and len(rows) == 8 and asked and set(asked) == {"claude-opus-5-5"}, (code, len(rows), set(asked))
+pin_claude("claude-haiku-5-5")
+del asked[:]
+assert go(units="banking")[2] is None and set(asked) == {"claude-haiku-5-5"}, set(asked)
+print("the opus tier: refused on a machine set to another model; limit checks ask the run's own model")
 
 # A deadline that comes while a usage limit is being waited out: no trial starts past it.
 real_gmtime, clock = time.gmtime, [time.time()]

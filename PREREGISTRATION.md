@@ -1,7 +1,7 @@
 # Pre-registration: coordination reliability
 
 Frozen at tag `prereg-v1` on 2026-11-21 and amended by tag since. The current
-tag is `prereg-v16`; `prereg-v13` was tagged and not run. Every change and its
+tag is `prereg-v17`; `prereg-v13` was tagged and not run. Every change and its
 reason is in [CHANGES.md](CHANGES.md).
 No counted run starts before its tag. Pilot runs are kept in `results/pilot/`
 and never count.
@@ -44,7 +44,9 @@ The treatment, and nothing else by design:
 
 The same in both arms: the model and its CLI, the machine, an empty folder for
 each agent to start in, the job text (`savina/spec.py`), the time limit, the
-retry rule, the trial count and the scoring.
+retry rule, the trial count and the scoring. From `prereg-v17`, on Claude
+Code, also the tools OMAR switches off for its agents and the permission mode
+(below).
 
 Other differences, each with its direction:
 
@@ -193,6 +195,33 @@ The Codex runs are made again under this tag, for `gpt-6.1-sol` and
 270-round cells of `prereg-v15`. No test or comparison of tokens is drawn from
 a Codex run under an earlier tag.
 
+### Plain Claude Code sessions started as OMAR starts its own (`prereg-v17`)
+
+Found on 2026-12-18, by reading how OMAR starts an agent. OMAR starts its
+Claude Code agents with some of Claude Code's own tools switched off (its
+wake-up tools, the tools that hand work to a sub-agent, and `Workflow`) and
+with no permission prompts. To `prereg-v15` a plain session was started with
+other switches: three waiting tools off (`ScheduleWakeup`, `CronCreate`,
+`Monitor`), the sub-agent tool `Agent` left on, and Claude Code's default
+permissions. In the Claude runs under `prereg-v14` and `prereg-v15` a plain
+agent called `Agent` in 15 trials of the matched jobs, and 12 of those trials
+failed. OMAR's agents could not make that call. And Claude Code describes each
+tool it offers in every request: with `Agent` and `Workflow` on, every call of
+a plain session read about 4,360 tokens more than it would have with OMAR's
+list. Neither is coordination.
+
+From `prereg-v17` a plain Claude Code session is started with the list of
+tools OMAR switches off for its own agents at the pinned commit, word for
+word, and with no permission prompts (`savina/bare_agents.py`). `CronCreate`
+and `Monitor` stay off as before, since a session is called once for each
+message and one that waits holds the run still; OMAR's agents keep those two.
+Codex sessions are not changed: OMAR switches off no tool that Codex CLI
+0.162.0 has.
+
+The Claude runs are made again under this tag for `claude-haiku-5-5`, and
+`claude-opus-5-5` is run for the first time. The comparisons of the Claude
+runs under earlier tags are replaced by this tag's.
+
 ## Machines and models
 
 EC2 in us-east-2, Ubuntu 24.04 (`ami-06013a79bb46505e8`), 8 GiB of swap: an
@@ -205,7 +234,8 @@ scheduler. Each run's manifest records its instance, image, versions and commit.
 |---|---|---|
 | `gpt-6.1-sol` | Codex CLI | to `prereg-v10`, `prereg-v12`, `prereg-v14`, `prereg-v15`, `prereg-v16` |
 | `gpt-6-luna` | Codex CLI | `prereg-v11`, `prereg-v12`, `prereg-v14`, `prereg-v15`, `prereg-v16` |
-| `claude-haiku-5-5` | Claude Code | `prereg-v3` to `prereg-v11`, `prereg-v14`, `prereg-v15` |
+| `claude-haiku-5-5` | Claude Code | `prereg-v3` to `prereg-v11`, `prereg-v14`, `prereg-v15`, `prereg-v17` |
+| `claude-opus-5-5` | Claude Code | `prereg-v17` |
 
 Reasoning effort is each CLI's default. The model is set for the machine,
 outside the programs (`infra/claude-model.sh`, `infra/codex-model.sh`), and
@@ -325,7 +355,10 @@ At 20 trials the cells of `prereg-v15` are below this section's floor for a
 test of failures. Their tests of failures are secondary.
 
 The Codex runs under `prereg-v16` take the trials of these rows: 60 for each
-30-round cell, 30 for Philosophers-90 and 20 for Philosophers-270.
+30-round cell, 30 for Philosophers-90 and 20 for Philosophers-270. So does
+`claude-haiku-5-5` under `prereg-v17`. `claude-opus-5-5` runs the three
+30-round jobs only, 20 trials a cell (`--trials 20`): below this section's
+floor, so its tests of failures are secondary.
 
 ## Running
 
@@ -428,6 +461,10 @@ From `prereg-v16`, for each Codex model, the primary test of failures is
 and 20 trials an arm at the three lengths. The secondary tests are those named
 at both tags.
 
+From `prereg-v17` the same holds for `claude-haiku-5-5`. For `claude-opus-5-5`
+no primary test is named: `prereg-v14`'s test of failures over its three jobs
+is secondary, and its tokens are reported per job for each arm.
+
 Time, and the week's Codex use before and after every trial, come from the
 scheduler's ledger. On Claude every trial records what its agents used as
 Claude Code recorded it: tokens in and out, cached tokens read and written,
@@ -448,6 +485,13 @@ exists, on Claude Code from its own telemetry, which the run's environment
 switches on. The model calls a trial took are reported per arm as their mean
 and range. This describes the runs; no test is named on it.
 
+From `prereg-v17` the Claude Code recorder also keeps the name and the outcome
+of every tool call an agent's model makes, and nothing the tool was given or
+gave back: OMAR's agents leave no transcript. A watcher beside each Claude run
+(`run/watch_launch.py`) keeps the options every Claude Code process was
+started with. The tool calls of each arm are reported by name, and each arm's
+options as they were. This describes the runs; no test is named on it.
+
 Raw logs, CSVs and each run's command are published with the results.
 
 ## Runs
@@ -464,6 +508,7 @@ Raw logs, CSVs and each run's command are published with the results.
 | `prereg-v14` | `gpt-6-luna`, `gpt-6.1-sol`, `claude-haiku-5-5` | The four jobs in the `dsl` arm, the matched jobs in the `bare` and `remind` arms, the earlier protocols in the `bare` arm | 2 x 8 GiB for each Codex model, then all 4 for Claude | Codex: 2026-12-08 00:00 UTC, or 98% of the week's Codex use. Claude: 2026-12-09 00:00 UTC |
 | `prereg-v15` | `claude-haiku-5-5`, `gpt-6.1-sol`, `gpt-6-luna` | Philosophers at 30, 90 and 270 rounds: the `dsl` arm, and the matched jobs in the `bare` and `remind` arms | 4 x 8 GiB: all four for Claude, then two for each Codex model | 2026-12-24 00:00 UTC |
 | `prereg-v16` | `gpt-6.1-sol`, `gpt-6-luna` | Banking, BoundedBuffer and Philosophers at 30, 90 and 270 rounds: the `dsl` arm, and the matched jobs in the `bare` and `remind` arms | 2 x 8 GiB for each model | 2026-12-24 00:00 UTC |
+| `prereg-v17` | `claude-haiku-5-5`, `claude-opus-5-5` | Haiku: the cells of `prereg-v16`. Opus: Banking, BoundedBuffer and Philosophers at 30 rounds, 20 trials a cell. Each in the `dsl` arm, with the matched jobs in the `bare` and `remind` arms | 3 x 8 GiB for Haiku, 1 x 8 GiB for Opus | 2026-12-26 00:00 UTC |
 
 Runs under earlier tags were stopped or replaced, for the reasons in
 CHANGES.md. Every tag's trials are kept and are published under

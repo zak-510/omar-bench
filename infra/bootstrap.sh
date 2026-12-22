@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 ROOT=$(pwd)
 . ./versions.env
 OPT=$HOME/opt
-mkdir -p "$OPT" "$HOME/wd/sol" "$HOME/wd/terra" "$HOME/wd/luna" "$HOME/wd/stub" "$HOME/wd/haiku55/.claude" "$HOME/codex-home"
+mkdir -p "$OPT" "$HOME/wd/sol" "$HOME/wd/terra" "$HOME/wd/luna" "$HOME/wd/stub" "$HOME/wd/haiku55/.claude" "$HOME/wd/opus55/.claude" "$HOME/codex-home"
 
 sudo apt-get update -q
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q \
@@ -74,8 +74,9 @@ ln -sfn "$OMAR_DIR/lib" "$LOCAL/bin/lib"
 # model its agents ran on, and is voided if it was another.
 cp infra/codex-config.toml "$HOME/codex-home/config.toml"
 printf '{"model": "%s"}\n' "$CLAUDE_MODEL" > "$HOME/wd/haiku55/.claude/settings.json"
+printf '{"model": "%s"}\n' "claude-opus-5-5" > "$HOME/wd/opus55/.claude/settings.json"
 sh infra/claude-model.sh
-for tier in sol terra luna stub haiku55; do
+for tier in sol terra luna stub haiku55 opus55; do
     printf '[dashboard]\nsession_prefix = "dslprobe-"\n\n[agent]\ndefault_workdir = "%s"\n' \
         "$HOME/wd/$tier" > "$LOCAL/config-$tier.toml"
 done

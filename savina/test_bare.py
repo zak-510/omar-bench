@@ -161,6 +161,17 @@ def test_claude_code_sessions_cannot_wait_or_wake_themselves():
     assert not any("--disallowedTools" in p["args"] for p in drive(THREE)[2])  # not an option of Codex
 
 
+def test_claude_code_sessions_start_with_the_switches_omar_gives_its_own_agents():
+    _, _, prompts = drive(THREE, backend="claude")
+    omar = "ScheduleWakeup,TaskReminder,task_reminder,scheduled_tasks,Task,task,Agent,agent,subagent,dispatch_agent,Workflow"
+    for p in prompts:
+        off = p["args"][p["args"].index("--disallowedTools") + 1].split(",")
+        # OMAR's own list first and word for word (its workers' launch line at the pinned commit), nothing twice.
+        assert off[:11] == omar.split(",") and len(off) == len(set(off)), off
+        assert "--dangerously-skip-permissions" in p["args"], p["args"]
+    assert not any("--dangerously-skip-permissions" in p["args"] for p in drive(THREE)[2])  # Codex is not touched
+
+
 def test_with_reminders_each_later_message_is_followed_by_the_nodes_protocol():
     ruled = [dict(r, payload=r["payload"].replace("Do the job.", "Do the job.\n\nProtocol. If denied, ask again."))
              for r in THREE]

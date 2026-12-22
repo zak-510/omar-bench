@@ -10,6 +10,13 @@ for Codex, a hash of its session for Claude Code) and the tokens of that one
 call. No thread ids and no account fields are kept. A trial's calls are its
 agents' lines between its start and its end.
 
+From prereg-v17 the Claude Code recorder also keeps, in tools.jsonl beside OUT,
+a line for every tool call an agent's model made (Claude Code's `tool_result`
+and `tool_decision` events): the time, the agent, the tool's name and whether
+it was let through and worked. Nothing a tool was given or gave back is kept.
+OMAR's Claude Code agents leave no transcript, so this is the only record of
+which tools they call.
+
 Claude Code sends its telemetry only when the run's environment asks for it:
 
   CLAUDE_CODE_ENABLE_TELEMETRY=1 OTEL_LOGS_EXPORTER=otlp OTEL_EXPORTER_OTLP_PROTOCOL=http/json
@@ -84,7 +91,10 @@ def codex(out):
 
 
 def claude(out):
-    """Every model request Claude Code reports (its `api_request` events), over OTLP as JSON."""
+    """Every model request Claude Code reports (its `api_request` events) and the name and outcome of every
+    tool call (`tool_result`, `tool_decision`), over OTLP as JSON."""
+    tools = os.path.join(os.path.dirname(os.path.abspath(out)), "tools.jsonl")
+
     def value(v):
         for key in ("stringValue", "intValue", "doubleValue", "boolValue"):
             if key in v:
@@ -103,14 +113,22 @@ def claude(out):
                            for r in b.get("logRecords", [])]
             except ValueError:
                 return
-            with open(out, "a") as f:
+            with open(out, "a") as f, open(tools, "a") as g:
                 for record in records:
                     a = {x["key"]: value(x.get("value", {})) for x in record.get("attributes", [])}
-                    if "api_request" not in str(a.get("event.name") or value(record.get("body", {})) or ""):
+                    name = str(a.get("event.name") or value(record.get("body", {})) or "")
+                    when = record.get("timeUnixNano") or record.get("observedTimeUnixNano")
+                    agent = hashlib.sha256(str(a.get("session.id", "")).encode()).hexdigest()[:8]
+                    if "tool_result" in name or "tool_decision" in name:
+                        g.write(json.dumps({
+                            "t": when, "agent": agent, "event": "result" if "tool_result" in name else "decision",
+                            "tool": a.get("tool_name"), "success": a.get("success"), "decision": a.get("decision"),
+                            "source": a.get("source")}) + "\n")
+                    if "api_request" not in name:
                         continue
                     f.write(json.dumps({
-                        "t": record.get("timeUnixNano") or record.get("observedTimeUnixNano"),
-                        "agent": hashlib.sha256(str(a.get("session.id", "")).encode()).hexdigest()[:8],
+                        "t": when,
+                        "agent": agent,
                         "model": a.get("model"), "source": a.get("query_source"), "input": a.get("input_tokens", 0),
                         "cache_read": a.get("cache_read_tokens", 0), "cache_creation": a.get("cache_creation_tokens", 0),
                         "output": a.get("output_tokens", 0), "cost_usd": a.get("cost_usd", 0)}) + "\n")

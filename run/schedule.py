@@ -16,7 +16,7 @@ provider was limiting use during it (checked before every trial and every 5
 minutes during it on Claude, before and after it on Codex), or the sweep found
 the provider at fault or could not score the trial (savina/check.py, `cause`).
 
-  python3 run/schedule.py --tier sol|terra|luna|haiku55 [--max-agents N] [--units a,b] [--quota 98]
+  python3 run/schedule.py --tier sol|terra|luna|haiku55|opus55 [--max-agents N] [--units a,b] [--quota 98]
                           [--arms bare,remind,dsl] [--trials N]
                           [--until 2026-11-25T18:00] [--shard 0/2] [--name NAME] [--pilot 3] [--dry-run]
 
@@ -51,7 +51,7 @@ import plan  # noqa: E402
 
 SEED = 20261119
 TIERS = {"sol": ("gpt-6.1-sol", "codex"), "terra": ("gpt-6.1-terra", "codex"), "luna": ("gpt-6-luna", "codex"),
-         "haiku55": ("claude-haiku-5-5", "claude")}
+         "haiku55": ("claude-haiku-5-5", "claude"), "opus55": ("claude-opus-5-5", "claude")}
 LEDGER = ["unit", "arm", "trial", "started_at", "secs", "rc", "used_before", "used_after",
           "cleared", "stale_agents", "mem_available_mib", "swap_used_mib", "load1"]
 # Stop instead of looping when the machine or the sweep keeps failing.
@@ -132,11 +132,13 @@ def claude_model():
         return ""
 
 
-def claude_limited():
-    """True when Claude Code reports its usage limit, False when it answers, None if unclear."""
-    wd = os.path.expanduser("~/wd/haiku55")  # where the model is pinned
+def claude_limited(model=None):
+    """True when Claude Code reports its usage limit, False when it answers, None if unclear. Asked of the
+    run's own model: a limit can hold for one model and not for another."""
+    wd = os.path.expanduser("~/wd/haiku55")  # an empty folder to start in
     try:
-        p = subprocess.run(["claude", "-p", "Reply with OK.", "--output-format", "json"], capture_output=True,
+        p = subprocess.run(["claude", "-p", "Reply with OK.", "--output-format", "json", *(["--model", model] if model else [])],
+                           capture_output=True,
                            text=True, timeout=120, stdin=subprocess.DEVNULL, cwd=wd if os.path.isdir(wd) else ROOT)
         d = json.loads(p.stdout)
     except (OSError, subprocess.TimeoutExpired, ValueError):
@@ -149,13 +151,13 @@ def claude_limited():
 class LimitWatch:
     """Polls claude_limited() every `every` seconds and logs each reading."""
 
-    def __init__(self, path, every=300):
-        self.path, self.every, self.readings = path, every, []
+    def __init__(self, path, every=300, model=None):
+        self.path, self.every, self.readings, self.model = path, every, [], model
         self.stop = threading.Event()
         self.thread = threading.Thread(target=self.run, daemon=True)
 
     def check(self):
-        state = claude_limited()
+        state = claude_limited(self.model)
         t = time.time()
         self.readings.append((t, state))
         new = not os.path.exists(self.path)
@@ -268,7 +270,7 @@ def main():
     # Also stop mid-trial if the limit is reached; the interrupted trial is rerun next time.
     guard = (subprocess.Popen(["python3", os.path.join(ROOT, "run", "codex_quota.py"), "--guard", str(quota)])
              if backend == "codex" else None)
-    watch = LimitWatch(os.path.join(results, "claude-limit.csv")) if backend == "claude" else None
+    watch = LimitWatch(os.path.join(results, "claude-limit.csv"), model=model) if backend == "claude" else None
     if watch:
         watch.thread.start()
     until = flag("--until")

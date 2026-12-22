@@ -783,3 +783,63 @@ trial in the `dsl` and `bare` arms on each model was correct, and the `bare`
 trials recorded no list sent again. One uncounted trial of every cell is run
 on each machine before its counted run starts, which begins only if every
 plain trial among them recorded none.
+
+**`prereg-v17`, 2026-12-22: the Claude runs again, with plain sessions started as OMAR starts its own agents; Opus.**
+Found on 2026-12-18, by reading how OMAR starts a Claude Code agent
+(`src/manager/mod.rs` and `src/backend/claude.rs` at the pinned commit), and
+checked on 2026-12-22 against the command lines of live agents. OMAR starts
+its agents with eleven tool names switched off (`ScheduleWakeup`,
+`TaskReminder`, `task_reminder`, `scheduled_tasks`, `Task`, `task`, `Agent`,
+`agent`, `subagent`, `dispatch_agent`, `Workflow`) and with no permission
+prompts. To `prereg-v15` a plain session was started with `ScheduleWakeup`,
+`CronCreate` and `Monitor` off and Claude Code's default permissions. Two
+things follow for the Claude runs to `prereg-v15`, and neither is
+coordination:
+
+- *Failures.* A plain agent could call Claude Code's sub-agent tool, `Agent`,
+  and OMAR's agents could not. Plain agents called it in 15 trials of the
+  matched jobs under `prereg-v14` and `prereg-v15`, and 12 of those failed.
+- *Tokens.* Claude Code describes each tool it offers in every request. With
+  Claude Code 2.1.326, `Agent` and `Workflow` take about 4,360 tokens
+  together, so every call of a plain session read that much more than it
+  would have with OMAR's list. That is about a fifth of a plain arm's tokens
+  on the 30-round jobs and about a tenth at 270 rounds.
+
+Permissions made no difference that we can find: on one machine 1 of 695
+shell commands run by plain agents was refused, and the permission switch
+does not change the size of a request. Claude Code's memory was on in both
+arms and nothing was saved in either.
+
+How much each of these changed the earlier results is reported with them.
+
+What v17 changes:
+
+1. *A plain Claude Code session is started with OMAR's own list* of tools
+   switched off, word for word, and with no permission prompts
+   (`savina/bare_agents.py`). `CronCreate` and `Monitor` stay off as before.
+   Codex sessions are not changed.
+2. *Tool calls are recorded.* The Claude Code recorder keeps the name and the
+   outcome of every tool call in both arms (`tools.jsonl`), and a watcher
+   keeps the options each Claude Code process was started with
+   (`run/watch_launch.py`, `launch.json`).
+3. *The Claude runs are made again* for `claude-haiku-5-5`, with the cells and
+   trials of `prereg-v16` and its tests. This tag's comparisons replace those
+   of the Claude runs under `prereg-v14` and `prereg-v15`.
+4. *`claude-opus-5-5` is run for the first time* (tier `opus55`): Banking,
+   BoundedBuffer and Philosophers at 30 rounds, 20 trials a cell, three arms.
+   No primary test is named for it. The check for a usage limit asks the
+   run's own model.
+
+*Run under this tag* (entered before it starts): `claude-haiku-5-5` on three
+machines, 690 trials; `claude-opus-5-5` on one, 180 trials; until 2026-12-26
+00:00 UTC.
+
+*Validated* before the tag: the tests that need no model on each machine. One
+uncounted trial of each arm of Banking, BoundedBuffer and Philosophers on
+Haiku and of Philosophers on Opus: all twelve correct, every agent metered
+and on its model. The watcher saw every OMAR agent started with the list
+above and every plain session with the same list followed by `CronCreate`
+and `Monitor`, both with no permission prompts. A plain session's first
+request was about 12,600 tokens on Haiku, against about 17,200 under
+`prereg-v14`. One uncounted trial of every cell is run on each machine before
+its counted run starts, which begins only if they are fit.

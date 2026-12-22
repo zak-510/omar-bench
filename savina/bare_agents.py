@@ -34,7 +34,13 @@ KEYS = ("input_tokens", "cached_input_tokens", "output_tokens", "reasoning_outpu
 CLAUDE_KEYS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
 # Claude Code's tools for waiting or for a later turn. A session is called once for each message and its answer is
 # taken when the call returns, so one that set its own wake-up held the whole run still.
-CLAUDE_OFF = "ScheduleWakeup,CronCreate,Monitor"
+CLAUDE_WAIT = ("ScheduleWakeup", "CronCreate", "Monitor")
+# From prereg-v17 a plain session is started with the switches OMAR starts its own Claude Code agents with: the tools
+# OMAR turns off for them (its `--disallowedTools` at the pinned commit: src/manager/mod.rs, src/backend/claude.rs) and
+# no permission prompts. Before that a plain session kept Claude Code's sub-agent tool, which OMAR's agents had not.
+OMAR_OFF = ("ScheduleWakeup", "TaskReminder", "task_reminder", "scheduled_tasks", "Task", "task", "Agent", "agent",
+            "subagent", "dispatch_agent", "Workflow")
+CLAUDE_OFF = ",".join(dict.fromkeys(OMAR_OFF + CLAUDE_WAIT))
 
 
 def flag(name, default=None):
@@ -85,8 +91,8 @@ def call_claude(claude, model, session, folder, text, limit):
     """One delivery to a Claude Code session. Returns the reply (None if there was
     none), the session's id, its running totals (tokens and cost over every
     model it used) and the end of any error."""
-    cmd = [claude, "-p", "--output-format", "json", "--model", model, "--disallowedTools", CLAUDE_OFF,
-           *(["--resume", session] if session else [])]
+    cmd = [claude, "-p", "--output-format", "json", "--model", model, "--dangerously-skip-permissions",
+           "--disallowedTools", CLAUDE_OFF, *(["--resume", session] if session else [])]
     # A session is resumed from its saved transcript, so saving has to be on.
     env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_SKIP_PROMPT_HISTORY"}
     try:

@@ -897,3 +897,21 @@ metered and at parity there.
 - *The four models.* One uncounted trial of each arm: of the three 30-round
   jobs on Haiku and both Codex models, and of Philosophers on Opus. The
   parity check passes on all four.
+
+**`prereg-v18-opus56`, 2026-12-22: Opus 5.6 in place of Opus 5.5 in the final run, and a second count of failures.**
+Nothing else in the final run changes.
+
+1. *`claude-opus-5-6`* (tier `opus56`) takes the place of `claude-opus-5-5`,
+   with its jobs, trials and tests, because it is newer. `claude-opus-5-5` was
+   stopped by us after 127 of 180 trials. They are published and enter no test.
+2. *A second count of failures* (`savina/reread.py`), beside the registered
+   one. Reading failed runs showed that some had gone right: the checker did
+   not take a message the other agent had understood. This has been so since
+   `prereg-v14` and can only have counted against the plain arms.
+
+*Run under this tag* (entered before it starts): 180 trials on one machine,
+until 2026-12-28 00:00 UTC. They start only after one uncounted trial of each
+arm of the three jobs is scored, metered and at parity there.
+
+*Validated* before the tag: the scheduler's tests and the checkers' tests. The
+pinned Claude Code answers as `claude-opus-5-6`.

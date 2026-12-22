@@ -75,7 +75,8 @@ assert not (ARM == "dsl" and BENCH in spec.MATCHED), f"the dsl arm of {BENCH} is
 PLAIN = ARM in ("bare", "remind")  # each agent a plain session
 TIERS = {"sol": ("gpt-6.1-sol", "Codex"), "terra": ("gpt-6.1-terra", "Codex"), "luna": ("gpt-6-luna", "Codex"),
          "haiku55": ("claude-haiku-5-5", "Claude"),
-         "opus55": ("claude-opus-5-5", "Claude"), "stub": ("stub", "Stub"), "mock": ("mock", "Mock")}
+         "opus55": ("claude-opus-5-5", "Claude"), "opus56": ("claude-opus-5-6", "Claude"),
+         "stub": ("stub", "Stub"), "mock": ("mock", "Mock")}
 MODEL, BACKEND = TIERS[TIER]
 FUSE = spec.FUSE[BENCH]  # agent arm only; see spec.py
 RETRIES = 3

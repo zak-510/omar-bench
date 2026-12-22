@@ -2,7 +2,9 @@
 
 Frozen at tag `prereg-v1` on 2026-11-21 and amended by tag since. The current
 tag is `prereg-v18`, the final run, and the next section describes it on its
-own. The sections after it are how the study got there: where they differ from
+own; `prereg-v18-opus56` puts Opus 5.6 in place of Opus 5.5 in it and adds a
+second count of failures.
+The sections after them are how the study got there: where they differ from
 the next one, the next one holds. Every change and its reason is in
 [CHANGES.md](CHANGES.md); `prereg-v13` was tagged and not run.
 No counted run starts before its tag. Pilot runs are kept in `results/pilot/`
@@ -92,6 +94,31 @@ by another run. This tag's comparisons replace those of every earlier tag,
 whose results are published beside them.
 
 **Run** on four 8 GiB machines until 2026-12-28 00:00 UTC.
+
+## Opus 5.6 in place of Opus 5.5, and a second count (`prereg-v18-opus56`)
+
+Nothing else in the final run changes.
+
+**The model.** `claude-opus-5-6`, which is newer, takes the place of
+`claude-opus-5-5`: the same three 30-round jobs, 20 trials an arm and job, 180
+in all, on the same machine, with the same arms, OMAR, versions, scoring and
+tests (tokens primary, failures secondary), until 2026-12-28 00:00 UTC. We
+stopped `claude-opus-5-5` after 127 of its 180 trials for this. They are
+published and enter no test.
+
+**The count.** `savina/check.py` reads a plain agent's message only in the
+protocol's exact shape. If an agent writes a sentence before `eat`, mistypes a
+tag, or answers `56` for `done P2-1: 56`, the run is filed as failed even when
+the agent it wrote to understood it and the job came out right. That count
+stands, as registered. `savina/reread.py` counts again with such messages
+read, and both counts are reported, for this model and for every tag from
+`prereg-v14`. The second count can only help the plain arms.
+
+**Seen before this tag:** no trial of `claude-opus-5-6`; no counted trial of
+the final run's two Codex models; its trials so far on the other two, which
+favour OMAR. `claude-opus-5-5` was stopped because a newer model is out, not
+for its results. The second count was written after reading failed runs of
+those two and of earlier tags.
 
 ## Claim
 
@@ -319,6 +346,7 @@ scheduler. Each run's manifest records its instance, image, versions and commit.
 | `gpt-6-luna` | Codex CLI | `prereg-v11`, `prereg-v12`, `prereg-v14`, `prereg-v15`, `prereg-v16`, `prereg-v18` |
 | `claude-haiku-5-5` | Claude Code | `prereg-v3` to `prereg-v11`, `prereg-v14`, `prereg-v15`, `prereg-v17`, `prereg-v18` |
 | `claude-opus-5-5` | Claude Code | `prereg-v17`, `prereg-v18` |
+| `claude-opus-5-6` | Claude Code | `prereg-v18-opus56` |
 
 Reasoning effort is each CLI's default. The model is set for the machine,
 outside the programs (`infra/claude-model.sh`, `infra/codex-model.sh`), and
@@ -593,6 +621,7 @@ Raw logs, CSVs and each run's command are published with the results.
 | `prereg-v16` | `gpt-6.1-sol`, `gpt-6-luna` | Banking, BoundedBuffer and Philosophers at 30, 90 and 270 rounds: the `dsl` arm, and the matched jobs in the `bare` and `remind` arms | 2 x 8 GiB for each model | 2026-12-24 00:00 UTC |
 | `prereg-v17` | `claude-haiku-5-5`, `claude-opus-5-5` | Haiku: the cells of `prereg-v16`. Opus: Banking, BoundedBuffer and Philosophers at 30 rounds, 20 trials a cell. Each in the `dsl` arm, with the matched jobs in the `bare` and `remind` arms | 3 x 8 GiB for Haiku, 1 x 8 GiB for Opus | 2026-12-26 00:00 UTC |
 | `prereg-v18` | all four | the final run, above | 4 x 8 GiB: Haiku on three and Opus on one, then two for each Codex model | 2026-12-28 00:00 UTC |
+| `prereg-v18-opus56` | `claude-opus-5-6` | the final run's three 30-round jobs, 20 trials a cell, in its three arms | 1 x 8 GiB | 2026-12-28 00:00 UTC |
 
 Runs under earlier tags were stopped or replaced, for the reasons in
 CHANGES.md. Every tag's trials are kept and are published under

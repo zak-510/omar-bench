@@ -16,7 +16,7 @@ provider was limiting use during it (checked before every trial and every 5
 minutes during it on Claude, before and after it on Codex), or the sweep found
 the provider at fault or could not score the trial (savina/check.py, `cause`).
 
-  python3 run/schedule.py --tier sol|terra|luna|haiku55|opus55 [--max-agents N] [--units a,b] [--quota 98]
+  python3 run/schedule.py --tier sol|terra|luna|haiku55|opus55|opus56 [--max-agents N] [--units a,b] [--quota 98]
                           [--arms bare,remind,dsl] [--trials N]
                           [--until 2026-11-25T18:00] [--shard 0/2] [--name NAME] [--pilot 3] [--dry-run]
 
@@ -51,7 +51,8 @@ import plan  # noqa: E402
 
 SEED = 20261119
 TIERS = {"sol": ("gpt-6.1-sol", "codex"), "terra": ("gpt-6.1-terra", "codex"), "luna": ("gpt-6-luna", "codex"),
-         "haiku55": ("claude-haiku-5-5", "claude"), "opus55": ("claude-opus-5-5", "claude")}
+         "haiku55": ("claude-haiku-5-5", "claude"), "opus55": ("claude-opus-5-5", "claude"),
+         "opus56": ("claude-opus-5-6", "claude")}
 LEDGER = ["unit", "arm", "trial", "started_at", "secs", "rc", "used_before", "used_after",
           "cleared", "stale_agents", "mem_available_mib", "swap_used_mib", "load1"]
 # Stop instead of looping when the machine or the sweep keeps failing.

@@ -39,7 +39,7 @@ After the benchmark's instruction, the message ends with:
 - `workflow` and `omar`: "Use a workflow for this task. You decide whether to split the work and into how many agents; one
   is fine."
 - `omar`: "I will deploy the workflow you propose as it is." OMAR waits for a person to press deploy. A script presses it,
-  again if a run failed, but never after one has finished, so OMAR cannot do a task twice.
+  again if a run failed, but never after one has finished.
 
 If OMAR refuses to start a plan, only the person sees why. The script then sends OMAR's error back to it, word for word.
 Claude Code gives its model such errors by itself.
@@ -55,7 +55,8 @@ links to its language reference on GitHub, which the closed network blocks; the 
 3. Tokens, dollars at list price, and minutes. Planning counts too. OMAR's time leaves out the last minute, in which our
    script makes sure that OMAR is done.
 4. Every failure, and every run that did not go as planned: no workflow started, a plan that was refused or failed, other
-   model settings, the same thing done or asked twice.
+   model settings, the same thing done or asked twice. In our test runs with Haiku, OMAR's assistant sometimes did steps
+   of the task while it was still planning, and the workflow then did them again.
 
 Each run logs its workflows, the plan the model wrote, and what every agent used. We count tokens from the agents' session
 files and compare them with the product's own count.

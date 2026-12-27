@@ -55,7 +55,7 @@ def drive(out, root, message, seconds, sleep=time.sleep, clock=time.time):
                 seen = designs[-1]
                 out["approved"] += 1
                 out.setdefault("first_deploy", round(clock() - began))
-            elif designs[-1] in call(base, "/v1/chat")[1]["consumed_proposals"]:  # refused for good, not just too early
+            elif designs[-1] in call(base, "/v1/chat")[1].get("consumed_proposals", []):  # refused for good, not just too early
                 seen = designs[-1]
                 if "run_id" not in answer:  # OMAR itself tells the assistant of a run that started and failed
                     out["sent_back"].append(answer["error"])

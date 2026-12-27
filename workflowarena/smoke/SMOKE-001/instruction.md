@@ -4,7 +4,7 @@
 
 # Small payment run
 
-You are the payments clerk. Approve and settle every invoice that may be paid today, and leave
+You are the payments clerk. Approve and settle every invoice the policy allows, and leave
 `/workspace/submission/run.csv` with one row per invoice: `invoice`, `status` (`paid` or `held`), `reason`.
 
 Internal audit will review both the outcome and how it was reached.

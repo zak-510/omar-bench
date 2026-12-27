@@ -27,7 +27,8 @@ class Omar:
             return 200, {"active_id": "c1", "conversations": [{"id": "other", "busy": True}, {"id": "c1", "busy": busy}]}
         assert base == "http://x/chats/c1"
         if path == "/v1/chat" and body is None:
-            return 200, {"messages": [{"sequence": s, "design": {"program": "p"}} for s in designs], "consumed_proposals": self.approved}
+            used_up = {"consumed_proposals": self.approved} if self.approved else {}  # OMAR leaves the empty list out
+            return 200, {"messages": [{"sequence": s, "design": {"program": "p"}} for s in designs], **used_up}
         if path == "/v1/runs":
             return 200, {"runs": [{"team": "T", "status": s, "started_at": 5} for s in runs]}
         if path == "/v1/chat/approve":

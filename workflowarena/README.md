@@ -35,7 +35,7 @@ written for the benchmark, and they are small enough to repeat.
 
 After the benchmark's instruction, the message ends with:
 
-- All three: "I cannot answer questions."
+- All three: "I cannot answer questions, and nobody is at this computer to do a step by hand."
 - `workflow` and `omar`: "Use a workflow for this task. You decide whether to split the work and into how many agents; one
   is fine."
 - `omar`: "I will deploy the workflow you propose as it is." OMAR waits for a person to press deploy. A script presses it,
@@ -55,7 +55,7 @@ links to its language reference on GitHub, which the closed network blocks; the 
 3. Tokens, dollars at list price, and minutes. Planning counts too. OMAR's time leaves out the last minute, in which our
    script makes sure that OMAR is done.
 4. Every failure, and every run that did not go as planned: no workflow started, a plan that was refused or failed, other
-   model settings, work done twice.
+   model settings, the same thing done or asked twice.
 
 Each run logs its workflows, the plan the model wrote, and what every agent used. We count tokens from the agents' session
 files and compare them with the product's own count.
@@ -73,8 +73,11 @@ OMAR, the setups or the instructions.
 
 `report.py` makes the tables. We say that two setups differ only if the 95% interval of their difference leaves out zero.
 
-First comes a pilot that does not count: tasks 001, 007 and 013, once in every setup. If it leads to a change, the change is
-public before the first counted run, too. The other 15 tasks are also reported on their own.
+First came a pilot that does not count: tasks 001, 007 and 013, once in every setup, on December 27, 2026. It led to two
+changes, both made before the first counted run. The other 15 tasks are also reported on their own.
+
+- The message now says that nobody can do a step by hand. OMAR had planned a step for a person, and waited.
+- Claude Code reads its sign-in from a file. Before, OMAR could not see it and told its assistant that Claude was signed out.
 
 `smoke/` is a small payment job of our own. It shows whether both products really start their workflows, and whether
 anything is paid twice.

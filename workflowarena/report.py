@@ -58,7 +58,7 @@ if __name__ == "__main__":
     print(f"{len(rows)} runs counted, {len(every) - len(rows)} of an unfinished round left out\n")
     print("| Setup | Solved | Solved on the 15 tasks not used for building | Score, mean | Minutes, median | Tokens, mean | List price, mean |\n|---|---|---|---|---|---|---|")
     for setup, t in table(rows).items():
-        print(f"| {setup} | {t['solved']} of {t['runs']} | {t['solved_unseen'][0]} of {t['solved_unseen'][1]} | {t['score']:.1f} | {t['minutes']:.0f} | {t['tokens'] / 1e6:.2f}M | ${t['dollars']:.2f} |")
+        print(f"| {setup} | {t['solved']} of {t['runs']} | {t['solved_unseen'][0]} of {t['solved_unseen'][1]} | {t['score']:.1f} | {t['minutes']:.1f} | {t['tokens'] / 1e6:.2f}M | ${t['dollars']:.2f} |")
     if len({r["task"] for r in rows}) > 1:
         print("\nDifferences, mean over the tasks, with 95% intervals:")
         for a, b in (("omar", "workflow"), ("omar", "agent"), ("workflow", "agent")):
@@ -67,7 +67,7 @@ if __name__ == "__main__":
                 print("- {} minus {}, {}: {:+.2f} ({:+.2f} to {:+.2f})".format(a, b, name, *gap(rows, a, b, value)))
     print("\nNot as planned:")
     for r in every:
-        for what in r.get("deviations", []) + ([f"done twice: {r['repeated']}"] if r.get("repeated") else []):
+        for what in r.get("deviations", []) + ([f"done or asked twice: {r['repeated']}"] if r.get("repeated") else []):
             print(f"- {r['task']} {r['setup']} {r['trial']}: {what}")
     for name in sorted(p.name for p in pathlib.Path(sys.argv[1]).glob("set-aside/*")):
         print(f"- {name}: set aside and repeated")

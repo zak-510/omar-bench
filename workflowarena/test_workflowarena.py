@@ -142,28 +142,26 @@ def test_each_call_is_counted_once_with_its_final_numbers_for_every_agent(tmp_pa
     assert abs(got["used"]["dollars"] - round((haiku + opus) / 1e6, 4)) < 1e-9
 
 
-def test_it_sees_who_acted_and_what_was_done_twice(tmp_path):
+def test_it_tells_helpers_from_the_first_agent_and_sees_what_was_done_twice(tmp_path):
     got = home(tmp_path, {"-workspace/s.jsonl": [line("a", command="erp show invoices; erp grant-approval --help")],
                           "-home-agent--omar-x/w.jsonl": [line("b", cwd="/home/agent/.omar/w", command="erp --actor u_1 grant-approval INV-1\nerp post-payment INV-1")]},
                log=[(1, "pay", "INV-1"), (2, "pay", "INV-1"), (2, "pay", "INV-2"), (2, "tick", "meta"), (3, "tick", "meta")])
-    assert [(a["agent"], a["acts"]) for a in got["agents"]] == [("helper", 2), ("first", 0)] and got["repeated"] == 1
+    assert [a["agent"] for a in got["agents"]] == ["helper", "first"] and got["repeated"] == 1
 
 
 def row(**more):
-    good = {"model": "m", "setup": "omar", "settings": {f"m medium {run.VERSION}": 3}, "workflows": [{"status": "completed"}], "agents": [{"agent": "first", "acts": 0}, {"agent": "helper", "acts": 4}],
+    good = {"model": "m", "setup": "omar", "settings": {f"m medium {run.VERSION}": 3}, "workflows": [{"status": "completed"}], "agents": [{"agent": "first"}, {"agent": "helper"}],
             "exit": 0, "reported": 10, "used": {"tokens": 10}, "sent_back": []}
     return run.deviations({**good, **more})
 
 
 def test_every_way_a_run_can_differ_from_the_plan_is_named():
-    assert row() == [] and row(setup="agent", workflows=[], agents=[{"agent": "first", "acts": 4}]) == []
-    assert row(setup="agent", workflows=[], agents=[{"agent": "first", "acts": 4}, {"agent": "first", "acts": 0}]) == ["the agent started other agents"]
+    assert row() == [] and row(setup="agent", workflows=[], agents=[{"agent": "first"}]) == []
+    assert row(setup="agent", workflows=[], agents=[{"agent": "first"}, {"agent": "first"}]) == ["the agent started other agents"]
     assert "low" in row(settings={f"m low {run.VERSION}": 1})[0]
     assert row(workflows=[]) == ["no workflow was started"] and row(workflows=[{"status": "failed"}]) == ["no workflow finished", "a workflow failed: no reason given"]
     assert row(workflows=[{"status": "failed", "error": "no codex"}, {"status": "completed"}]) == ["a workflow failed: no codex"]
     assert "unknown input" in row(sent_back=["unknown input port 'x'"])[0]
-    for setup in ("workflow", "omar"):
-        assert "both used" in row(setup=setup, agents=[{"agent": "first", "acts": 1}, {"agent": "helper", "acts": 4}])[0]
     assert "we count 10 tokens" in row(reported=9)[0] and row(exit="time limit", reported=9) == ["ran into the time limit"] and row(exit=1, reported=None) == ["ended with 1"]
 
 

@@ -30,9 +30,8 @@ ARG CLAUDE=2.1.355
 RUN curl -fsSL https://claude.ai/install.sh | bash -s $CLAUDE >/dev/null
 COPY --chown=agent claude.json /home/agent/.claude.json
 USER root
-# Claude Code, with its session files always on: OMAR starts its workers without them, and every call has to be counted.
-# It is the only claude here: a login shell, which OMAR uses, looks into ~/.local/bin first.
-RUN rm /home/agent/.local/bin/claude \
-    && printf '#!/bin/sh\nunset CLAUDE_CODE_SKIP_PROMPT_HISTORY\nexec /home/agent/.local/share/claude/versions/%s "$@"\n' $CLAUDE > /usr/local/bin/claude && chmod +x /usr/local/bin/claude
+# Every start of Claude Code goes through claude.sh. A login shell, which OMAR uses, would find ~/.local/bin/claude first.
+COPY claude.sh /usr/local/bin/claude
+RUN mv /home/agent/.local/bin/claude /opt/claude && chmod 755 /usr/local/bin/claude
 COPY omar_chat.py record.py /opt/bench/
 ENV DISABLE_AUTOUPDATER=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0

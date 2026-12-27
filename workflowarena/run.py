@@ -22,7 +22,7 @@ LIMIT = 14400  # the benchmark's own limit for a task, in seconds
 EFFORT, VERSION = "medium", "2.1.355"  # the models' own default effort; Claude Code's version in the Dockerfile
 
 CLAUDE = "claude -p --dangerously-skip-permissions --output-format json"
-ALONE = "\n\nI cannot answer questions."
+ALONE = "\n\nI cannot answer questions, and nobody is at this computer to do a step by hand."
 WORKFLOW = ALONE + " Use a workflow for this task. You decide whether to split the work and into how many agents; one is fine."
 SETUPS = {
     # setup: (what is added to the benchmark's instruction, how it is started)
@@ -75,7 +75,7 @@ def claude_says(said):
 
 def deviations(row):
     """What did not go as planned. The run still counts; the report lists every one of these."""
-    out, acted = [], {a["agent"] for a in row["agents"] if a["acts"]}
+    out = []
     if set(row["settings"]) - {f"{row['model']} {EFFORT} {VERSION}"}:
         out.append(f"other model settings: {row['settings']}")
     if row["setup"] != "agent" and not any(w["status"] == "completed" for w in row["workflows"]):
@@ -84,8 +84,6 @@ def deviations(row):
         out.append("the agent started other agents")
     out += [f"a workflow {w['status']}: {(w.get('error') or 'no reason given')[:150]}" for w in row["workflows"] if w["status"] != "completed"]
     out += [f"OMAR refused to start a plan and got its own error back: {error}" for error in row["sent_back"]]
-    if acted == {"first", "helper"}:
-        out.append("the first agent and its helpers both used the tools that change something, maybe on a copy")
     if row["exit"] != 0:
         out.append(f"ended with {row['exit']}" if row["exit"] != "time limit" else "ran into the time limit")
     if row["reported"] is not None and row["exit"] == 0 and row["reported"] != row["used"]["tokens"]:
@@ -101,7 +99,7 @@ def run(task, setup, trial, model, out, limit=LIMIT):
     text = (folder(task) / "instruction.md").read_text() + added
     image, name = build(task), f"{task}-{setup}-{trial}".lower()
     gate()
-    sh("docker", "run", "-d", "--init", "--name", name, "--network", "wfa-in", "--cpus", "2", "--memory", "4g", "-e", "CLAUDE_CODE_OAUTH_TOKEN",
+    sh("docker", "run", "-d", "--init", "--name", name, "--network", "wfa-in", "--cpus", "2", "--memory", "4g",
        "-e", "HTTPS_PROXY=http://wfa-gate:8888", "-e", "NO_PROXY=127.0.0.1,localhost", image, "sleep", "infinity")
     row = {"task": task, "setup": setup, "trial": trial, "model": model, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "code": sh("git", "-C", HERE, "describe", "--always", "--dirty", "--exclude", "*", check=False), "image": sh("docker", "image", "inspect", "-f", "{{.Id}}", image),
@@ -110,6 +108,7 @@ def run(task, setup, trial, model, out, limit=LIMIT):
     try:
         sh("docker", "exec", "-i", "-u", "root", name, "sh", "-c", "mkdir -p /etc/claude-code && cat > /etc/claude-code/managed-settings.json && chown -R agent /workspace",
            input=managed(model))
+        sh("docker", "exec", "-i", "-u", "root", name, "sh", "-c", "cat > /opt/bench/sign-in && chown agent /opt/bench/sign-in && chmod 400 /opt/bench/sign-in", input=token)
         began = time.time()
         try:
             done = subprocess.run(["docker", "exec", "-i", "-u", "agent", "-w", "/workspace", name, "timeout", str(limit), "sh", "-c", command.format(limit=limit - 60)],

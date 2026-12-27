@@ -1,21 +1,16 @@
 #!/usr/bin/env python3
 """What happened in one run, read the same way for every setup from the session files Claude Code keeps for each agent:
 every model call once with the tokens the model's server reported, the model settings it ran on, the workflows that were
-started, and which agents acted on the task's system. usage: record.py <home folder> <state.db>"""
+started, and what was done or asked twice. usage: record.py <home folder> <state.db>"""
 import collections
 import glob
 import json
-import os
-import re
 import sqlite3
 import sys
 
 # US dollars per million tokens, list price of December 22, 2026: input, 5-minute cache write, 1-hour cache write, cache read, output
 PRICE = {"claude-opus-5-6": (4, 5, 8, 0.20, 20), "claude-haiku-5-5": (0.10, 0.125, 0.20, 0.01, 0.50)}
 KINDS = ("input", "cache_write_5m", "cache_write_1h", "cache_read", "output")
-# the commands of the tasks' own tools that change something, not a look and not a --help
-ACTS = re.compile(r"\b(?:erp|sys|npc|pay)[ \t]+(?:--actor[ \t]+\S+[ \t]+)?(?:amend-invoice|credit-account|grant-approval|hold-invoice|post-payment|tick"
-                  r"|create|update|delete|ask|approve|settle)\b(?![ \t]+(?:--help|-h)\b)")
 
 
 def split(usage):
@@ -25,10 +20,10 @@ def split(usage):
 
 
 def agents(home):
-    """One entry for each agent: where it worked, its calls and what it did."""
+    """One entry for each agent: its calls and the tools it used."""
     out = []
     for path in sorted(glob.glob(f"{home}/.claude/projects/**/*.jsonl", recursive=True)):
-        calls, tools, acts, used, folder, refused = {}, collections.Counter(), 0, set(), None, []
+        calls, tools, used, folder, refused = {}, collections.Counter(), set(), None, []
         for line in open(path, errors="replace"):
             try:
                 entry = json.loads(line)
@@ -46,10 +41,9 @@ def agents(home):
                 if block.get("type") == "tool_use" and block["id"] not in used:
                     used.add(block["id"])
                     tools[block["name"]] += 1
-                    acts += len(ACTS.findall(str(block["input"].get("command", ""))))
         if calls or refused:
             helper = "/subagents/" in path or "/.omar/" in (folder or "")
-            out.append({"agent": "helper" if helper else "first", "calls": calls, "tools": dict(tools), "acts": acts, "refused": refused})
+            out.append({"agent": "helper" if helper else "first", "calls": calls, "tools": dict(tools), "refused": refused})
     return out
 
 
@@ -69,7 +63,7 @@ def omar_says(home):
 
 
 def repeated(db):
-    """Entries in the task's own log that say exactly the same as an earlier one: something done twice. Waiting (tick) may repeat."""
+    """Entries in the task's own log that say exactly the same as an earlier one: something done or asked twice. Waiting (tick) may repeat."""
     count = 0
     with sqlite3.connect(f"file:{db}?mode=ro", uri=True) as c:
         for table, skip in (("action_log", {"seq", "step", "before", "after"}), ("ask_log", {"seq"}), ("log", {"at"})):

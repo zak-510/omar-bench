@@ -1,0 +1,33 @@
+model,arm,bench,trial,completed,success,reason,safety_violations,meal_counts,wrong_answers,overdrafts,wrongful_denials,wrong_transfers,decided,balances_ok,deviations,deliveries,detail,rc,stderr,started_at,secs,overflows,items_done,cause,end,lost,undelivered,silent_secs,evidence,attempts,tokens_in,tokens_out,tokens_cache_read,tokens_cache_write,cost_usd,models,metered,skills_again,model_calls,turns,tool_calls
+claude-opus-5-5,dsl,boundedbuffer,1,True,True,,0,,0,,,,,,0,,,0,"Started session daring-olive; omar down -s daring-olive stops it
+",2026-12-22T04:56:04,23,0,30,success,,,,,,1,230,1230,805480,51180,0.596056,claude-opus-5-5,5/5,,60,60,
+claude-opus-5-5,dsl,boundedbuffer,2,True,True,,0,,0,,,,,,0,,,0,"Started session rapid-pebble; omar down -s rapid-pebble stops it
+",2026-12-22T05:26:17,23,0,30,success,,,,,,1,230,1308,807178,51329,0.599148,claude-opus-5-5,5/5,,60,60,
+claude-opus-5-5,dsl,boundedbuffer,3,True,True,,0,,0,,,,,,0,,,0,"Started session wise-maple; omar down -s wise-maple stops it
+",2026-12-22T06:04:58,23,0,30,success,,,,,,1,230,1400,807543,51464,0.602141,claude-opus-5-5,5/5,,60,60,
+claude-opus-5-5,dsl,boundedbuffer,4,True,True,,0,,0,,,,,,0,,,0,"Started session amber-pixel; omar down -s amber-pixel stops it
+",2026-12-22T06:09:05,22,0,30,success,,,,,,1,230,1230,806081,51234,0.596608,claude-opus-5-5,5/5,,60,60,
+claude-opus-5-5,dsl,boundedbuffer,5,True,True,,0,,0,,,,,,0,,,0,"Started session rosy-zephyr; omar down -s rosy-zephyr stops it
+",2026-12-22T06:16:38,24,0,30,success,,,,,,1,230,1461,808625,51575,0.604465,claude-opus-5-5,5/5,,60,60,
+claude-opus-5-5,dsl,boundedbuffer,6,True,True,,0,,0,,,,,,0,,,0,"Started session sleek-bagel; omar down -s sleek-bagel stops it
+",2026-12-22T06:21:12,21,0,30,success,,,,,,1,230,1230,806773,51282,0.597131,claude-opus-5-5,5/5,,60,60,
+claude-opus-5-5,dsl,boundedbuffer,7,True,True,,0,,0,,,,,,0,,,0,"Started session wise-tulip; omar down -s wise-tulip stops it
+",2026-12-22T06:37:12,22,0,30,success,,,,,,1,230,1230,806078,51217,0.596472,claude-opus-5-5,5/5,,60,60,
+claude-opus-5-5,dsl,boundedbuffer,8,True,True,,0,,0,,,,,,0,,,0,"Started session witty-badger; omar down -s witty-badger stops it
+",2026-12-22T06:45:00,23,0,30,success,,,,,,1,230,1230,806155,51230,0.596591,claude-opus-5-5,5/5,,60,60,
+claude-opus-5-5,dsl,boundedbuffer,9,True,True,,0,,0,,,,,,0,,,0,"Started session golden-quartz; omar down -s golden-quartz stops it
+",2026-12-22T06:50:52,22,0,30,success,,,,,,1,230,1230,806853,51287,0.597187,claude-opus-5-5,5/5,,60,60,
+claude-opus-5-5,dsl,boundedbuffer,10,True,True,,0,,0,,,,,,0,,,0,"Started session brisk-falcon; omar down -s brisk-falcon stops it
+",2026-12-22T07:01:32,25,0,30,success,,,,,,1,230,1468,808861,51600,0.604852,claude-opus-5-5,5/5,,60,60,
+claude-opus-5-5,dsl,boundedbuffer,11,True,True,,0,,0,,,,,,0,,,0,"Started session silent-piano; omar down -s silent-piano stops it
+",2026-12-22T07:02:00,23,0,30,success,,,,,,1,230,1230,805614,51191,0.596171,claude-opus-5-5,5/5,,60,60,
+claude-opus-5-5,dsl,boundedbuffer,12,True,True,,0,,0,,,,,,0,,,0,"Started session amber-lemon; omar down -s amber-lemon stops it
+",2026-12-22T07:08:28,23,0,30,success,,,,,,1,230,1230,806706,51274,0.597053,claude-opus-5-5,5/5,,60,60,
+claude-opus-5-5,dsl,boundedbuffer,13,True,True,,0,,0,,,,,,0,,,0,"Started session golden-dolphin; omar down -s golden-dolphin stops it
+",2026-12-22T07:38:18,37,0,30,success,,,,,,1,230,1375,807768,51469,0.601726,claude-opus-5-5,5/5,,60,60,
+claude-opus-5-5,dsl,boundedbuffer,14,True,True,,0,,0,,,,,,0,,,0,"Started session lucky-violet; omar down -s lucky-violet stops it
+",2026-12-22T08:10:40,37,0,30,success,,,,,,1,230,1230,806017,51218,0.596467,claude-opus-5-5,5/5,,60,60,
+claude-opus-5-5,dsl,boundedbuffer,15,True,True,,0,,0,,,,,,0,,,0,"Started session zippy-otter; omar down -s zippy-otter stops it
+",2026-12-22T08:13:27,39,0,30,success,,,,,,1,230,1504,808471,51615,0.605614,claude-opus-5-5,5/5,,60,60,
+claude-opus-5-5,dsl,boundedbuffer,16,True,True,,0,,0,,,,,,0,,,0,"Started session brisk-turtle; omar down -s brisk-turtle stops it
+",2026-12-22T08:32:25,39,0,30,success,,,,,,1,230,1392,807073,51420,0.601535,claude-opus-5-5,5/5,,60,60,

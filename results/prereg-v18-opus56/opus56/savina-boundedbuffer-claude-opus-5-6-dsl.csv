@@ -1,0 +1,41 @@
+model,arm,bench,trial,completed,success,reason,safety_violations,meal_counts,wrong_answers,overdrafts,wrongful_denials,wrong_transfers,decided,balances_ok,deviations,deliveries,detail,rc,stderr,started_at,secs,overflows,items_done,cause,end,lost,undelivered,silent_secs,evidence,attempts,tokens_in,tokens_out,tokens_cache_read,tokens_cache_write,cost_usd,models,metered,skills_again,model_calls,turns,tool_calls
+claude-opus-5-6,dsl,boundedbuffer,1,True,True,,0,,0,,,,,,0,,,0,"Started session merry-rocket; omar down -s merry-rocket stops it
+",2026-12-22T09:10:25,26,0,30,success,,,,,,1,230,1230,797751,49899,0.292131,claude-opus-5-6,5/5,,60,60,
+claude-opus-5-6,dsl,boundedbuffer,2,True,True,,0,,0,,,,,,0,,,0,"Started session mellow-tiger; omar down -s mellow-tiger stops it
+",2026-12-22T09:47:29,25,0,30,success,,,,,,1,230,1230,798328,49947,0.292381,claude-opus-5-6,5/5,,60,60,
+claude-opus-5-6,dsl,boundedbuffer,3,True,True,,0,,0,,,,,,0,,,0,"Started session rosy-otter; omar down -s rosy-otter stops it
+",2026-12-22T10:26:36,27,0,30,success,,,,,,1,230,1230,797974,49901,0.292161,claude-opus-5-6,5/5,,60,60,
+claude-opus-5-6,dsl,boundedbuffer,4,True,True,,0,,0,,,,,,0,,,0,"Started session jolly-otter; omar down -s jolly-otter stops it
+",2026-12-22T10:31:09,26,0,30,success,,,,,,1,230,1230,797859,49896,0.29213,claude-opus-5-6,5/5,,60,60,
+claude-opus-5-6,dsl,boundedbuffer,5,True,True,,0,,0,,,,,,0,,,0,"Started session warm-violet; omar down -s warm-violet stops it
+",2026-12-22T10:39:57,25,0,30,success,,,,,,1,230,1230,798306,49934,0.292327,claude-opus-5-6,5/5,,60,60,
+claude-opus-5-6,dsl,boundedbuffer,6,True,True,,0,,0,,,,,,0,,,0,"Started session sunny-bagel; omar down -s sunny-bagel stops it
+",2026-12-22T10:46:36,26,0,30,success,,,,,,1,230,1230,798451,49954,0.292421,claude-opus-5-6,5/5,,60,60,
+claude-opus-5-6,dsl,boundedbuffer,7,True,True,,0,,0,,,,,,0,,,0,"Started session quiet-heron; omar down -s quiet-heron stops it
+",2026-12-22T11:05:26,28,0,30,success,,,,,,1,230,1230,797561,49874,0.292012,claude-opus-5-6,5/5,,60,60,
+claude-opus-5-6,dsl,boundedbuffer,8,True,True,,0,,0,,,,,,0,,,0,"Started session humble-sparrow; omar down -s humble-sparrow stops it
+",2026-12-22T11:14:10,26,0,30,success,,,,,,1,230,1230,798191,49929,0.292295,claude-opus-5-6,5/5,,60,60,
+claude-opus-5-6,dsl,boundedbuffer,9,True,True,,0,,0,,,,,,0,,,0,"Started session merry-quartz; omar down -s merry-quartz stops it
+",2026-12-22T11:20:40,26,0,30,success,,,,,,1,230,1230,797797,49893,0.292112,claude-opus-5-6,5/5,,60,60,
+claude-opus-5-6,dsl,boundedbuffer,10,True,True,,0,,0,,,,,,0,,,0,"Started session silent-olive; omar down -s silent-olive stops it
+",2026-12-22T12:06:03,29,0,30,success,,,,,,1,230,1230,797496,49864,0.291966,claude-opus-5-6,5/5,,60,60,
+claude-opus-5-6,dsl,boundedbuffer,11,True,True,,0,,0,,,,,,0,,,0,"Started session brisk-turtle; omar down -s brisk-turtle stops it
+",2026-12-22T12:06:36,28,0,30,success,,,,,,1,230,1230,797981,49914,0.292214,claude-opus-5-6,5/5,,60,60,
+claude-opus-5-6,dsl,boundedbuffer,12,True,True,,0,,0,,,,,,0,,,0,"Started session crisp-saffron; omar down -s crisp-saffron stops it
+",2026-12-22T12:14:04,28,0,30,success,,,,,,1,230,1230,797939,49916,0.292218,claude-opus-5-6,5/5,,60,60,
+claude-opus-5-6,dsl,boundedbuffer,13,True,True,,0,,0,,,,,,0,,,0,"Started session noble-noodle; omar down -s noble-noodle stops it
+",2026-12-22T12:37:09,26,0,30,success,,,,,,1,230,1230,798323,49932,0.29232,claude-opus-5-6,5/5,,60,60,
+claude-opus-5-6,dsl,boundedbuffer,14,True,True,,0,,0,,,,,,0,,,0,"Started session merry-walnut; omar down -s merry-walnut stops it
+",2026-12-22T13:01:07,23,0,30,success,,,,,,1,230,1230,797973,49902,0.292165,claude-opus-5-6,5/5,,60,60,
+claude-opus-5-6,dsl,boundedbuffer,15,True,True,,0,,0,,,,,,0,,,0,"Started session snappy-violet; omar down -s snappy-violet stops it
+",2026-12-22T13:02:39,21,0,30,success,,,,,,1,230,1230,798144,49926,0.292278,claude-opus-5-6,5/5,,60,60,
+claude-opus-5-6,dsl,boundedbuffer,16,True,True,,0,,0,,,,,,0,,,0,"Started session eager-violet; omar down -s eager-violet stops it
+",2026-12-22T13:16:35,21,0,30,success,,,,,,1,230,1230,797831,49889,0.292099,claude-opus-5-6,5/5,,60,60,
+claude-opus-5-6,dsl,boundedbuffer,17,True,True,,0,,0,,,,,,0,,,0,"Started session lively-bagel; omar down -s lively-bagel stops it
+",2026-12-22T14:14:50,20,0,30,success,,,,,,1,230,1230,798318,49942,0.29236,claude-opus-5-6,5/5,,60,60,
+claude-opus-5-6,dsl,boundedbuffer,18,True,True,,0,,0,,,,,,0,,,0,"Started session vivid-apple; omar down -s vivid-apple stops it
+",2026-12-22T14:19:12,20,0,30,success,,,,,,1,230,1230,797889,49901,0.292153,claude-opus-5-6,5/5,,60,60,
+claude-opus-5-6,dsl,boundedbuffer,19,True,True,,0,,0,,,,,,0,,,0,"Started session clever-rocket; omar down -s clever-rocket stops it
+",2026-12-22T14:34:33,21,0,30,success,,,,,,1,230,1230,798346,49954,0.292411,claude-opus-5-6,5/5,,60,60,
+claude-opus-5-6,dsl,boundedbuffer,20,True,True,,0,,0,,,,,,0,,,0,"Started session quiet-dolphin; omar down -s quiet-dolphin stops it
+",2026-12-22T14:41:53,21,0,30,success,,,,,,1,230,1230,799037,50013,0.292716,claude-opus-5-6,5/5,,60,60,

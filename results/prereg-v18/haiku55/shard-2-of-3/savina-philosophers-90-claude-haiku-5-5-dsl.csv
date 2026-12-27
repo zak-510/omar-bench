@@ -1,0 +1,19 @@
+model,arm,bench,trial,completed,success,reason,safety_violations,meal_counts,wrong_answers,overdrafts,wrongful_denials,wrong_transfers,decided,balances_ok,deviations,deliveries,detail,rc,stderr,started_at,secs,overflows,items_done,cause,end,lost,undelivered,silent_secs,evidence,attempts,tokens_in,tokens_out,tokens_cache_read,tokens_cache_write,cost_usd,models,metered,skills_again,model_calls,turns,tool_calls
+claude-haiku-5-5,dsl,philosophers-90,1,True,True,,0,"18,18,18,18,18",0,,,,,,0,,,0,"Started session noble-yak; omar down -s noble-yak stops it
+",2026-12-22T05:17:17,37,,,success,,,,,,1,180,1823,1361544,61287,0.026802,claude-haiku-5-5,5/5,,90,90,
+claude-haiku-5-5,dsl,philosophers-90,2,True,True,,0,"18,18,18,18,18",0,,,,,,0,,,0,"Started session happy-apple; omar down -s happy-apple stops it
+",2026-12-22T07:45:30,39,,,success,,,,,,1,180,2088,1363613,61480,0.026994,claude-haiku-5-5,5/5,,90,90,
+claude-haiku-5-5,dsl,philosophers-90,3,True,True,,0,"18,18,18,18,18",0,,,,,,0,,,0,"Started session proud-quartz; omar down -s proud-quartz stops it
+",2026-12-22T08:05:23,39,,,success,,,,,,1,180,1917,1362483,61352,0.026872,claude-haiku-5-5,5/5,,90,90,
+claude-haiku-5-5,dsl,philosophers-90,4,True,True,,0,"18,18,18,18,18",0,,,,,,0,,,0,"Started session clever-yak; omar down -s clever-yak stops it
+",2026-12-22T08:18:34,39,,,success,,,,,,1,180,1778,1359517,61181,0.026738,claude-haiku-5-5,5/5,,90,90,
+claude-haiku-5-5,dsl,philosophers-90,5,True,True,,0,"18,18,18,18,18",0,,,,,,0,,,0,"Started session wise-heron; omar down -s wise-heron stops it
+",2026-12-22T08:25:26,41,,,success,,,,,,1,184,2335,1400158,61840,0.027555,claude-haiku-5-5,5/5,,92,90,"{""Bash"": 2}"
+claude-haiku-5-5,dsl,philosophers-90,6,True,True,,0,"18,18,18,18,18",0,,,,,,0,,,0,"Started session merry-toast; omar down -s merry-toast stops it
+",2026-12-22T09:14:29,39,,,success,,,,,,1,180,1806,1360460,61238,0.026773,claude-haiku-5-5,5/5,,90,90,
+claude-haiku-5-5,dsl,philosophers-90,7,True,True,,0,"18,18,18,18,18",0,,,,,,0,,,0,"Started session crisp-heron; omar down -s crisp-heron stops it
+",2026-12-22T09:56:48,38,,,success,,,,,,1,180,1944,1361811,61302,0.026869,claude-haiku-5-5,5/5,,90,90,
+claude-haiku-5-5,dsl,philosophers-90,8,True,True,,0,"18,18,18,18,18",0,,,,,,0,,,0,"Started session clever-zephyr; omar down -s clever-zephyr stops it
+",2026-12-22T10:39:53,41,,,success,,,,,,1,180,1949,1362960,61387,0.026899,claude-haiku-5-5,5/5,,90,90,
+claude-haiku-5-5,dsl,philosophers-90,9,True,True,,0,"18,18,18,18,18",0,,,,,,0,,,0,"Started session zippy-turtle; omar down -s zippy-turtle stops it
+",2026-12-22T11:15:39,38,,,success,,,,,,1,180,1889,1362836,61386,0.026868,claude-haiku-5-5,5/5,,90,90,

@@ -1,0 +1,21 @@
+model,arm,bench,trial,completed,success,reason,safety_violations,meal_counts,wrong_answers,overdrafts,wrongful_denials,wrong_transfers,decided,balances_ok,deviations,deliveries,detail,rc,stderr,started_at,secs,overflows,items_done,cause,end,lost,undelivered,silent_secs,evidence,attempts,tokens_in,tokens_out,tokens_cache_read,tokens_cache_write,cost_usd,models,metered,skills_again,model_calls,turns,tool_calls
+gpt-6-luna,dsl,philosophers-270,1,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session fancy-dolphin; omar down -s fancy-dolphin stops it
+",2026-12-22T21:30:13,422,,,success,,,,,,1,64904,3289,5035932,0,,gpt-6-luna,5/5,,270,270,
+gpt-6-luna,dsl,philosophers-270,2,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session plucky-harbor; omar down -s plucky-harbor stops it
+",2026-12-23T00:26:17,334,,,success,,,,,,1,64802,3179,5031337,0,,gpt-6-luna,5/5,,270,270,
+gpt-6-luna,dsl,philosophers-270,3,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session rapid-otter; omar down -s rapid-otter stops it
+",2026-12-23T05:10:29,321,,,success,,,,,,1,64755,3128,5029324,0,,gpt-6-luna,5/5,,270,270,
+gpt-6-luna,dsl,philosophers-270,4,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session zippy-lantern; omar down -s zippy-lantern stops it
+",2026-12-23T05:36:18,339,,,success,,,,,,1,64788,3141,5030622,0,,gpt-6-luna,5/5,,270,270,
+gpt-6-luna,dsl,philosophers-270,5,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session warm-lemon; omar down -s warm-lemon stops it
+",2026-12-27T07:52:36,356,,,success,,,,,,1,64206,3239,5032851,0,,gpt-6-luna,5/5,,270,270,
+gpt-6-luna,dsl,philosophers-270,6,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session cosmic-piano; omar down -s cosmic-piano stops it
+",2026-12-27T12:05:48,172,,,success,,,,,,1,64117,3110,5030912,0,,gpt-6-luna,5/5,,270,270,
+gpt-6-luna,dsl,philosophers-270,7,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session jolly-sparrow; omar down -s jolly-sparrow stops it
+",2026-12-27T14:04:04,212,,,success,,,,,,1,64816,3837,5047402,0,,gpt-6-luna,5/5,,270,270,
+gpt-6-luna,dsl,philosophers-270,8,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session shiny-comet; omar down -s shiny-comet stops it
+",2026-12-27T14:12:08,220,,,success,,,,,,1,64499,3536,5040157,0,,gpt-6-luna,5/5,,270,270,
+gpt-6-luna,dsl,philosophers-270,9,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session fancy-toast; omar down -s fancy-toast stops it
+",2026-12-27T14:37:25,230,,,success,,,,,,1,64244,3273,5034605,0,,gpt-6-luna,5/5,,270,270,
+gpt-6-luna,dsl,philosophers-270,10,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session keen-piano; omar down -s keen-piano stops it
+",2026-12-27T14:43:03,229,,,success,,,,,,1,64080,3129,5027874,0,,gpt-6-luna,5/5,,270,270,

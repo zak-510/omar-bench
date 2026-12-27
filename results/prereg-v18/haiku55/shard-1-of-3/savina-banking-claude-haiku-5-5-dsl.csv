@@ -1,0 +1,45 @@
+model,arm,bench,trial,completed,success,reason,safety_violations,meal_counts,wrong_answers,overdrafts,wrongful_denials,wrong_transfers,decided,balances_ok,deviations,deliveries,detail,rc,stderr,started_at,secs,overflows,items_done,cause,end,lost,undelivered,silent_secs,evidence,attempts,tokens_in,tokens_out,tokens_cache_read,tokens_cache_write,cost_usd,models,metered,skills_again,model_calls,turns,tool_calls
+claude-haiku-5-5,dsl,banking,1,True,True,,,,,0,0,0,30,True,0,,,0,"Started session keen-fern; omar down -s keen-fern stops it
+",2026-12-22T05:05:42,30,,,success,,,,,,1,60,1781,381863,44805,0.013676,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,2,True,True,,,,,0,0,0,30,True,0,,,0,"Started session lucky-rocket; omar down -s lucky-rocket stops it
+",2026-12-22T05:18:37,29,,,success,,,,,,1,60,1739,382145,44831,0.013663,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,3,True,True,,,,,0,0,0,30,True,0,,,0,"Started session zippy-orbit; omar down -s zippy-orbit stops it
+",2026-12-22T05:19:09,29,,,success,,,,,,1,60,1701,381836,44807,0.013636,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,4,True,True,,,,,0,0,0,30,True,0,,,0,"Started session rapid-meadow; omar down -s rapid-meadow stops it
+",2026-12-22T05:21:38,30,,,success,,,,,,1,60,1805,382013,44883,0.013705,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,5,True,True,,,,,0,0,0,30,True,0,,,0,"Started session jolly-turtle; omar down -s jolly-turtle stops it
+",2026-12-22T06:17:22,31,,,success,,,,,,1,60,1884,382520,44979,0.013769,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,6,True,True,,,,,0,0,0,30,True,0,,,0,"Started session eager-noodle; omar down -s eager-noodle stops it
+",2026-12-22T06:26:47,30,,,success,,,,,,1,60,1849,382078,44899,0.013731,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,7,True,True,,,,,0,0,0,30,True,0,,,0,"Started session plucky-tiger; omar down -s plucky-tiger stops it
+",2026-12-22T06:27:20,30,,,success,,,,,,1,60,1785,382018,44840,0.013687,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,8,True,True,,,,,0,0,0,30,True,0,,,0,"Started session rosy-pepper; omar down -s rosy-pepper stops it
+",2026-12-22T06:34:00,30,,,success,,,,,,1,60,1773,382004,44855,0.013684,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,9,True,True,,,,,0,0,0,30,True,0,,,0,"Started session warm-meadow; omar down -s warm-meadow stops it
+",2026-12-22T06:51:03,32,,,success,,,,,,1,60,1809,382465,44882,0.013712,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,10,True,True,,,,,0,0,0,30,True,0,,,0,"Started session vivid-quartz; omar down -s vivid-quartz stops it
+",2026-12-22T06:51:38,30,,,success,,,,,,1,60,1714,381795,44799,0.013641,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,11,True,True,,,,,0,0,0,30,True,0,,,0,"Started session proud-zinnia; omar down -s proud-zinnia stops it
+",2026-12-22T07:41:15,31,,,success,,,,,,1,60,1804,382486,44946,0.013722,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,12,True,True,,,,,0,0,0,30,True,0,,,0,"Started session zesty-lantern; omar down -s zesty-lantern stops it
+",2026-12-22T07:58:14,29,,,success,,,,,,1,60,1782,382195,44891,0.013697,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,13,True,True,,,,,0,0,0,30,True,0,,,0,"Started session snappy-violet; omar down -s snappy-violet stops it
+",2026-12-22T08:02:37,29,,,success,,,,,,1,60,1624,381498,44731,0.013579,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,14,True,True,,,,,0,0,0,30,True,0,,,0,"Started session warm-zephyr; omar down -s warm-zephyr stops it
+",2026-12-22T08:06:39,33,,,success,,,,,,1,62,2178,397514,44912,0.014053,claude-haiku-5-5,5/5,,31,30,"{""Bash"": 1}"
+claude-haiku-5-5,dsl,banking,15,True,True,,,,,0,0,0,30,True,0,,,0,"Started session daring-heron; omar down -s daring-heron stops it
+",2026-12-22T09:19:07,31,,,success,,,,,,1,60,1786,382381,44893,0.013701,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,16,True,True,,,,,0,0,0,30,True,0,,,0,"Started session tidy-quartz; omar down -s tidy-quartz stops it
+",2026-12-22T09:19:41,30,,,success,,,,,,1,60,1686,382027,44785,0.013626,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,17,True,True,,,,,0,0,0,30,True,0,,,0,"Started session sunny-toast; omar down -s sunny-toast stops it
+",2026-12-22T09:22:47,31,,,success,,,,,,1,60,1796,382029,44865,0.013697,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,18,True,True,,,,,0,0,0,30,True,0,,,0,"Started session gentle-rocket; omar down -s gentle-rocket stops it
+",2026-12-22T09:30:16,31,,,success,,,,,,1,60,2022,383271,45133,0.013876,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,19,True,True,,,,,0,0,0,30,True,0,,,0,"Started session daring-orbit; omar down -s daring-orbit stops it
+",2026-12-22T09:46:18,29,,,success,,,,,,1,60,1754,381966,44799,0.013662,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,20,True,True,,,,,0,0,0,30,True,0,,,0,"Started session gentle-harbor; omar down -s gentle-harbor stops it
+",2026-12-22T10:05:04,32,,,success,,,,,,1,60,1786,382084,44840,0.013688,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,21,True,True,,,,,0,0,0,30,True,0,,,0,"Started session fancy-comet; omar down -s fancy-comet stops it
+",2026-12-22T10:07:24,32,,,success,,,,,,1,60,1784,381942,44845,0.013686,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,22,True,True,,,,,0,0,0,30,True,0,,,0,"Started session daring-otter; omar down -s daring-otter stops it
+",2026-12-22T11:58:29,30,,,success,,,,,,1,60,1764,382059,44826,0.013674,claude-haiku-5-5,5/5,,30,30,

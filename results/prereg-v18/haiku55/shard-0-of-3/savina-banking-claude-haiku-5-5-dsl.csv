@@ -1,0 +1,39 @@
+model,arm,bench,trial,completed,success,reason,safety_violations,meal_counts,wrong_answers,overdrafts,wrongful_denials,wrong_transfers,decided,balances_ok,deviations,deliveries,detail,rc,stderr,started_at,secs,overflows,items_done,cause,end,lost,undelivered,silent_secs,evidence,attempts,tokens_in,tokens_out,tokens_cache_read,tokens_cache_write,cost_usd,models,metered,skills_again,model_calls,turns,tool_calls
+claude-haiku-5-5,dsl,banking,1,True,True,,,,,0,0,0,30,True,0,,,0,"Started session zippy-toast; omar down -s zippy-toast stops it
+",2026-12-22T05:19:57,31,,,success,,,,,,1,60,1810,382328,44887,0.013712,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,2,True,True,,,,,0,0,0,30,True,0,,,0,"Started session rapid-sparrow; omar down -s rapid-sparrow stops it
+",2026-12-22T05:45:54,30,,,success,,,,,,1,60,1856,382578,44949,0.01375,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,3,True,True,,,,,0,0,0,30,True,0,,,0,"Started session zippy-heron; omar down -s zippy-heron stops it
+",2026-12-22T05:56:07,30,,,success,,,,,,1,60,1823,382286,44887,0.013718,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,4,True,True,,,,,0,0,0,30,True,0,,,0,"Started session humble-saffron; omar down -s humble-saffron stops it
+",2026-12-22T07:25:34,29,,,success,,,,,,1,60,1719,381662,44757,0.013634,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,5,True,True,,,,,0,0,0,30,True,0,,,0,"Started session gentle-dolphin; omar down -s gentle-dolphin stops it
+",2026-12-22T08:06:08,30,,,success,,,,,,1,60,1753,382176,44846,0.013673,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,6,True,True,,,,,0,0,0,30,True,0,,,0,"Started session quiet-bagel; omar down -s quiet-bagel stops it
+",2026-12-22T08:07:05,30,,,success,,,,,,1,60,1755,381980,44808,0.013665,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,7,True,True,,,,,0,0,0,30,True,0,,,0,"Started session mighty-dolphin; omar down -s mighty-dolphin stops it
+",2026-12-22T08:11:22,30,,,success,,,,,,1,60,1723,382254,44878,0.013666,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,8,True,True,,,,,0,0,0,30,True,0,,,0,"Started session zippy-fern; omar down -s zippy-fern stops it
+",2026-12-22T08:24:57,30,,,success,,,,,,1,60,1893,382434,44970,0.013771,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,9,True,True,,,,,0,0,0,30,True,0,,,0,"Started session snappy-meadow; omar down -s snappy-meadow stops it
+",2026-12-22T08:26:36,30,,,success,,,,,,1,60,1803,382429,44910,0.013714,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,10,True,True,,,,,0,0,0,30,True,0,,,0,"Started session calm-zephyr; omar down -s calm-zephyr stops it
+",2026-12-22T08:55:14,31,,,success,,,,,,1,60,1613,381966,44771,0.013586,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,11,True,True,,,,,0,0,0,30,True,0,,,0,"Started session happy-toast; omar down -s happy-toast stops it
+",2026-12-22T09:02:36,31,,,success,,,,,,1,60,1864,381653,44839,0.013722,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,12,True,True,,,,,0,0,0,30,True,0,,,0,"Started session brisk-comet; omar down -s brisk-comet stops it
+",2026-12-22T09:27:46,29,,,success,,,,,,1,60,1670,381601,44713,0.0136,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,13,True,True,,,,,0,0,0,30,True,0,,,0,"Started session amber-willow; omar down -s amber-willow stops it
+",2026-12-22T09:33:10,29,,,success,,,,,,1,60,1775,381929,44849,0.013683,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,14,True,True,,,,,0,0,0,30,True,0,,,0,"Started session daring-saffron; omar down -s daring-saffron stops it
+",2026-12-22T09:33:42,30,,,success,,,,,,1,60,1885,382733,44938,0.013763,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,15,True,True,,,,,0,0,0,30,True,0,,,0,"Started session sleek-cricket; omar down -s sleek-cricket stops it
+",2026-12-22T10:07:55,31,,,success,,,,,,1,60,1765,381972,44846,0.013677,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,16,True,True,,,,,0,0,0,30,True,0,,,0,"Started session calm-cricket; omar down -s calm-cricket stops it
+",2026-12-22T10:40:03,31,,,success,,,,,,1,60,1745,382019,44834,0.013665,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,17,True,True,,,,,0,0,0,30,True,0,,,0,"Started session humble-rocket; omar down -s humble-rocket stops it
+",2026-12-22T11:22:48,30,,,success,,,,,,1,60,1879,382235,44904,0.013749,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,18,True,True,,,,,0,0,0,30,True,0,,,0,"Started session crisp-piano; omar down -s crisp-piano stops it
+",2026-12-22T13:08:11,29,,,success,,,,,,1,60,1758,382049,44832,0.013672,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,banking,19,True,True,,,,,0,0,0,30,True,0,,,0,"Started session rapid-pixel; omar down -s rapid-pixel stops it
+",2026-12-22T13:12:14,30,,,success,,,,,,1,60,1799,382188,44866,0.013701,claude-haiku-5-5,5/5,,30,30,

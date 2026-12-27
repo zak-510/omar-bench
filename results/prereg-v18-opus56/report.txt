@@ -1,0 +1,65 @@
+SAVINA
+model              benchmark                arm    plan  run  not  cnt         ok     safety incomplete   protocol    runtime  ok/counted (95% CI)    mean s
+claude-opus-5-6    banking                  dsl      60   20    0   20         20          0          0          0          0  20/20 [84%, 100%]          39  UNDERPOWERED
+claude-opus-5-6    banking-matched          bare     60   20    0   20         20          0          0          0          0  20/20 [84%, 100%]          74  UNDERPOWERED
+claude-opus-5-6    banking-matched          remind   60   20    0   20         20          0          0          0          0  20/20 [84%, 100%]          70  UNDERPOWERED
+                   banking-matched          failures, bare vs dsl of banking: 0/20 vs 0/20, one-sided Fisher p = 1.000; leaving runtime failures out: 0/20 vs 0/20, p = 1.000; a rule broken: 0/20 vs 0/20, p = 1.000
+                   banking-matched          failures, remind vs dsl of banking: 0/20 vs 0/20, one-sided Fisher p = 1.000; leaving runtime failures out: 0/20 vs 0/20, p = 1.000; a rule broken: 0/20 vs 0/20, p = 1.000
+claude-opus-5-6    boundedbuffer            dsl      60   20    0   20         20          0          0          0          0  20/20 [84%, 100%]          25  UNDERPOWERED
+claude-opus-5-6    boundedbuffer-matched    bare     60   20    0   20         20          0          0          0          0  20/20 [84%, 100%]         201  UNDERPOWERED
+claude-opus-5-6    boundedbuffer-matched    remind   60   20    0   20         20          0          0          0          0  20/20 [84%, 100%]         221  UNDERPOWERED
+                   boundedbuffer-matched    failures, bare vs dsl of boundedbuffer: 0/20 vs 0/20, one-sided Fisher p = 1.000; leaving runtime failures out: 0/20 vs 0/20, p = 1.000; a rule broken: 0/20 vs 0/20, p = 1.000
+                   boundedbuffer-matched    failures, remind vs dsl of boundedbuffer: 0/20 vs 0/20, one-sided Fisher p = 1.000; leaving runtime failures out: 0/20 vs 0/20, p = 1.000; a rule broken: 0/20 vs 0/20, p = 1.000
+claude-opus-5-6    philosophers             dsl      60   21    1   20         20          0          0          0          0  20/20 [84%, 100%]          22  UNDERPOWERED
+claude-opus-5-6    philosophers-matched     bare     60   20    0   20         20          0          0          0          0  20/20 [84%, 100%]         124  UNDERPOWERED
+claude-opus-5-6    philosophers-matched     remind   60   21    1   20         20          0          0          0          0  20/20 [84%, 100%]         136  UNDERPOWERED
+                   philosophers-matched     failures, bare vs dsl of philosophers: 0/20 vs 0/20, one-sided Fisher p = 1.000; leaving runtime failures out: 0/20 vs 0/20, p = 1.000; a rule broken: 0/20 vs 0/20, p = 1.000
+                   philosophers-matched     failures, remind vs dsl of philosophers: 0/20 vs 0/20, one-sided Fisher p = 1.000; leaving runtime failures out: 0/20 vs 0/20, p = 1.000; a rule broken: 0/20 vs 0/20, p = 1.000
+                   all 3 together           failures, bare vs dsl: 0/60 vs 0/60, one-sided exact test stratified by benchmark (primary from prereg-v14) p = 1.000; leaving runtime failures out: 0/60 vs 0/60, p = 1.000; a rule broken: 0/60 vs 0/60, p = 1.000
+                   all 3 together           failures, remind vs dsl: 0/60 vs 0/60, one-sided exact test stratified by benchmark (secondary) p = 1.000; leaving runtime failures out: 0/60 vs 0/60, p = 1.000; a rule broken: 0/60 vs 0/60, p = 1.000
+
+not counted, and run again:
+  claude-opus-5-6 philosophers dsl: 1 (provider)
+  claude-opus-5-6 philosophers-matched remind: 1 (provider)
+
+TOKENS AND COST per trial (mean over the counted trials whose every agent was metered; cost as the CLI records it)
+model              benchmark                arm      metered    output    input  cache write   cache read   cost $   all tokens  ran on
+claude-opus-5-6    banking                  dsl        20/20     1,246      110       39,384      356,804    0.206      397,544  claude-opus-5-6
+claude-opus-5-6    banking-matched          bare       20/20     4,253      232       38,477      732,890    0.270      775,851  claude-opus-5-6
+claude-opus-5-6    banking-matched          remind     20/20     4,247      232       47,265      830,996    0.315      882,740  claude-opus-5-6
+claude-opus-5-6    boundedbuffer            dsl        20/20     1,230      230       49,919      798,075    0.292      849,454  claude-opus-5-6
+claude-opus-5-6    boundedbuffer-matched    bare       20/20    17,562      508       54,737    1,974,723    0.593    2,047,530  claude-opus-5-6
+claude-opus-5-6    boundedbuffer-matched    remind     20/20    19,005      508      102,345    3,149,852    0.915    3,271,709  claude-opus-5-6
+claude-opus-5-6    philosophers             dsl        20/20       390      110       38,681      353,058    0.194      392,239  claude-opus-5-6
+claude-opus-5-6    philosophers-matched     bare       20/20    11,324      268       46,659      948,894    0.395    1,007,145  claude-opus-5-6
+claude-opus-5-6    philosophers-matched     remind     20/20    13,104      268       68,829    1,199,271    0.527    1,281,472  claude-opus-5-6
+                   banking-matched          bare arm over dsl arm of banking: 3.41x the output tokens, 1.31x the cost, 1.95x all tokens; per correct trial 1.95x (775,851 against 397,544)
+                   banking-matched          remind arm over dsl arm of banking: 3.41x the output tokens, 1.53x the cost, 2.22x all tokens; per correct trial 2.22x (882,740 against 397,544)
+                   banking-matched          remind arm over bare arm: 1.00x the output tokens, 1.17x the cost, 1.14x all tokens; per correct trial 1.14x (882,740 against 775,851)
+                   boundedbuffer-matched    bare arm over dsl arm of boundedbuffer: 14.28x the output tokens, 2.03x the cost, 2.41x all tokens; per correct trial 2.41x (2,047,530 against 849,454)
+                   boundedbuffer-matched    remind arm over dsl arm of boundedbuffer: 15.45x the output tokens, 3.13x the cost, 3.85x all tokens; per correct trial 3.85x (3,271,709 against 849,454)
+                   boundedbuffer-matched    remind arm over bare arm: 1.08x the output tokens, 1.54x the cost, 1.60x all tokens; per correct trial 1.60x (3,271,709 against 2,047,530)
+                   philosophers-matched     bare arm over dsl arm of philosophers: 29.04x the output tokens, 2.04x the cost, 2.57x all tokens; per correct trial 2.57x (1,007,145 against 392,239)
+                   philosophers-matched     remind arm over dsl arm of philosophers: 33.60x the output tokens, 2.71x the cost, 3.27x all tokens; per correct trial 3.27x (1,281,472 against 392,239)
+                   philosophers-matched     remind arm over bare arm: 1.16x the output tokens, 1.33x the cost, 1.27x all tokens; per correct trial 1.27x (1,281,472 against 1,007,145)
+
+TURNS AND MODEL CALLS per trial, mean (fewest to most)
+claude-opus-5-6    banking                  dsl    turns   30.0 (30 to 30), calls   30.0 (30 to 30), 1.00 a turn
+claude-opus-5-6    banking-matched          bare   turns   61.0 (61 to 61), calls   61.0 (61 to 61), 1.00 a turn
+claude-opus-5-6    banking-matched          remind turns   61.0 (61 to 61), calls   61.0 (61 to 61), 1.00 a turn
+claude-opus-5-6    boundedbuffer            dsl    turns   60.0 (60 to 60), calls   60.0 (60 to 60), 1.00 a turn
+claude-opus-5-6    boundedbuffer-matched    bare   turns  130.0 (130 to 130), calls  130.0 (130 to 130), 1.00 a turn
+claude-opus-5-6    boundedbuffer-matched    remind turns  130.0 (130 to 130), calls  130.0 (130 to 130), 1.00 a turn
+claude-opus-5-6    philosophers             dsl    turns   30.0 (30 to 30), calls   30.0 (30 to 30), 1.00 a turn
+claude-opus-5-6    philosophers-matched     bare   turns   70.0 (70 to 70), calls   70.0 (70 to 70), 1.00 a turn
+claude-opus-5-6    philosophers-matched     remind turns   70.0 (70 to 70), calls   70.0 (70 to 70), 1.00 a turn
+
+TOKENS SAVED, by job and over a model's jobs (the share of a plain arm's tokens per trial that the dsl arm saves; 95% interval and test from 10,000 bootstrap resamples of the trials)
+claude-opus-5-6    bare   banking           dsl saves  48.8% [48.7%, 48.8%] (20 bare and 20 dsl trials)
+claude-opus-5-6    bare   boundedbuffer     dsl saves  58.5% [57.4%, 59.5%] (20 bare and 20 dsl trials)
+claude-opus-5-6    bare   philosophers      dsl saves  61.1% [61.0%, 61.1%] (20 bare and 20 dsl trials)
+claude-opus-5-6    bare   over the 3 jobs   dsl saves  56.1% [55.7%, 56.5%], one-sided bootstrap p = 0.0001 (primary from prereg-v18)
+claude-opus-5-6    remind banking           dsl saves  55.0% [54.9%, 55.0%] (20 remind and 20 dsl trials)
+claude-opus-5-6    remind boundedbuffer     dsl saves  74.0% [73.7%, 74.3%] (20 remind and 20 dsl trials)
+claude-opus-5-6    remind philosophers      dsl saves  69.4% [69.2%, 69.5%] (20 remind and 20 dsl trials)
+claude-opus-5-6    remind over the 3 jobs   dsl saves  66.1% [66.0%, 66.2%], one-sided bootstrap p = 0.0001

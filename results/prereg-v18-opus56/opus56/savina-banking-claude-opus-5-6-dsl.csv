@@ -1,0 +1,41 @@
+model,arm,bench,trial,completed,success,reason,safety_violations,meal_counts,wrong_answers,overdrafts,wrongful_denials,wrong_transfers,decided,balances_ok,deviations,deliveries,detail,rc,stderr,started_at,secs,overflows,items_done,cause,end,lost,undelivered,silent_secs,evidence,attempts,tokens_in,tokens_out,tokens_cache_read,tokens_cache_write,cost_usd,models,metered,skills_again,model_calls,turns,tool_calls
+claude-opus-5-6,dsl,banking,1,True,True,,,,,0,0,0,30,True,0,,,0,"Started session happy-zinnia; omar down -s happy-zinnia stops it
+",2026-12-22T09:30:55,42,,,success,,,,,,1,110,1255,356603,39346,0.205814,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,banking,2,True,True,,,,,0,0,0,30,True,0,,,0,"Started session wise-orbit; omar down -s wise-orbit stops it
+",2026-12-22T09:40:17,43,,,success,,,,,,1,110,1266,356777,39394,0.206134,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,banking,3,True,True,,,,,0,0,0,30,True,0,,,0,"Started session zesty-pepper; omar down -s zesty-pepper stops it
+",2026-12-22T09:51:44,39,,,success,,,,,,1,110,1200,356724,39344,0.205268,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,banking,4,True,True,,,,,0,0,0,30,True,0,,,0,"Started session swift-tiger; omar down -s swift-tiger stops it
+",2026-12-22T10:02:30,42,,,success,,,,,,1,110,1209,356692,39344,0.205355,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,banking,5,True,True,,,,,0,0,0,30,True,0,,,0,"Started session zesty-walnut; omar down -s zesty-walnut stops it
+",2026-12-22T10:05:59,42,,,success,,,,,,1,110,1264,356913,39434,0.206287,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,banking,6,True,True,,,,,0,0,0,30,True,0,,,0,"Started session wise-panda; omar down -s wise-panda stops it
+",2026-12-22T10:27:07,47,,,success,,,,,,1,110,1254,356576,39340,0.205778,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,banking,7,True,True,,,,,0,0,0,30,True,0,,,0,"Started session fancy-dolphin; omar down -s fancy-dolphin stops it
+",2026-12-22T10:30:22,43,,,success,,,,,,1,110,1323,357129,39471,0.207047,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,banking,8,True,True,,,,,0,0,0,30,True,0,,,0,"Started session daring-tulip; omar down -s daring-tulip stops it
+",2026-12-22T10:56:17,43,,,success,,,,,,1,110,1150,356311,39247,0.204339,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,banking,9,True,True,,,,,0,0,0,30,True,0,,,0,"Started session happy-pebble; omar down -s happy-pebble stops it
+",2026-12-22T11:03:15,43,,,success,,,,,,1,110,1338,357064,39469,0.207182,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,banking,10,True,True,,,,,0,0,0,30,True,0,,,0,"Started session clever-badger; omar down -s clever-badger stops it
+",2026-12-22T12:07:07,43,,,success,,,,,,1,110,1231,356469,39322,0.205465,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,banking,11,True,True,,,,,0,0,0,30,True,0,,,0,"Started session lively-beacon; omar down -s lively-beacon stops it
+",2026-12-22T12:17:00,41,,,success,,,,,,1,110,1331,356964,39461,0.20707,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,banking,12,True,True,,,,,0,0,0,30,True,0,,,0,"Started session fancy-zebra; omar down -s fancy-zebra stops it
+",2026-12-22T12:17:44,42,,,success,,,,,,1,110,1191,356695,39333,0.205131,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,banking,13,True,True,,,,,0,0,0,30,True,0,,,0,"Started session crisp-yak; omar down -s crisp-yak stops it
+",2026-12-22T12:35:29,42,,,success,,,,,,1,110,1249,356687,39362,0.205827,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,banking,14,True,True,,,,,0,0,0,30,True,0,,,0,"Started session daring-toast; omar down -s daring-toast stops it
+",2026-12-22T13:15:59,33,,,success,,,,,,1,110,1167,356781,39345,0.204948,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,banking,15,True,True,,,,,0,0,0,30,True,0,,,0,"Started session zippy-tiger; omar down -s zippy-tiger stops it
+",2026-12-22T13:22:51,32,,,success,,,,,,1,110,1360,357155,39507,0.207563,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,banking,16,True,True,,,,,0,0,0,30,True,0,,,0,"Started session happy-lantern; omar down -s happy-lantern stops it
+",2026-12-22T13:23:27,31,,,success,,,,,,1,110,1178,356706,39345,0.205051,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,banking,17,True,True,,,,,0,0,0,30,True,0,,,0,"Started session shiny-topaz; omar down -s shiny-topaz stops it
+",2026-12-22T13:47:50,33,,,success,,,,,,1,110,1238,356996,39414,0.205956,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,banking,18,True,True,,,,,0,0,0,30,True,0,,,0,"Started session happy-pebble; omar down -s happy-pebble stops it
+",2026-12-22T14:00:33,33,,,success,,,,,,1,110,1247,356885,39387,0.205927,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,banking,19,True,True,,,,,0,0,0,30,True,0,,,0,"Started session gentle-tiger; omar down -s gentle-tiger stops it
+",2026-12-22T14:28:56,32,,,success,,,,,,1,110,1230,356954,39401,0.205819,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,banking,20,True,True,,,,,0,0,0,30,True,0,,,0,"Started session mighty-cricket; omar down -s mighty-cricket stops it
+",2026-12-22T14:47:57,32,,,success,,,,,,1,110,1242,356990,39414,0.205995,claude-opus-5-6,5/5,,30,30,

@@ -1,0 +1,17 @@
+model,arm,bench,trial,completed,success,reason,safety_violations,meal_counts,wrong_answers,overdrafts,wrongful_denials,wrong_transfers,decided,balances_ok,deviations,deliveries,detail,rc,stderr,started_at,secs,overflows,items_done,cause,end,lost,undelivered,silent_secs,evidence,attempts,tokens_in,tokens_out,tokens_cache_read,tokens_cache_write,cost_usd,models,metered,skills_again,model_calls,turns,tool_calls
+claude-haiku-5-5,dsl,philosophers-270,1,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session snappy-falcon; omar down -s snappy-falcon stops it
+",2026-12-22T05:35:22,98,,,success,,,,,,1,540,4404,5545381,112641,0.080238,claude-haiku-5-5,5/5,,270,270,
+claude-haiku-5-5,dsl,philosophers-270,2,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session silent-olive; omar down -s silent-olive stops it
+",2026-12-22T05:54:48,99,,,success,,,,,,1,542,4301,5559243,112635,0.080324,claude-haiku-5-5,5/5,,271,270,"{""Bash"": 1}"
+claude-haiku-5-5,dsl,philosophers-270,3,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session eager-pixel; omar down -s eager-pixel stops it
+",2026-12-22T05:58:03,102,,,success,,,,,,1,540,4480,5545275,112756,0.080298,claude-haiku-5-5,5/5,,270,270,
+claude-haiku-5-5,dsl,philosophers-270,4,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session clever-willow; omar down -s clever-willow stops it
+",2026-12-22T07:09:37,101,,,success,,,,,,1,542,4850,5577551,113109,0.080877,claude-haiku-5-5,5/5,,271,270,"{""Bash"": 1}"
+claude-haiku-5-5,dsl,philosophers-270,5,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session tidy-beacon; omar down -s tidy-beacon stops it
+",2026-12-22T08:01:19,100,,,success,,,,,,1,544,4871,5600024,113180,0.081126,claude-haiku-5-5,5/5,,272,270,"{""Bash"": 2}"
+claude-haiku-5-5,dsl,philosophers-270,6,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session swift-piano; omar down -s swift-piano stops it
+",2026-12-22T09:15:11,101,,,success,,,,,,1,540,4277,5539201,112506,0.080086,claude-haiku-5-5,5/5,,270,270,
+claude-haiku-5-5,dsl,philosophers-270,7,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session clever-olive; omar down -s clever-olive stops it
+",2026-12-22T09:46:55,97,,,success,,,,,,1,544,4491,5580855,112804,0.080669,claude-haiku-5-5,5/5,,272,270,"{""Bash"": 2}"
+claude-haiku-5-5,dsl,philosophers-270,8,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session warm-otter; omar down -s warm-otter stops it
+",2026-12-22T11:01:48,111,,,success,,,,,,1,552,5459,5719561,113869,0.082754,claude-haiku-5-5,5/5,,276,270,"{""Bash"": 6}"

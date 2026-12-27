@@ -1,0 +1,44 @@
+model,arm,bench,trial,completed,success,reason,safety_violations,meal_counts,wrong_answers,overdrafts,wrongful_denials,wrong_transfers,decided,balances_ok,deviations,deliveries,detail,rc,stderr,started_at,secs,overflows,items_done,cause,end,lost,undelivered,silent_secs,evidence,attempts,tokens_in,tokens_out,tokens_cache_read,tokens_cache_write,cost_usd,models,metered,skills_again,model_calls,turns,tool_calls
+claude-opus-5-6,dsl,philosophers,1,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session fancy-pixel; omar down -s fancy-pixel stops it
+",2026-12-22T09:30:27,25,,,success,,,,,,1,110,390,353355,38740,0.194416,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,philosophers,2,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session witty-fern; omar down -s witty-fern stops it
+",2026-12-22T10:03:16,24,,,success,,,,,,1,110,390,352895,38648,0.194001,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,philosophers,3,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session keen-willow; omar down -s keen-willow stops it
+",2026-12-22T10:12:01,24,,,success,,,,,,1,110,390,352945,38658,0.194046,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,philosophers,4,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session cosmic-topaz; omar down -s cosmic-topaz stops it
+",2026-12-22T10:14:52,24,,,success,,,,,,1,110,390,353225,38714,0.194299,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,philosophers,5,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session daring-pixel; omar down -s daring-pixel stops it
+",2026-12-22T10:37:39,24,,,success,,,,,,1,110,390,353195,38708,0.194271,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,philosophers,6,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session fancy-piano; omar down -s fancy-piano stops it
+",2026-12-22T10:39:29,24,,,success,,,,,,1,110,390,353205,38710,0.19428,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,philosophers,7,False,False,not finished,0,"0,0,0,0,0",0,,,,,,0,,,1,"Started session crisp-yak; omar down -s crisp-yak stops it
+Error: topology failed: ""agent 'p3.agent' invocation 3: could not restart it after 300s unanswered: Failed to parse pane pid: cannot parse integer from empty string""
+",2026-12-22T11:23:30,307,,,runtime,,,,,,1,2,13,5974,6420,0.026411,claude-opus-5-6,2/5,,2,1,
+claude-opus-5-6,dsl,philosophers,8,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session amber-yak; omar down -s amber-yak stops it
+",2026-12-22T12:34:34,24,,,success,,,,,,1,110,390,353010,38671,0.194105,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,philosophers,9,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session keen-quartz; omar down -s keen-quartz stops it
+",2026-12-22T12:35:01,24,,,success,,,,,,1,110,390,352970,38663,0.194069,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,philosophers,10,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session plucky-apple; omar down -s plucky-apple stops it
+",2026-12-22T12:36:14,24,,,success,,,,,,1,110,390,352905,38650,0.194011,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,philosophers,11,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session warm-rocket; omar down -s warm-rocket stops it
+",2026-12-22T12:36:42,24,,,success,,,,,,1,110,390,352865,38642,0.193974,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,philosophers,12,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session noble-beacon; omar down -s noble-beacon stops it
+",2026-12-22T12:41:15,24,,,success,,,,,,1,110,390,353235,38716,0.194308,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,philosophers,13,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session proud-turtle; omar down -s proud-turtle stops it
+",2026-12-22T12:56:53,19,,,success,,,,,,1,110,390,352875,38644,0.193983,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,philosophers,14,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session happy-toast; omar down -s happy-toast stops it
+",2026-12-22T13:16:59,19,,,success,,,,,,1,110,390,352945,38658,0.194046,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,philosophers,15,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session merry-walnut; omar down -s merry-walnut stops it
+",2026-12-22T13:28:22,19,,,success,,,,,,1,110,390,352990,38667,0.194087,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,philosophers,16,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session rapid-comet; omar down -s rapid-comet stops it
+",2026-12-22T13:51:20,20,,,success,,,,,,1,110,390,352940,38657,0.194042,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,philosophers,17,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session sunny-maple; omar down -s sunny-maple stops it
+",2026-12-22T14:08:08,19,,,success,,,,,,1,110,390,353130,38695,0.194213,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,philosophers,18,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session eager-sparrow; omar down -s eager-sparrow stops it
+",2026-12-22T14:24:31,19,,,success,,,,,,1,110,390,353265,38722,0.194335,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,philosophers,19,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session fancy-sparrow; omar down -s fancy-sparrow stops it
+",2026-12-22T14:45:17,19,,,success,,,,,,1,110,390,353090,38687,0.194177,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,philosophers,20,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session tidy-walnut; omar down -s tidy-walnut stops it
+",2026-12-22T14:47:35,19,,,success,,,,,,1,110,390,353210,38711,0.194285,claude-opus-5-6,5/5,,30,30,
+claude-opus-5-6,dsl,philosophers,21,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session keen-zinnia; omar down -s keen-zinnia stops it
+",2026-12-22T14:59:12,19,,,success,,,,,,1,110,390,352915,38652,0.19402,claude-opus-5-6,5/5,,30,30,

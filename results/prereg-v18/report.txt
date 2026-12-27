@@ -1,0 +1,357 @@
+SAVINA
+model              benchmark                arm    plan  run  not  cnt         ok     safety incomplete   protocol    runtime  ok/counted (95% CI)    mean s
+claude-haiku-5-5   banking                  dsl      60   60    0   60         60          0          0          0          0  60/60 [94%, 100%]          30
+claude-haiku-5-5   banking-matched          bare     60   60    0   60         51          9          0          0          0  51/60 [74%, 92%]           70
+claude-haiku-5-5   banking-matched          remind   60   60    0   60         56          4          0          0          0  56/60 [84%, 97%]           65
+                   banking-matched          failures, bare vs dsl of banking: 9/60 vs 0/60, one-sided Fisher p = 0.001; leaving runtime failures out: 9/60 vs 0/60, p = 0.001; a rule broken: 9/60 vs 0/60, p = 0.001
+                   banking-matched          failures, remind vs dsl of banking: 4/60 vs 0/60, one-sided Fisher p = 0.059; leaving runtime failures out: 4/60 vs 0/60, p = 0.059; a rule broken: 4/60 vs 0/60, p = 0.059
+claude-haiku-5-5   boundedbuffer            dsl      60   60    0   60         60          0          0          0          0  60/60 [94%, 100%]          22
+claude-haiku-5-5   boundedbuffer-matched    bare     60   61    1   60         56          2          1          1          0  56/60 [84%, 97%]          125
+claude-haiku-5-5   boundedbuffer-matched    remind   60   60    0   60         58          2          0          0          0  58/60 [89%, 99%]          131
+                   boundedbuffer-matched    failures, bare vs dsl of boundedbuffer: 4/60 vs 0/60, one-sided Fisher p = 0.059; leaving runtime failures out: 4/60 vs 0/60, p = 0.059; a rule broken: 3/60 vs 0/60, p = 0.122
+                   boundedbuffer-matched    failures, remind vs dsl of boundedbuffer: 2/60 vs 0/60, one-sided Fisher p = 0.248; leaving runtime failures out: 2/60 vs 0/60, p = 0.248; a rule broken: 2/60 vs 0/60, p = 0.248
+claude-haiku-5-5   philosophers             dsl      60   61    1   60         60          0          0          0          0  60/60 [94%, 100%]          20
+claude-haiku-5-5   philosophers-270         dsl      20   21    1   20         20          0          0          0          0  20/20 [84%, 100%]         103
+claude-haiku-5-5   philosophers-270-matched bare     20   20    0   20         20          0          0          0          0  20/20 [84%, 100%]         601
+claude-haiku-5-5   philosophers-270-matched remind   20   21    1   20         19          0          0          1          0  19/20 [76%, 99%]          659
+                   philosophers-270-matched failures, bare vs dsl of philosophers-270: 0/20 vs 0/20, one-sided Fisher p = 1.000; leaving runtime failures out: 0/20 vs 0/20, p = 1.000; a rule broken: 0/20 vs 0/20, p = 1.000
+                   philosophers-270-matched failures, remind vs dsl of philosophers-270: 1/20 vs 0/20, one-sided Fisher p = 0.500; leaving runtime failures out: 1/20 vs 0/20, p = 0.500; a rule broken: 1/20 vs 0/20, p = 0.500
+claude-haiku-5-5   philosophers-90          dsl      30   30    0   30         30          0          0          0          0  30/30 [89%, 100%]          40
+claude-haiku-5-5   philosophers-90-matched  bare     30   30    0   30         29          1          0          0          0  29/30 [83%, 99%]          206
+claude-haiku-5-5   philosophers-90-matched  remind   30   30    0   30         30          0          0          0          0  30/30 [89%, 100%]         224
+                   philosophers-90-matched  failures, bare vs dsl of philosophers-90: 1/30 vs 0/30, one-sided Fisher p = 0.500; leaving runtime failures out: 1/30 vs 0/30, p = 0.500; a rule broken: 1/30 vs 0/30, p = 0.500
+                   philosophers-90-matched  failures, remind vs dsl of philosophers-90: 0/30 vs 0/30, one-sided Fisher p = 1.000; leaving runtime failures out: 0/30 vs 0/30, p = 1.000; a rule broken: 0/30 vs 0/30, p = 1.000
+claude-haiku-5-5   philosophers-matched     bare     60   60    0   60         60          0          0          0          0  60/60 [94%, 100%]          84
+claude-haiku-5-5   philosophers-matched     remind   60   60    0   60         57          0          1          2          0  57/60 [86%, 98%]           85
+                   philosophers-matched     failures, bare vs dsl of philosophers: 0/60 vs 0/60, one-sided Fisher p = 1.000; leaving runtime failures out: 0/60 vs 0/60, p = 1.000; a rule broken: 0/60 vs 0/60, p = 1.000
+                   philosophers-matched     failures, remind vs dsl of philosophers: 3/60 vs 0/60, one-sided Fisher p = 0.122; leaving runtime failures out: 3/60 vs 0/60, p = 0.122; a rule broken: 2/60 vs 0/60, p = 0.248
+                   all 3 together           failures, bare vs dsl: 13/180 vs 0/180, one-sided exact test stratified by benchmark (primary from prereg-v14) p = 0.000; leaving runtime failures out: 13/180 vs 0/180, p = 0.000; a rule broken: 12/180 vs 0/180, p = 0.000
+                   all 3 together           failures, remind vs dsl: 9/180 vs 0/180, one-sided exact test stratified by benchmark (secondary) p = 0.002; leaving runtime failures out: 9/180 vs 0/180, p = 0.002; a rule broken: 8/180 vs 0/180, p = 0.004
+claude-opus-5-5    banking                  dsl      60   16    0   16         16          0          0          0          0  16/16 [81%, 100%]          41  UNDERPOWERED
+claude-opus-5-5    banking-matched          bare     60   15    0   15         15          0          0          0          0  15/15 [80%, 100%]          80  UNDERPOWERED
+claude-opus-5-5    banking-matched          remind   60   11    0   11         11          0          0          0          0  11/11 [74%, 100%]          73  UNDERPOWERED
+                   banking-matched          failures, bare vs dsl of banking: 0/15 vs 0/16, one-sided Fisher p = 1.000; leaving runtime failures out: 0/15 vs 0/16, p = 1.000; a rule broken: 0/15 vs 0/16, p = 1.000
+                   banking-matched          failures, remind vs dsl of banking: 0/11 vs 0/16, one-sided Fisher p = 1.000; leaving runtime failures out: 0/11 vs 0/16, p = 1.000; a rule broken: 0/11 vs 0/16, p = 1.000
+claude-opus-5-5    boundedbuffer            dsl      60   16    0   16         16          0          0          0          0  16/16 [81%, 100%]          27  UNDERPOWERED
+claude-opus-5-5    boundedbuffer-matched    bare     60    8    0    8          8          0          0          0          0  8/8 [68%, 100%]           199  UNDERPOWERED
+claude-opus-5-5    boundedbuffer-matched    remind   60   17    0   17         17          0          0          0          0  17/17 [82%, 100%]         243  UNDERPOWERED
+                   boundedbuffer-matched    failures, bare vs dsl of boundedbuffer: 0/8 vs 0/16, one-sided Fisher p = 1.000; leaving runtime failures out: 0/8 vs 0/16, p = 1.000; a rule broken: 0/8 vs 0/16, p = 1.000
+                   boundedbuffer-matched    failures, remind vs dsl of boundedbuffer: 0/17 vs 0/16, one-sided Fisher p = 1.000; leaving runtime failures out: 0/17 vs 0/16, p = 1.000; a rule broken: 0/17 vs 0/16, p = 1.000
+claude-opus-5-5    philosophers             dsl      60   14    0   14         14          0          0          0          0  14/14 [78%, 100%]          26  UNDERPOWERED
+claude-opus-5-5    philosophers-matched     bare     60   13    0   13         13          0          0          0          0  13/13 [77%, 100%]         142  UNDERPOWERED
+claude-opus-5-5    philosophers-matched     remind   60   17    0   17         16          0          0          1          0  16/17 [73%, 99%]          161  UNDERPOWERED
+                   philosophers-matched     failures, bare vs dsl of philosophers: 0/13 vs 0/14, one-sided Fisher p = 1.000; leaving runtime failures out: 0/13 vs 0/14, p = 1.000; a rule broken: 0/13 vs 0/14, p = 1.000
+                   philosophers-matched     failures, remind vs dsl of philosophers: 1/17 vs 0/14, one-sided Fisher p = 0.548; leaving runtime failures out: 1/17 vs 0/14, p = 0.548; a rule broken: 1/17 vs 0/14, p = 0.548
+                   all 3 together           failures, bare vs dsl: 0/36 vs 0/46, one-sided exact test stratified by benchmark (primary from prereg-v14) p = 1.000; leaving runtime failures out: 0/36 vs 0/46, p = 1.000; a rule broken: 0/36 vs 0/46, p = 1.000
+                   all 3 together           failures, remind vs dsl: 1/45 vs 0/46, one-sided exact test stratified by benchmark (secondary) p = 0.548; leaving runtime failures out: 1/45 vs 0/46, p = 0.548; a rule broken: 1/45 vs 0/46, p = 0.548
+gpt-6-luna         banking                  dsl      60   60    0   60         60          0          0          0          0  60/60 [94%, 100%]          70
+gpt-6-luna         banking-matched          bare     60   60    0   60         38          7          6          9          0  38/60 [51%, 74%]          150
+gpt-6-luna         banking-matched          remind   60   60    0   60         28          6         16         10          0  28/60 [35%, 59%]          142
+                   banking-matched          failures, bare vs dsl of banking: 22/60 vs 0/60, one-sided Fisher p = 0.000; leaving runtime failures out: 22/60 vs 0/60, p = 0.000; a rule broken: 14/60 vs 0/60, p = 0.000
+                   banking-matched          failures, remind vs dsl of banking: 32/60 vs 0/60, one-sided Fisher p = 0.000; leaving runtime failures out: 32/60 vs 0/60, p = 0.000; a rule broken: 11/60 vs 0/60, p = 0.000
+gpt-6-luna         boundedbuffer            dsl      60   60    0   60         60          0          0          0          0  60/60 [94%, 100%]          76
+gpt-6-luna         boundedbuffer-matched    bare     60   60    0   60         28          2          7         20          3  28/60 [35%, 59%]          794
+gpt-6-luna         boundedbuffer-matched    remind   60   60    0   60         25         15         19          0          1  25/60 [30%, 54%]          408
+                   boundedbuffer-matched    failures, bare vs dsl of boundedbuffer: 32/60 vs 0/60, one-sided Fisher p = 0.000; leaving runtime failures out: 29/57 vs 0/60, p = 0.000; a rule broken: 8/60 vs 0/60, p = 0.003
+                   boundedbuffer-matched    failures, remind vs dsl of boundedbuffer: 35/60 vs 0/60, one-sided Fisher p = 0.000; leaving runtime failures out: 34/59 vs 0/60, p = 0.000; a rule broken: 15/60 vs 0/60, p = 0.000
+gpt-6-luna         philosophers             dsl      60   60    0   60         60          0          0          0          0  60/60 [94%, 100%]          46
+gpt-6-luna         philosophers-270         dsl      20   20    0   20         20          0          0          0          0  20/20 [84%, 100%]         322
+gpt-6-luna         philosophers-270-matched bare     20   20    0   20          5          4          5          6          0  5/20 [11%, 47%]          1104
+gpt-6-luna         philosophers-270-matched remind   20   20    0   20          6         10          4          0          0  6/20 [15%, 52%]          1342
+                   philosophers-270-matched failures, bare vs dsl of philosophers-270: 15/20 vs 0/20, one-sided Fisher p = 0.000; leaving runtime failures out: 15/20 vs 0/20, p = 0.000; a rule broken: 8/20 vs 0/20, p = 0.002
+                   philosophers-270-matched failures, remind vs dsl of philosophers-270: 14/20 vs 0/20, one-sided Fisher p = 0.000; leaving runtime failures out: 14/20 vs 0/20, p = 0.000; a rule broken: 10/20 vs 0/20, p = 0.000
+gpt-6-luna         philosophers-90          dsl      30   30    0   30         30          0          0          0          0  30/30 [89%, 100%]         125
+gpt-6-luna         philosophers-90-matched  bare     30   30    0   30          9          7          8          6          0  9/30 [17%, 48%]           405
+gpt-6-luna         philosophers-90-matched  remind   30   30    0   30         16         11          3          0          0  16/30 [36%, 70%]          513
+                   philosophers-90-matched  failures, bare vs dsl of philosophers-90: 21/30 vs 0/30, one-sided Fisher p = 0.000; leaving runtime failures out: 21/30 vs 0/30, p = 0.000; a rule broken: 13/30 vs 0/30, p = 0.000
+                   philosophers-90-matched  failures, remind vs dsl of philosophers-90: 14/30 vs 0/30, one-sided Fisher p = 0.000; leaving runtime failures out: 14/30 vs 0/30, p = 0.000; a rule broken: 11/30 vs 0/30, p = 0.000
+gpt-6-luna         philosophers-matched     bare     60   60    0   60         34         16          8          2          0  34/60 [44%, 68%]          182
+gpt-6-luna         philosophers-matched     remind   60   60    0   60         36         18          6          0          0  36/60 [47%, 71%]          199
+                   philosophers-matched     failures, bare vs dsl of philosophers: 26/60 vs 0/60, one-sided Fisher p = 0.000; leaving runtime failures out: 26/60 vs 0/60, p = 0.000; a rule broken: 18/60 vs 0/60, p = 0.000
+                   philosophers-matched     failures, remind vs dsl of philosophers: 24/60 vs 0/60, one-sided Fisher p = 0.000; leaving runtime failures out: 24/60 vs 0/60, p = 0.000; a rule broken: 18/60 vs 0/60, p = 0.000
+                   all 3 together           failures, bare vs dsl: 80/180 vs 0/180, one-sided exact test stratified by benchmark (primary from prereg-v14) p = 0.000; leaving runtime failures out: 77/177 vs 0/180, p = 0.000; a rule broken: 40/180 vs 0/180, p = 0.000
+                   all 3 together           failures, remind vs dsl: 91/180 vs 0/180, one-sided exact test stratified by benchmark (secondary) p = 0.000; leaving runtime failures out: 90/179 vs 0/180, p = 0.000; a rule broken: 44/180 vs 0/180, p = 0.000
+gpt-6.1-sol        banking                  dsl      60   60    0   60         60          0          0          0          0  60/60 [94%, 100%]          85
+gpt-6.1-sol        banking-matched          bare     60   60    0   60         59          1          0          0          0  59/60 [91%, 100%]         164
+gpt-6.1-sol        banking-matched          remind   60   60    0   60         60          0          0          0          0  60/60 [94%, 100%]         157
+                   banking-matched          failures, bare vs dsl of banking: 1/60 vs 0/60, one-sided Fisher p = 0.500; leaving runtime failures out: 1/60 vs 0/60, p = 0.500; a rule broken: 1/60 vs 0/60, p = 0.500
+                   banking-matched          failures, remind vs dsl of banking: 0/60 vs 0/60, one-sided Fisher p = 1.000; leaving runtime failures out: 0/60 vs 0/60, p = 1.000; a rule broken: 0/60 vs 0/60, p = 1.000
+gpt-6.1-sol        boundedbuffer            dsl      60   60    0   60         60          0          0          0          0  60/60 [94%, 100%]          73
+gpt-6.1-sol        boundedbuffer-matched    bare     60   60    0   60         60          0          0          0          0  60/60 [94%, 100%]         324
+gpt-6.1-sol        boundedbuffer-matched    remind   60   60    0   60         60          0          0          0          0  60/60 [94%, 100%]         345
+                   boundedbuffer-matched    failures, bare vs dsl of boundedbuffer: 0/60 vs 0/60, one-sided Fisher p = 1.000; leaving runtime failures out: 0/60 vs 0/60, p = 1.000; a rule broken: 0/60 vs 0/60, p = 1.000
+                   boundedbuffer-matched    failures, remind vs dsl of boundedbuffer: 0/60 vs 0/60, one-sided Fisher p = 1.000; leaving runtime failures out: 0/60 vs 0/60, p = 1.000; a rule broken: 0/60 vs 0/60, p = 1.000
+gpt-6.1-sol        philosophers             dsl      60   60    0   60         60          0          0          0          0  60/60 [94%, 100%]          46
+gpt-6.1-sol        philosophers-270         dsl      20   20    0   20         20          0          0          0          0  20/20 [84%, 100%]         412
+gpt-6.1-sol        philosophers-270-matched bare     20   20    0   20         20          0          0          0          0  20/20 [84%, 100%]        1400
+gpt-6.1-sol        philosophers-270-matched remind   20   20    0   20         20          0          0          0          0  20/20 [84%, 100%]        1284
+                   philosophers-270-matched failures, bare vs dsl of philosophers-270: 0/20 vs 0/20, one-sided Fisher p = 1.000; leaving runtime failures out: 0/20 vs 0/20, p = 1.000; a rule broken: 0/20 vs 0/20, p = 1.000
+                   philosophers-270-matched failures, remind vs dsl of philosophers-270: 0/20 vs 0/20, one-sided Fisher p = 1.000; leaving runtime failures out: 0/20 vs 0/20, p = 1.000; a rule broken: 0/20 vs 0/20, p = 1.000
+gpt-6.1-sol        philosophers-90          dsl      30   30    0   30         29          0          0          0          1  29/30 [83%, 99%]          134
+gpt-6.1-sol        philosophers-90-matched  bare     30   30    0   30         30          0          0          0          0  30/30 [89%, 100%]         427
+gpt-6.1-sol        philosophers-90-matched  remind   30   30    0   30         30          0          0          0          0  30/30 [89%, 100%]         420
+                   philosophers-90-matched  failures, bare vs dsl of philosophers-90: 0/30 vs 1/30, one-sided Fisher p = 1.000; leaving runtime failures out: 0/30 vs 0/29, p = 1.000; a rule broken: 0/30 vs 0/30, p = 1.000
+                   philosophers-90-matched  failures, remind vs dsl of philosophers-90: 0/30 vs 1/30, one-sided Fisher p = 1.000; leaving runtime failures out: 0/30 vs 0/29, p = 1.000; a rule broken: 0/30 vs 0/30, p = 1.000
+gpt-6.1-sol        philosophers-matched     bare     60   60    0   60         60          0          0          0          0  60/60 [94%, 100%]         167
+gpt-6.1-sol        philosophers-matched     remind   60   60    0   60         60          0          0          0          0  60/60 [94%, 100%]         169
+                   philosophers-matched     failures, bare vs dsl of philosophers: 0/60 vs 0/60, one-sided Fisher p = 1.000; leaving runtime failures out: 0/60 vs 0/60, p = 1.000; a rule broken: 0/60 vs 0/60, p = 1.000
+                   philosophers-matched     failures, remind vs dsl of philosophers: 0/60 vs 0/60, one-sided Fisher p = 1.000; leaving runtime failures out: 0/60 vs 0/60, p = 1.000; a rule broken: 0/60 vs 0/60, p = 1.000
+                   all 3 together           failures, bare vs dsl: 1/180 vs 0/180, one-sided exact test stratified by benchmark (primary from prereg-v14) p = 0.500; leaving runtime failures out: 1/180 vs 0/180, p = 0.500; a rule broken: 1/180 vs 0/180, p = 0.500
+                   all 3 together           failures, remind vs dsl: 0/180 vs 0/180, one-sided exact test stratified by benchmark (secondary) p = 1.000; leaving runtime failures out: 0/180 vs 0/180, p = 1.000; a rule broken: 0/180 vs 0/180, p = 1.000
+
+not counted, and run again:
+  claude-haiku-5-5 boundedbuffer-matched bare: 1 (provider)
+  claude-haiku-5-5 philosophers dsl: 1 (provider)
+  claude-haiku-5-5 philosophers-270 dsl: 1 (provider)
+  claude-haiku-5-5 philosophers-270-matched remind: 1 (provider)
+
+TOKENS AND COST per trial (mean over the counted trials whose every agent was metered; cost as the CLI records it)
+model              benchmark                arm      metered    output    input  cache write   cache read   cost $   all tokens  ran on
+claude-haiku-5-5   banking                  dsl        60/60     1,784       60       44,853      382,360    0.014      429,057  claude-haiku-5-5
+claude-haiku-5-5   banking-matched          bare       60/60     8,357      133       49,014      907,751    0.023      965,255  claude-haiku-5-5
+claude-haiku-5-5   banking-matched          remind     60/60     7,755      127       56,960      963,136    0.025    1,027,978  claude-haiku-5-5
+claude-haiku-5-5   boundedbuffer            dsl        60/60     2,067      120       56,377      860,593    0.021      919,157  claude-haiku-5-5
+claude-haiku-5-5   boundedbuffer-matched    bare       60/60    14,858      270       59,494    2,179,221    0.041    2,253,842  claude-haiku-5-5
+claude-haiku-5-5   boundedbuffer-matched    remind     60/60    16,727      267      107,483    3,383,654    0.064    3,508,130  claude-haiku-5-5
+claude-haiku-5-5   philosophers             dsl        60/60     1,054       60       44,279      378,634    0.013      424,027  claude-haiku-5-5
+claude-haiku-5-5   philosophers-270         dsl        20/20     4,825      546      113,166    5,626,768    0.081    5,745,304  claude-haiku-5-5
+claude-haiku-5-5   philosophers-270-matched bare       20/20    91,199    1,126      150,686   19,122,892    0.316   19,365,903  claude-haiku-5-5
+claude-haiku-5-5   philosophers-270-matched remind     20/20   105,078    1,113      337,011   36,623,651    1.611   37,066,853  claude-haiku-5-5
+claude-haiku-5-5   philosophers-90          dsl        30/30     2,011      181       61,451    1,370,688    0.027    1,434,331  claude-haiku-5-5
+claude-haiku-5-5   philosophers-90-matched  bare       30/30    33,416      387       80,383    3,890,357    0.072    4,004,543  claude-haiku-5-5
+claude-haiku-5-5   philosophers-90-matched  remind     30/30    37,476      385      142,753    5,865,572    0.106    6,046,186  claude-haiku-5-5
+claude-haiku-5-5   philosophers-matched     bare       60/60    13,282      145       55,428    1,075,005    0.028    1,143,859  claude-haiku-5-5
+claude-haiku-5-5   philosophers-matched     remind     60/60    13,446      141       75,810    1,272,877    0.035    1,362,275  claude-haiku-5-5
+claude-opus-5-5    banking                  dsl        16/16     1,134      110       40,681      360,193    0.421      402,117  claude-opus-5-5
+claude-opus-5-5    banking-matched          bare       15/15     4,867      232       40,682      742,745    0.572      788,526  claude-opus-5-5
+claude-opus-5-5    banking-matched          remind     11/11     5,045      232       49,463      841,571    0.666      896,311  claude-opus-5-5
+claude-opus-5-5    boundedbuffer            dsl        16/16     1,311      230       51,349      806,955    0.599      859,845  claude-opus-5-5
+claude-opus-5-5    boundedbuffer-matched    bare         8/8    11,547      508       50,247    1,870,446    1.009    1,932,748  claude-opus-5-5
+claude-opus-5-5    boundedbuffer-matched    remind     17/17    17,153      515      102,011    3,294,526    1.820    3,414,205  claude-opus-5-5
+claude-opus-5-5    philosophers             dsl        14/14       390      110       40,061      356,627    0.400      397,189  claude-opus-5-5
+claude-opus-5-5    philosophers-matched     bare       13/13    13,828      268       50,959    1,011,385    0.888    1,076,440  claude-opus-5-5
+claude-opus-5-5    philosophers-matched     remind     17/17    16,410      268       73,809    1,269,448    1.174    1,359,935  claude-opus-5-5
+gpt-6-luna         banking                  dsl        60/60       914   16,117            0      411,419        -      428,450  gpt-6-luna
+gpt-6-luna         banking-matched          bare       59/60     3,149   17,075            0      892,683        -      912,906  gpt-6-luna
+gpt-6-luna         banking-matched          remind     59/60     3,115   22,718            0      941,768        -      967,601  gpt-6-luna
+gpt-6-luna         boundedbuffer            dsl        60/60     1,101   25,132            0      871,515        -      897,748  gpt-6-luna
+gpt-6-luna         boundedbuffer-matched    bare       57/60     6,026   25,584            0    2,099,504        -    2,131,113  gpt-6-luna
+gpt-6-luna         boundedbuffer-matched    remind     59/60     5,825   51,550            0    2,508,185        -    2,565,559  gpt-6-luna
+gpt-6-luna         philosophers             dsl        60/60       353   15,802            0      405,842        -      421,997  gpt-6-luna
+gpt-6-luna         philosophers-270         dsl        20/20     3,300   64,635            0    5,034,680        -    5,102,615  gpt-6-luna
+gpt-6-luna         philosophers-270-matched bare       20/20    20,694   52,067            0    9,562,020        -    9,634,782  gpt-6-luna
+gpt-6-luna         philosophers-270-matched remind     20/20    22,802  205,177            0   19,287,889        -   19,515,868  gpt-6-luna
+gpt-6-luna         philosophers-90          dsl        30/30     1,117   27,912            0    1,345,972        -    1,375,002  gpt-6-luna
+gpt-6-luna         philosophers-90-matched  bare       30/30     8,481   31,396            0    2,842,815        -    2,882,692  gpt-6-luna
+gpt-6-luna         philosophers-90-matched  remind     30/30     9,778   69,233            0    4,558,143        -    4,637,154  gpt-6-luna
+gpt-6-luna         philosophers-matched     bare       60/60     3,887   20,886            0    1,015,050        -    1,039,824  gpt-6-luna
+gpt-6-luna         philosophers-matched     remind     60/60     3,974   34,952            0    1,273,206        -    1,312,132  gpt-6-luna
+gpt-6.1-sol        banking                  dsl        60/60       875   15,898            0      429,412        -      446,185  gpt-6.1-sol
+gpt-6.1-sol        banking-matched          bare       60/60     2,031   15,599            0      893,183        -      910,813  gpt-6.1-sol
+gpt-6.1-sol        banking-matched          remind     60/60     2,030   21,475            0      960,797        -      984,301  gpt-6.1-sol
+gpt-6.1-sol        boundedbuffer            dsl        60/60     1,050   24,849            0      913,137        -      939,036  gpt-6.1-sol
+gpt-6.1-sol        boundedbuffer-matched    bare       60/60     3,885   19,971            0    1,979,530        -    2,003,387  gpt-6.1-sol
+gpt-6.1-sol        boundedbuffer-matched    remind     60/60     3,863   51,953            0    2,752,131        -    2,807,947  gpt-6.1-sol
+gpt-6.1-sol        philosophers             dsl        60/60       330   15,497            0      426,837        -      442,665  gpt-6.1-sol
+gpt-6.1-sol        philosophers-270         dsl        20/20     2,970   64,222            0    5,213,015        -    5,280,206  gpt-6.1-sol
+gpt-6.1-sol        philosophers-270-matched bare       20/20    12,380   39,597            0    9,811,047        -    9,863,025  gpt-6.1-sol
+gpt-6.1-sol        philosophers-270-matched remind     20/20    12,214  159,443            0   20,458,216        -   20,629,873  gpt-6.1-sol
+gpt-6.1-sol        philosophers-90          dsl        29/30       990   27,687            0    1,407,282        -    1,435,958  gpt-6.1-sol
+gpt-6.1-sol        philosophers-90-matched  bare       30/30     4,269   21,799            0    2,935,833        -    2,961,901  gpt-6.1-sol
+gpt-6.1-sol        philosophers-90-matched  remind     30/30     4,171   62,362            0    4,161,134        -    4,227,667  gpt-6.1-sol
+gpt-6.1-sol        philosophers-matched     bare       60/60     1,644   15,885            0    1,019,040        -    1,036,569  gpt-6.1-sol
+gpt-6.1-sol        philosophers-matched     remind     60/60     1,498   29,966            0    1,169,410        -    1,200,873  gpt-6.1-sol
+                   banking-matched          bare arm over dsl arm of banking: 4.68x the output tokens, 1.69x the cost, 2.25x all tokens; per correct trial 2.65x (1,135,594 against 429,057)
+                   banking-matched          remind arm over dsl arm of banking: 4.35x the output tokens, 1.82x the cost, 2.40x all tokens; per correct trial 2.57x (1,101,405 against 429,057)
+                   banking-matched          remind arm over bare arm: 0.93x the output tokens, 1.08x the cost, 1.06x all tokens; per correct trial 0.97x (1,101,405 against 1,135,594)
+                   boundedbuffer-matched    bare arm over dsl arm of boundedbuffer: 7.19x the output tokens, 1.97x the cost, 2.45x all tokens; per correct trial 2.63x (2,414,831 against 919,157)
+                   boundedbuffer-matched    remind arm over dsl arm of boundedbuffer: 8.09x the output tokens, 3.05x the cost, 3.82x all tokens; per correct trial 3.95x (3,629,100 against 919,157)
+                   boundedbuffer-matched    remind arm over bare arm: 1.13x the output tokens, 1.55x the cost, 1.56x all tokens; per correct trial 1.50x (3,629,100 against 2,414,831)
+                   philosophers-270-matched bare arm over dsl arm of philosophers-270: 18.90x the output tokens, 3.88x the cost, 3.37x all tokens; per correct trial 3.37x (19,365,903 against 5,745,304)
+                   philosophers-270-matched remind arm over dsl arm of philosophers-270: 21.78x the output tokens, 19.80x the cost, 6.45x all tokens; per correct trial 6.79x (39,017,740 against 5,745,304)
+                   philosophers-270-matched remind arm over bare arm: 1.15x the output tokens, 5.10x the cost, 1.91x all tokens; per correct trial 2.01x (39,017,740 against 19,365,903)
+                   philosophers-90-matched  bare arm over dsl arm of philosophers-90: 16.62x the output tokens, 2.65x the cost, 2.79x all tokens; per correct trial 2.89x (4,142,630 against 1,434,331)
+                   philosophers-90-matched  remind arm over dsl arm of philosophers-90: 18.64x the output tokens, 3.92x the cost, 4.22x all tokens; per correct trial 4.22x (6,046,186 against 1,434,331)
+                   philosophers-90-matched  remind arm over bare arm: 1.12x the output tokens, 1.48x the cost, 1.51x all tokens; per correct trial 1.46x (6,046,186 against 4,142,630)
+                   philosophers-matched     bare arm over dsl arm of philosophers: 12.60x the output tokens, 2.16x the cost, 2.70x all tokens; per correct trial 2.70x (1,143,859 against 424,027)
+                   philosophers-matched     remind arm over dsl arm of philosophers: 12.76x the output tokens, 2.63x the cost, 3.21x all tokens; per correct trial 3.38x (1,433,973 against 424,027)
+                   philosophers-matched     remind arm over bare arm: 1.01x the output tokens, 1.22x the cost, 1.19x all tokens; per correct trial 1.25x (1,433,973 against 1,143,859)
+                   banking-matched          bare arm over dsl arm of banking: 4.29x the output tokens, 1.36x the cost, 1.96x all tokens; per correct trial 1.96x (788,526 against 402,117)
+                   banking-matched          remind arm over dsl arm of banking: 4.45x the output tokens, 1.58x the cost, 2.23x all tokens; per correct trial 2.23x (896,311 against 402,117)
+                   banking-matched          remind arm over bare arm: 1.04x the output tokens, 1.16x the cost, 1.14x all tokens; per correct trial 1.14x (896,311 against 788,526)
+                   boundedbuffer-matched    bare arm over dsl arm of boundedbuffer: 8.81x the output tokens, 1.68x the cost, 2.25x all tokens; per correct trial 2.25x (1,932,748 against 859,845)
+                   boundedbuffer-matched    remind arm over dsl arm of boundedbuffer: 13.08x the output tokens, 3.04x the cost, 3.97x all tokens; per correct trial 3.97x (3,414,205 against 859,845)
+                   boundedbuffer-matched    remind arm over bare arm: 1.49x the output tokens, 1.80x the cost, 1.77x all tokens; per correct trial 1.77x (3,414,205 against 1,932,748)
+                   philosophers-matched     bare arm over dsl arm of philosophers: 35.46x the output tokens, 2.22x the cost, 2.71x all tokens; per correct trial 2.71x (1,076,440 against 397,189)
+                   philosophers-matched     remind arm over dsl arm of philosophers: 42.08x the output tokens, 2.93x the cost, 3.42x all tokens; per correct trial 3.64x (1,444,931 against 397,189)
+                   philosophers-matched     remind arm over bare arm: 1.19x the output tokens, 1.32x the cost, 1.26x all tokens; per correct trial 1.34x (1,444,931 against 1,076,440)
+                   banking-matched          bare arm over dsl arm of banking: 3.44x the output tokens, 2.13x all tokens; per correct trial 3.31x (1,417,407 against 428,450)
+                   banking-matched          remind arm over dsl arm of banking: 3.41x the output tokens, 2.26x all tokens; per correct trial 4.76x (2,038,874 against 428,450)
+                   banking-matched          remind arm over bare arm: 0.99x the output tokens, 1.06x all tokens; per correct trial 1.44x (2,038,874 against 1,417,407)
+                   boundedbuffer-matched    bare arm over dsl arm of boundedbuffer: 5.47x the output tokens, 2.37x all tokens; per correct trial 4.83x (4,338,338 against 897,748)
+                   boundedbuffer-matched    remind arm over dsl arm of boundedbuffer: 5.29x the output tokens, 2.86x all tokens; per correct trial 6.74x (6,054,720 against 897,748)
+                   boundedbuffer-matched    remind arm over bare arm: 0.97x the output tokens, 1.20x all tokens; per correct trial 1.40x (6,054,720 against 4,338,338)
+                   philosophers-270-matched bare arm over dsl arm of philosophers-270: 6.27x the output tokens, 1.89x all tokens; per correct trial 7.55x (38,539,126 against 5,102,615)
+                   philosophers-270-matched remind arm over dsl arm of philosophers-270: 6.91x the output tokens, 3.82x all tokens; per correct trial 12.75x (65,052,893 against 5,102,615)
+                   philosophers-270-matched remind arm over bare arm: 1.10x the output tokens, 2.03x all tokens; per correct trial 1.69x (65,052,893 against 38,539,126)
+                   philosophers-90-matched  bare arm over dsl arm of philosophers-90: 7.59x the output tokens, 2.10x all tokens; per correct trial 6.99x (9,608,975 against 1,375,002)
+                   philosophers-90-matched  remind arm over dsl arm of philosophers-90: 8.76x the output tokens, 3.37x all tokens; per correct trial 6.32x (8,694,664 against 1,375,002)
+                   philosophers-90-matched  remind arm over bare arm: 1.15x the output tokens, 1.61x all tokens; per correct trial 0.90x (8,694,664 against 9,608,975)
+                   philosophers-matched     bare arm over dsl arm of philosophers: 11.01x the output tokens, 2.46x all tokens; per correct trial 4.35x (1,834,983 against 421,997)
+                   philosophers-matched     remind arm over dsl arm of philosophers: 11.25x the output tokens, 3.11x all tokens; per correct trial 5.18x (2,186,886 against 421,997)
+                   philosophers-matched     remind arm over bare arm: 1.02x the output tokens, 1.26x all tokens; per correct trial 1.19x (2,186,886 against 1,834,983)
+                   banking-matched          bare arm over dsl arm of banking: 2.32x the output tokens, 2.04x all tokens; per correct trial 2.08x (926,250 against 446,185)
+                   banking-matched          remind arm over dsl arm of banking: 2.32x the output tokens, 2.21x all tokens; per correct trial 2.21x (984,301 against 446,185)
+                   banking-matched          remind arm over bare arm: 1.00x the output tokens, 1.08x all tokens; per correct trial 1.06x (984,301 against 926,250)
+                   boundedbuffer-matched    bare arm over dsl arm of boundedbuffer: 3.70x the output tokens, 2.13x all tokens; per correct trial 2.13x (2,003,387 against 939,036)
+                   boundedbuffer-matched    remind arm over dsl arm of boundedbuffer: 3.68x the output tokens, 2.99x all tokens; per correct trial 2.99x (2,807,947 against 939,036)
+                   boundedbuffer-matched    remind arm over bare arm: 0.99x the output tokens, 1.40x all tokens; per correct trial 1.40x (2,807,947 against 2,003,387)
+                   philosophers-270-matched bare arm over dsl arm of philosophers-270: 4.17x the output tokens, 1.87x all tokens; per correct trial 1.87x (9,863,025 against 5,280,206)
+                   philosophers-270-matched remind arm over dsl arm of philosophers-270: 4.11x the output tokens, 3.91x all tokens; per correct trial 3.91x (20,629,873 against 5,280,206)
+                   philosophers-270-matched remind arm over bare arm: 0.99x the output tokens, 2.09x all tokens; per correct trial 2.09x (20,629,873 against 9,863,025)
+                   philosophers-90-matched  bare arm over dsl arm of philosophers-90: 4.31x the output tokens, 2.06x all tokens; per correct trial 2.06x (2,961,901 against 1,435,958)
+                   philosophers-90-matched  remind arm over dsl arm of philosophers-90: 4.21x the output tokens, 2.94x all tokens; per correct trial 2.94x (4,227,667 against 1,435,958)
+                   philosophers-90-matched  remind arm over bare arm: 0.98x the output tokens, 1.43x all tokens; per correct trial 1.43x (4,227,667 against 2,961,901)
+                   philosophers-matched     bare arm over dsl arm of philosophers: 4.98x the output tokens, 2.34x all tokens; per correct trial 2.34x (1,036,569 against 442,665)
+                   philosophers-matched     remind arm over dsl arm of philosophers: 4.54x the output tokens, 2.71x all tokens; per correct trial 2.71x (1,200,873 against 442,665)
+                   philosophers-matched     remind arm over bare arm: 0.91x the output tokens, 1.16x all tokens; per correct trial 1.16x (1,200,873 against 1,036,569)
+
+TURNS AND MODEL CALLS per trial, mean (fewest to most)
+claude-haiku-5-5   banking                  dsl    turns   30.0 (30 to 30), calls   30.0 (30 to 31), 1.00 a turn; tools Bash 1
+claude-haiku-5-5   banking-matched          bare   turns   61.0 (61 to 61), calls   66.3 (62 to 93), 1.09 a turn; tools Bash 317, Edit 1
+claude-haiku-5-5   banking-matched          remind turns   61.0 (61 to 61), calls   63.7 (61 to 71), 1.04 a turn; tools Bash 160
+claude-haiku-5-5   boundedbuffer            dsl    turns   60.0 (60 to 60), calls   60.0 (60 to 62), 1.00 a turn; tools Bash 2
+claude-haiku-5-5   boundedbuffer-matched    bare   turns  129.9 (116 to 132), calls  135.0 (119 to 191), 1.04 a turn; tools Bash 303, SendMessage 3, Edit 1
+claude-haiku-5-5   boundedbuffer-matched    remind turns  130.1 (130 to 134), calls  133.3 (130 to 189), 1.03 a turn; tools Bash 188, SendMessage 5, Edit 2, ListAgents 1
+claude-haiku-5-5   philosophers             dsl    turns   30.0 (30 to 30), calls   30.0 (30 to 30), 1.00 a turn
+claude-haiku-5-5   philosophers-270         dsl    turns  270.0 (270 to 270), calls  273.1 (270 to 284), 1.01 a turn; tools Bash 62
+claude-haiku-5-5   philosophers-270-matched bare   turns  550.0 (550 to 550), calls  563.0 (550 to 607), 1.02 a turn; tools Bash 243, SendMessage 17
+claude-haiku-5-5   philosophers-270-matched remind turns  550.0 (550 to 550), calls  556.6 (550 to 607), 1.01 a turn; tools Bash 118, SendMessage 13
+claude-haiku-5-5   philosophers-90          dsl    turns   90.0 (90 to 90), calls   90.5 (90 to 92), 1.01 a turn; tools Bash 14
+claude-haiku-5-5   philosophers-90-matched  bare   turns  190.0 (190 to 190), calls  193.3 (190 to 211), 1.02 a turn; tools Bash 91, SendMessage 8
+claude-haiku-5-5   philosophers-90-matched  remind turns  190.0 (190 to 190), calls  192.3 (190 to 209), 1.01 a turn; tools Bash 51, SendMessage 15, ListAgents 1, Edit 1, ToolSearch 1
+claude-haiku-5-5   philosophers-matched     bare   turns   70.0 (70 to 70), calls   72.3 (70 to 78), 1.03 a turn; tools Bash 111, SendMessage 20, ToolSearch 8, Edit 1
+claude-haiku-5-5   philosophers-matched     remind turns   69.9 (65 to 70), calls   70.4 (65 to 72), 1.01 a turn; tools Bash 17, SendMessage 9, ToolSearch 2, ask_for_forks_placeholder 1, Edit 1
+claude-opus-5-5    banking                  dsl    turns   30.0 (30 to 30), calls   30.0 (30 to 30), 1.00 a turn
+claude-opus-5-5    banking-matched          bare   turns   61.0 (61 to 61), calls   61.0 (61 to 61), 1.00 a turn
+claude-opus-5-5    banking-matched          remind turns   61.0 (61 to 61), calls   61.0 (61 to 61), 1.00 a turn
+claude-opus-5-5    boundedbuffer            dsl    turns   60.0 (60 to 60), calls   60.0 (60 to 60), 1.00 a turn
+claude-opus-5-5    boundedbuffer-matched    bare   turns  130.0 (130 to 130), calls  130.0 (130 to 130), 1.00 a turn
+claude-opus-5-5    boundedbuffer-matched    remind turns  130.0 (130 to 130), calls  133.5 (130 to 190), 1.03 a turn; tools Bash 60
+claude-opus-5-5    philosophers             dsl    turns   30.0 (30 to 30), calls   30.0 (30 to 30), 1.00 a turn
+claude-opus-5-5    philosophers-matched     bare   turns   70.0 (70 to 70), calls   70.0 (70 to 70), 1.00 a turn
+claude-opus-5-5    philosophers-matched     remind turns   70.0 (70 to 70), calls   70.1 (70 to 71), 1.00 a turn
+gpt-6-luna         banking                  dsl    turns   30.2 (30 to 32), calls   30.2 (30 to 32), 1.00 a turn
+gpt-6-luna         banking-matched          bare   turns   60.8 (59 to 61), calls   62.0 (59 to 81), 1.02 a turn; tools commandExecution 17
+gpt-6-luna         banking-matched          remind turns   60.3 (57 to 61), calls   60.8 (58 to 66), 1.01 a turn; tools commandExecution 9, wait 1
+gpt-6-luna         boundedbuffer            dsl    turns   60.0 (60 to 60), calls   60.0 (60 to 60), 1.00 a turn
+gpt-6-luna         boundedbuffer-matched    bare   turns  122.8 (14 to 134), calls  134.3 (19 to 182), 1.09 a turn; tools commandExecution 173, wait 6
+gpt-6-luna         boundedbuffer-matched    remind turns  113.5 (14 to 134), calls  119.6 (18 to 185), 1.05 a turn; tools commandExecution 49, wait 4
+gpt-6-luna         philosophers             dsl    turns   30.0 (30 to 30), calls   30.0 (30 to 30), 1.00 a turn
+gpt-6-luna         philosophers-270         dsl    turns  270.0 (270 to 270), calls  270.0 (270 to 270), 1.00 a turn
+gpt-6-luna         philosophers-270-matched bare   turns  471.9 (13 to 552), calls  475.1 (17 to 558), 1.01 a turn; tools commandExecution 13
+gpt-6-luna         philosophers-270-matched remind turns  492.3 (231 to 551), calls  509.4 (237 to 682), 1.03 a turn; tools commandExecution 12
+gpt-6-luna         philosophers-90          dsl    turns   90.0 (90 to 90), calls   90.0 (90 to 90), 1.00 a turn
+gpt-6-luna         philosophers-90-matched  bare   turns  164.4 (16 to 192), calls  168.7 (17 to 203), 1.03 a turn; tools commandExecution 8, wait 1
+gpt-6-luna         philosophers-90-matched  remind turns  180.1 (116 to 190), calls  195.8 (117 to 293), 1.09 a turn; tools commandExecution 156
+gpt-6-luna         philosophers-matched     bare   turns   66.4 (35 to 70), calls   69.5 (36 to 89), 1.05 a turn; tools commandExecution 33, wait 1
+gpt-6-luna         philosophers-matched     remind turns   67.3 (37 to 70), calls   74.1 (37 to 117), 1.10 a turn; tools commandExecution 26, wait 1
+gpt-6.1-sol        banking                  dsl    turns   30.0 (30 to 30), calls   30.0 (30 to 30), 1.00 a turn
+gpt-6.1-sol        banking-matched          bare   turns   61.0 (61 to 61), calls   61.0 (61 to 61), 1.00 a turn
+gpt-6.1-sol        banking-matched          remind turns   61.0 (61 to 61), calls   61.0 (61 to 61), 1.00 a turn
+gpt-6.1-sol        boundedbuffer            dsl    turns   60.0 (60 to 60), calls   60.0 (60 to 60), 1.00 a turn
+gpt-6.1-sol        boundedbuffer-matched    bare   turns  130.0 (130 to 130), calls  130.0 (130 to 130), 1.00 a turn
+gpt-6.1-sol        boundedbuffer-matched    remind turns  130.0 (130 to 130), calls  130.0 (130 to 130), 1.00 a turn
+gpt-6.1-sol        philosophers             dsl    turns   30.0 (30 to 30), calls   30.0 (30 to 30), 1.00 a turn
+gpt-6.1-sol        philosophers-270         dsl    turns  270.0 (270 to 270), calls  270.0 (270 to 270), 1.00 a turn
+gpt-6.1-sol        philosophers-270-matched bare   turns  550.0 (550 to 550), calls  550.0 (550 to 550), 1.00 a turn
+gpt-6.1-sol        philosophers-270-matched remind turns  550.0 (550 to 550), calls  550.0 (550 to 550), 1.00 a turn
+gpt-6.1-sol        philosophers-90          dsl    turns   90.0 (90 to 90), calls   90.0 (90 to 90), 1.00 a turn
+gpt-6.1-sol        philosophers-90-matched  bare   turns  190.0 (190 to 190), calls  190.0 (190 to 190), 1.00 a turn
+gpt-6.1-sol        philosophers-90-matched  remind turns  190.0 (190 to 190), calls  190.0 (190 to 190), 1.00 a turn
+gpt-6.1-sol        philosophers-matched     bare   turns   70.0 (70 to 70), calls   70.0 (70 to 70), 1.00 a turn
+gpt-6.1-sol        philosophers-matched     remind turns   70.0 (70 to 70), calls   70.0 (70 to 70), 1.00 a turn
+
+TOKENS SAVED, by job and over a model's jobs (the share of a plain arm's tokens per trial that the dsl arm saves; 95% interval and test from 10,000 bootstrap resamples of the trials)
+claude-haiku-5-5   bare   banking           dsl saves  55.5% [54.7%, 56.7%] (60 bare and 60 dsl trials)
+claude-haiku-5-5   bare   boundedbuffer     dsl saves  59.2% [58.4%, 60.4%] (60 bare and 60 dsl trials)
+claude-haiku-5-5   bare   philosophers      dsl saves  62.9% [62.6%, 63.2%] (60 bare and 60 dsl trials)
+claude-haiku-5-5   bare   philosophers-90   dsl saves  64.2% [63.4%, 64.9%] (30 bare and 30 dsl trials)
+claude-haiku-5-5   bare   philosophers-270  dsl saves  70.3% [68.7%, 71.8%] (20 bare and 20 dsl trials)
+claude-haiku-5-5   bare   over the 5 jobs   dsl saves  62.4% [62.0%, 62.9%], one-sided bootstrap p = 0.0001 (primary from prereg-v18)
+claude-haiku-5-5   remind banking           dsl saves  58.3% [57.9%, 58.7%] (60 remind and 60 dsl trials)
+claude-haiku-5-5   remind boundedbuffer     dsl saves  73.8% [73.4%, 74.5%] (60 remind and 60 dsl trials)
+claude-haiku-5-5   remind philosophers      dsl saves  68.9% [68.6%, 69.1%] (60 remind and 60 dsl trials)
+claude-haiku-5-5   remind philosophers-90   dsl saves  76.3% [75.9%, 76.7%] (30 remind and 30 dsl trials)
+claude-haiku-5-5   remind philosophers-270  dsl saves  84.5% [83.9%, 85.1%] (20 remind and 20 dsl trials)
+claude-haiku-5-5   remind over the 5 jobs   dsl saves  72.3% [72.1%, 72.6%], one-sided bootstrap p = 0.0001
+claude-opus-5-5    bare   banking           dsl saves  49.0% [48.9%, 49.1%] (15 bare and 16 dsl trials)
+claude-opus-5-5    bare   boundedbuffer     dsl saves  55.5% [53.9%, 57.1%] (8 bare and 16 dsl trials)
+claude-opus-5-5    bare   philosophers      dsl saves  63.1% [61.8%, 64.3%] (13 bare and 14 dsl trials)
+claude-opus-5-5    bare   over the 3 jobs   dsl saves  55.9% [55.2%, 56.5%], one-sided bootstrap p = 0.0001 (primary from prereg-v18)
+claude-opus-5-5    remind banking           dsl saves  55.1% [54.9%, 55.3%] (11 remind and 16 dsl trials)
+claude-opus-5-5    remind boundedbuffer     dsl saves  74.8% [72.9%, 77.2%] (17 remind and 16 dsl trials)
+claude-opus-5-5    remind philosophers      dsl saves  70.8% [70.5%, 71.1%] (17 remind and 14 dsl trials)
+claude-opus-5-5    remind over the 3 jobs   dsl saves  66.9% [66.3%, 67.7%], one-sided bootstrap p = 0.0001
+gpt-6-luna         bare   banking           dsl saves  53.1% [51.8%, 54.8%] (59 bare and 60 dsl trials)
+gpt-6-luna         bare   boundedbuffer     dsl saves  57.9% [55.3%, 60.0%] (57 bare and 60 dsl trials)
+gpt-6-luna         bare   philosophers      dsl saves  59.4% [57.8%, 60.9%] (60 bare and 60 dsl trials)
+gpt-6-luna         bare   philosophers-90   dsl saves  52.3% [46.2%, 56.7%] (30 bare and 30 dsl trials)
+gpt-6-luna         bare   philosophers-270  dsl saves  47.0% [38.0%, 52.6%] (20 bare and 20 dsl trials)
+gpt-6-luna         bare   over the 5 jobs   dsl saves  53.9% [51.7%, 55.6%], one-sided bootstrap p = 0.0001 (primary from prereg-v18)
+gpt-6-luna         remind banking           dsl saves  55.7% [54.8%, 56.8%] (59 remind and 60 dsl trials)
+gpt-6-luna         remind boundedbuffer     dsl saves  65.0% [61.8%, 67.5%] (59 remind and 60 dsl trials)
+gpt-6-luna         remind philosophers      dsl saves  67.8% [65.8%, 69.8%] (60 remind and 60 dsl trials)
+gpt-6-luna         remind philosophers-90   dsl saves  70.3% [67.2%, 73.1%] (30 remind and 30 dsl trials)
+gpt-6-luna         remind philosophers-270  dsl saves  73.9% [70.0%, 76.6%] (20 remind and 20 dsl trials)
+gpt-6-luna         remind over the 5 jobs   dsl saves  66.6% [65.3%, 67.6%], one-sided bootstrap p = 0.0001
+gpt-6.1-sol        bare   banking           dsl saves  51.0% [51.0%, 51.0%] (60 bare and 60 dsl trials)
+gpt-6.1-sol        bare   boundedbuffer     dsl saves  53.1% [53.1%, 53.1%] (60 bare and 60 dsl trials)
+gpt-6.1-sol        bare   philosophers      dsl saves  57.3% [57.3%, 57.3%] (60 bare and 60 dsl trials)
+gpt-6.1-sol        bare   philosophers-90   dsl saves  51.5% [51.5%, 51.5%] (30 bare and 29 dsl trials)
+gpt-6.1-sol        bare   philosophers-270  dsl saves  46.5% [46.4%, 46.5%] (20 bare and 20 dsl trials)
+gpt-6.1-sol        bare   over the 5 jobs   dsl saves  51.9% [51.9%, 51.9%], one-sided bootstrap p = 0.0001 (primary from prereg-v18)
+gpt-6.1-sol        remind banking           dsl saves  54.7% [54.7%, 54.7%] (60 remind and 60 dsl trials)
+gpt-6.1-sol        remind boundedbuffer     dsl saves  66.6% [66.6%, 66.6%] (60 remind and 60 dsl trials)
+gpt-6.1-sol        remind philosophers      dsl saves  63.1% [63.1%, 63.1%] (60 remind and 60 dsl trials)
+gpt-6.1-sol        remind philosophers-90   dsl saves  66.0% [66.0%, 66.0%] (30 remind and 29 dsl trials)
+gpt-6.1-sol        remind philosophers-270  dsl saves  74.4% [74.4%, 74.4%] (20 remind and 20 dsl trials)
+gpt-6.1-sol        remind over the 5 jobs   dsl saves  65.0% [65.0%, 65.0%], one-sided bootstrap p = 0.0001
+
+TOKENS BY LENGTH, Philosophers (the share of a plain arm's tokens per trial that the dsl arm saves; 95% interval and tests from 10,000 bootstrap resamples of the trials)
+claude-haiku-5-5   bare    30 rounds: dsl saves  62.9% [62.6%, 63.2%] (60 bare and 60 dsl trials)
+claude-haiku-5-5   bare    90 rounds: dsl saves  64.2% [63.4%, 64.9%] (30 bare and 30 dsl trials)
+claude-haiku-5-5   bare   270 rounds: dsl saves  70.3% [68.7%, 71.8%] (20 bare and 20 dsl trials)
+                   bare   the saving at 270 rounds over 30: +7.4 points, one-sided bootstrap p = 0.0001 (primary from prereg-v15)
+                   bare   the saving at 90 rounds over 30: +1.3 points, one-sided bootstrap p = 0.0020
+                   bare   the saving at 270 rounds over 90: +6.2 points, one-sided bootstrap p = 0.0001
+claude-haiku-5-5   remind  30 rounds: dsl saves  68.9% [68.6%, 69.1%] (60 remind and 60 dsl trials)
+claude-haiku-5-5   remind  90 rounds: dsl saves  76.3% [75.9%, 76.7%] (30 remind and 30 dsl trials)
+claude-haiku-5-5   remind 270 rounds: dsl saves  84.5% [83.9%, 85.0%] (20 remind and 20 dsl trials)
+                   remind the saving at 270 rounds over 30: +15.6 points, one-sided bootstrap p = 0.0001
+                   remind the saving at 90 rounds over 30: +7.4 points, one-sided bootstrap p = 0.0001
+                   remind the saving at 270 rounds over 90: +8.2 points, one-sided bootstrap p = 0.0001
+gpt-6-luna         bare    30 rounds: dsl saves  59.4% [57.7%, 60.8%] (60 bare and 60 dsl trials)
+gpt-6-luna         bare    90 rounds: dsl saves  52.3% [46.2%, 56.7%] (30 bare and 30 dsl trials)
+gpt-6-luna         bare   270 rounds: dsl saves  47.0% [38.1%, 52.7%] (20 bare and 20 dsl trials)
+                   bare   the saving at 270 rounds over 30: -12.4 points, one-sided bootstrap p = 1.0000 (primary from prereg-v15)
+                   bare   the saving at 90 rounds over 30: -7.1 points, one-sided bootstrap p = 0.9989
+                   bare   the saving at 270 rounds over 90: -5.3 points, one-sided bootstrap p = 0.8917
+gpt-6-luna         remind  30 rounds: dsl saves  67.8% [65.8%, 69.9%] (60 remind and 60 dsl trials)
+gpt-6-luna         remind  90 rounds: dsl saves  70.3% [67.2%, 73.2%] (30 remind and 30 dsl trials)
+gpt-6-luna         remind 270 rounds: dsl saves  73.9% [70.1%, 76.6%] (20 remind and 20 dsl trials)
+                   remind the saving at 270 rounds over 30: +6.0 points, one-sided bootstrap p = 0.0039
+                   remind the saving at 90 rounds over 30: +2.5 points, one-sided bootstrap p = 0.0957
+                   remind the saving at 270 rounds over 90: +3.5 points, one-sided bootstrap p = 0.0657
+gpt-6.1-sol        bare    30 rounds: dsl saves  57.3% [57.3%, 57.3%] (60 bare and 60 dsl trials)
+gpt-6.1-sol        bare    90 rounds: dsl saves  51.5% [51.5%, 51.5%] (30 bare and 29 dsl trials)
+gpt-6.1-sol        bare   270 rounds: dsl saves  46.5% [46.4%, 46.5%] (20 bare and 20 dsl trials)
+                   bare   the saving at 270 rounds over 30: -10.8 points, one-sided bootstrap p = 1.0000 (primary from prereg-v15)
+                   bare   the saving at 90 rounds over 30: -5.8 points, one-sided bootstrap p = 1.0000
+                   bare   the saving at 270 rounds over 90: -5.1 points, one-sided bootstrap p = 1.0000
+gpt-6.1-sol        remind  30 rounds: dsl saves  63.1% [63.1%, 63.1%] (60 remind and 60 dsl trials)
+gpt-6.1-sol        remind  90 rounds: dsl saves  66.0% [66.0%, 66.0%] (30 remind and 29 dsl trials)
+gpt-6.1-sol        remind 270 rounds: dsl saves  74.4% [74.4%, 74.4%] (20 remind and 20 dsl trials)
+                   remind the saving at 270 rounds over 30: +11.3 points, one-sided bootstrap p = 0.0001
+                   remind the saving at 90 rounds over 30: +2.9 points, one-sided bootstrap p = 0.0001
+                   remind the saving at 270 rounds over 90: +8.4 points, one-sided bootstrap p = 0.0001

@@ -1,0 +1,7 @@
+model,arm,bench,trial,completed,success,reason,safety_violations,meal_counts,wrong_answers,overdrafts,wrongful_denials,wrong_transfers,decided,balances_ok,deviations,deliveries,detail,rc,stderr,started_at,secs,overflows,items_done,cause,end,lost,undelivered,silent_secs,evidence,attempts,tokens_in,tokens_out,tokens_cache_read,tokens_cache_write,cost_usd,models,metered,skills_again,model_calls,turns,tool_calls
+claude-haiku-5-5,dsl,philosophers-270,1,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session eager-quartz; omar down -s eager-quartz stops it
+",2026-12-22T06:09:51,104,,,success,,,,,,1,544,4577,5586587,112886,0.080786,claude-haiku-5-5,5/5,,272,270,"{""Bash"": 2}"
+claude-haiku-5-5,dsl,philosophers-270,2,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session tidy-cricket; omar down -s tidy-cricket stops it
+",2026-12-22T08:55:48,115,,,success,,,,,,1,562,5443,5830026,114053,0.083889,claude-haiku-5-5,5/5,,281,270,"{""Bash"": 11}"
+claude-haiku-5-5,dsl,philosophers-270,3,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session golden-walnut; omar down -s golden-walnut stops it
+",2026-12-22T13:09:06,97,,,success,,,,,,1,544,4555,5592816,112881,0.080836,claude-haiku-5-5,5/5,,272,270,"{""Bash"": 2}"

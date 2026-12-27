@@ -1,0 +1,51 @@
+model,arm,bench,trial,completed,success,reason,safety_violations,meal_counts,wrong_answers,overdrafts,wrongful_denials,wrong_transfers,decided,balances_ok,deviations,deliveries,detail,rc,stderr,started_at,secs,overflows,items_done,cause,end,lost,undelivered,silent_secs,evidence,attempts,tokens_in,tokens_out,tokens_cache_read,tokens_cache_write,cost_usd,models,metered,skills_again,model_calls,turns,tool_calls
+claude-haiku-5-5,dsl,boundedbuffer,1,True,True,,0,,0,,,,,,0,,,0,"Started session mellow-toast; omar down -s mellow-toast stops it
+",2026-12-22T05:08:39,22,0,30,success,,,,,,1,120,2208,860807,56500,0.021024,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,2,True,True,,0,,0,,,,,,0,,,0,"Started session clever-pepper; omar down -s clever-pepper stops it
+",2026-12-22T05:21:13,23,0,30,success,,,,,,1,120,1947,858438,56210,0.020812,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,3,True,True,,0,,0,,,,,,0,,,0,"Started session gentle-rocket; omar down -s gentle-rocket stops it
+",2026-12-22T05:22:12,22,0,30,success,,,,,,1,120,1883,859087,56230,0.02079,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,4,True,True,,0,,0,,,,,,0,,,0,"Started session sleek-walnut; omar down -s sleek-walnut stops it
+",2026-12-22T05:25:08,22,0,30,success,,,,,,1,120,1981,859125,56289,0.020852,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,5,True,True,,0,,0,,,,,,0,,,0,"Started session rapid-panda; omar down -s rapid-panda stops it
+",2026-12-22T06:19:57,22,0,30,success,,,,,,1,120,2051,860063,56376,0.020913,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,6,True,True,,0,,0,,,,,,0,,,0,"Started session quiet-heron; omar down -s quiet-heron stops it
+",2026-12-22T06:33:10,22,0,30,success,,,,,,1,120,1858,858646,56176,0.020763,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,7,True,True,,0,,0,,,,,,0,,,0,"Started session shiny-piano; omar down -s shiny-piano stops it
+",2026-12-22T06:33:35,22,0,30,success,,,,,,1,120,1920,858838,56212,0.020803,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,8,True,True,,0,,0,,,,,,0,,,0,"Started session zesty-pepper; omar down -s zesty-pepper stops it
+",2026-12-22T06:39:58,23,0,30,success,,,,,,1,120,2061,860240,56379,0.020921,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,9,True,True,,0,,0,,,,,,0,,,0,"Started session snappy-cricket; omar down -s snappy-cricket stops it
+",2026-12-22T06:52:11,22,0,30,success,,,,,,1,120,2099,861340,56467,0.020968,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,10,True,True,,0,,0,,,,,,0,,,0,"Started session jolly-otter; omar down -s jolly-otter stops it
+",2026-12-22T06:53:47,23,0,30,success,,,,,,1,120,2306,862070,56609,0.021108,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,11,True,True,,0,,0,,,,,,0,,,0,"Started session rapid-maple; omar down -s rapid-maple stops it
+",2026-12-22T07:09:59,22,0,30,success,,,,,,1,120,2010,859788,56328,0.02088,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,12,True,True,,0,,0,,,,,,0,,,0,"Started session clever-willow; omar down -s clever-willow stops it
+",2026-12-22T07:10:24,22,0,30,success,,,,,,1,120,2047,859642,56331,0.020898,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,13,True,True,,0,,0,,,,,,0,,,0,"Started session eager-saffron; omar down -s eager-saffron stops it
+",2026-12-22T07:55:41,23,0,30,success,,,,,,1,120,1962,858863,56261,0.020834,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,14,True,True,,0,,0,,,,,,0,,,0,"Started session daring-otter; omar down -s daring-otter stops it
+",2026-12-22T07:59:48,22,0,30,success,,,,,,1,120,1948,859254,56248,0.020828,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,15,True,True,,0,,0,,,,,,0,,,0,"Started session amber-noodle; omar down -s amber-noodle stops it
+",2026-12-22T08:19:28,22,0,30,success,,,,,,1,120,2138,860632,56445,0.020976,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,16,True,True,,0,,0,,,,,,0,,,0,"Started session wise-meadow; omar down -s wise-meadow stops it
+",2026-12-22T08:32:13,22,0,30,success,,,,,,1,120,1969,858812,56232,0.020831,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,17,True,True,,0,,0,,,,,,0,,,0,"Started session gentle-bagel; omar down -s gentle-bagel stops it
+",2026-12-22T08:52:23,22,0,30,success,,,,,,1,120,1913,859220,56232,0.020807,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,18,True,True,,0,,0,,,,,,0,,,0,"Started session warm-falcon; omar down -s warm-falcon stops it
+",2026-12-22T08:59:15,23,0,30,success,,,,,,1,120,1721,857209,56000,0.020645,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,19,True,True,,0,,0,,,,,,0,,,0,"Started session wise-willow; omar down -s wise-willow stops it
+",2026-12-22T09:00:58,25,0,30,success,,,,,,1,120,2173,860723,56450,0.020996,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,20,True,True,,0,,0,,,,,,0,,,0,"Started session rosy-badger; omar down -s rosy-badger stops it
+",2026-12-22T09:31:57,23,0,30,success,,,,,,1,120,2045,860488,56387,0.020917,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,21,True,True,,0,,0,,,,,,0,,,0,"Started session gentle-bagel; omar down -s gentle-bagel stops it
+",2026-12-22T10:00:25,24,0,30,success,,,,,,1,120,2194,861177,56469,0.021015,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,22,True,True,,0,,0,,,,,,0,,,0,"Started session silent-sparrow; omar down -s silent-sparrow stops it
+",2026-12-22T10:14:23,23,0,30,success,,,,,,1,120,2208,861338,56509,0.021031,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,23,True,True,,0,,0,,,,,,0,,,0,"Started session gentle-quartz; omar down -s gentle-quartz stops it
+",2026-12-22T10:17:27,22,0,30,success,,,,,,1,120,2028,859360,56319,0.020883,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,24,True,True,,0,,0,,,,,,0,,,0,"Started session sunny-meadow; omar down -s sunny-meadow stops it
+",2026-12-22T10:52:53,22,0,30,success,,,,,,1,120,2134,860677,56444,0.020975,claude-haiku-5-5,5/5,,60,60,
+claude-haiku-5-5,dsl,boundedbuffer,25,True,True,,0,,0,,,,,,0,,,0,"Started session tidy-harbor; omar down -s tidy-harbor stops it
+",2026-12-22T11:01:49,23,0,30,success,,,,,,1,120,1829,858371,56169,0.020744,claude-haiku-5-5,5/5,,60,60,

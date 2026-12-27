@@ -1,0 +1,29 @@
+model,arm,bench,trial,completed,success,reason,safety_violations,meal_counts,wrong_answers,overdrafts,wrongful_denials,wrong_transfers,decided,balances_ok,deviations,deliveries,detail,rc,stderr,started_at,secs,overflows,items_done,cause,end,lost,undelivered,silent_secs,evidence,attempts,tokens_in,tokens_out,tokens_cache_read,tokens_cache_write,cost_usd,models,metered,skills_again,model_calls,turns,tool_calls
+claude-opus-5-5,dsl,philosophers,1,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session merry-violet; omar down -s merry-violet stops it
+",2026-12-22T05:10:31,18,,,success,,,,,,1,110,390,356560,40048,0.399936,claude-opus-5-5,5/5,,30,30,
+claude-opus-5-5,dsl,philosophers,2,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session rosy-lantern; omar down -s rosy-lantern stops it
+",2026-12-22T05:41:06,19,,,success,,,,,,1,110,390,356580,40052,0.399972,claude-opus-5-5,5/5,,30,30,
+claude-opus-5-5,dsl,philosophers,3,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session crisp-piano; omar down -s crisp-piano stops it
+",2026-12-22T05:48:47,18,,,success,,,,,,1,110,390,356585,40053,0.399981,claude-opus-5-5,5/5,,30,30,
+claude-opus-5-5,dsl,philosophers,4,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session eager-orbit; omar down -s eager-orbit stops it
+",2026-12-22T05:51:48,18,,,success,,,,,,1,110,390,356725,40081,0.400233,claude-opus-5-5,5/5,,30,30,
+claude-opus-5-5,dsl,philosophers,5,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session vivid-noodle; omar down -s vivid-noodle stops it
+",2026-12-22T06:14:40,21,,,success,,,,,,1,110,390,356850,40106,0.400458,claude-opus-5-5,5/5,,30,30,
+claude-opus-5-5,dsl,philosophers,6,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session clever-toast; omar down -s clever-toast stops it
+",2026-12-22T06:16:15,19,,,success,,,,,,1,110,390,356545,40045,0.399909,claude-opus-5-5,5/5,,30,30,
+claude-opus-5-5,dsl,philosophers,7,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session proud-violet; omar down -s proud-violet stops it
+",2026-12-22T06:54:01,19,,,success,,,,,,1,110,390,356535,40043,0.399891,claude-opus-5-5,5/5,,30,30,
+claude-opus-5-5,dsl,philosophers,8,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session brisk-willow; omar down -s brisk-willow stops it
+",2026-12-22T07:34:46,33,,,success,,,,,,1,110,390,356725,40081,0.400233,claude-opus-5-5,5/5,,30,30,
+claude-opus-5-5,dsl,philosophers,9,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session warm-otter; omar down -s warm-otter stops it
+",2026-12-22T07:35:23,33,,,success,,,,,,1,110,390,356470,40030,0.399774,claude-opus-5-5,5/5,,30,30,
+claude-opus-5-5,dsl,philosophers,10,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session sleek-maple; omar down -s sleek-maple stops it
+",2026-12-22T07:37:04,33,,,success,,,,,,1,110,390,356495,40035,0.399819,claude-opus-5-5,5/5,,30,30,
+claude-opus-5-5,dsl,philosophers,11,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session witty-pixel; omar down -s witty-pixel stops it
+",2026-12-22T07:37:42,32,,,success,,,,,,1,110,390,356770,40090,0.400314,claude-opus-5-5,5/5,,30,30,
+claude-opus-5-5,dsl,philosophers,12,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session snappy-willow; omar down -s snappy-willow stops it
+",2026-12-22T07:43:09,32,,,success,,,,,,1,110,390,356610,40058,0.400026,claude-opus-5-5,5/5,,30,30,
+claude-opus-5-5,dsl,philosophers,13,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session swift-topaz; omar down -s swift-topaz stops it
+",2026-12-22T08:04:15,34,,,success,,,,,,1,110,390,356600,40056,0.400008,claude-opus-5-5,5/5,,30,30,
+claude-opus-5-5,dsl,philosophers,14,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session happy-willow; omar down -s happy-willow stops it
+",2026-12-22T08:33:09,35,,,success,,,,,,1,110,390,356730,40082,0.400242,claude-opus-5-5,5/5,,30,30,

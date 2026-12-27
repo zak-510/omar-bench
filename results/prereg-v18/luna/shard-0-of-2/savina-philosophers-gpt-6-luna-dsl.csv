@@ -1,0 +1,61 @@
+model,arm,bench,trial,completed,success,reason,safety_violations,meal_counts,wrong_answers,overdrafts,wrongful_denials,wrong_transfers,decided,balances_ok,deviations,deliveries,detail,rc,stderr,started_at,secs,overflows,items_done,cause,end,lost,undelivered,silent_secs,evidence,attempts,tokens_in,tokens_out,tokens_cache_read,tokens_cache_write,cost_usd,models,metered,skills_again,model_calls,turns,tool_calls
+gpt-6-luna,dsl,philosophers,1,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session silent-bagel; omar down -s silent-bagel stops it
+",2026-12-22T14:44:55,33,,,success,,,,,,1,27284,341,394334,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,2,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session nimble-dolphin; omar down -s nimble-dolphin stops it
+",2026-12-22T15:52:44,153,,,success,,,,,,1,15954,371,405954,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,3,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session clever-quartz; omar down -s clever-quartz stops it
+",2026-12-22T15:55:18,47,,,success,,,,,,1,15944,381,405907,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,4,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session happy-otter; omar down -s happy-otter stops it
+",2026-12-22T16:05:47,38,,,success,,,,,,1,15894,343,405728,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,5,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session quiet-noodle; omar down -s quiet-noodle stops it
+",2026-12-22T19:44:05,93,,,success,,,,,,1,15892,353,405679,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,6,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session jolly-rocket; omar down -s jolly-rocket stops it
+",2026-12-22T20:47:52,58,,,success,,,,,,1,15885,330,405735,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,7,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session tidy-yak; omar down -s tidy-yak stops it
+",2026-12-22T22:05:08,37,,,success,,,,,,1,15883,364,405603,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,8,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session amber-orbit; omar down -s amber-orbit stops it
+",2026-12-22T22:05:46,49,,,success,,,,,,1,15913,386,405690,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,9,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session plucky-violet; omar down -s plucky-violet stops it
+",2026-12-23T01:25:33,55,,,success,,,,,,1,15889,330,405755,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,10,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session gentle-pixel; omar down -s gentle-pixel stops it
+",2026-12-23T03:00:35,49,,,success,,,,,,1,15908,365,405734,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,11,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session sunny-olive; omar down -s sunny-olive stops it
+",2026-12-23T04:04:38,30,,,success,,,,,,1,15926,343,405875,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,12,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session amber-tiger; omar down -s amber-tiger stops it
+",2026-12-23T04:45:18,22,,,success,,,,,,1,15883,352,405637,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,13,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session golden-meadow; omar down -s golden-meadow stops it
+",2026-12-23T05:04:00,37,,,success,,,,,,1,15872,341,405626,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,14,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session merry-olive; omar down -s merry-olive stops it
+",2026-12-23T05:35:53,25,,,success,,,,,,1,15939,392,405792,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,15,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session lively-orbit; omar down -s lively-orbit stops it
+",2026-12-27T01:48:12,36,,,success,,,,,,1,15256,345,406415,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,16,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session daring-otter; omar down -s daring-otter stops it
+",2026-12-27T02:38:27,55,,,success,,,,,,1,15304,405,406474,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,17,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session quiet-rocket; omar down -s quiet-rocket stops it
+",2026-12-27T02:39:24,52,,,success,,,,,,1,15259,352,406346,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,18,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session witty-willow; omar down -s witty-willow stops it
+",2026-12-27T02:50:09,58,,,success,,,,,,1,15287,388,406398,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,19,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session zippy-pepper; omar down -s zippy-pepper stops it
+",2026-12-27T04:58:00,36,,,success,,,,,,1,15259,344,406431,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,20,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session rapid-toast; omar down -s rapid-toast stops it
+",2026-12-27T07:21:00,23,,,success,,,,,,1,15214,351,406128,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,21,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session lively-falcon; omar down -s lively-falcon stops it
+",2026-12-27T10:18:48,50,,,success,,,,,,1,15291,368,406534,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,22,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session brisk-violet; omar down -s brisk-violet stops it
+",2026-12-27T10:19:40,59,,,success,,,,,,1,15249,330,406395,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,23,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session humble-tiger; omar down -s humble-tiger stops it
+",2026-12-27T12:13:33,26,,,success,,,,,,1,15265,330,406475,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,24,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session jolly-otter; omar down -s jolly-otter stops it
+",2026-12-27T12:54:48,25,,,success,,,,,,1,15311,356,406646,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,25,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session vivid-saffron; omar down -s vivid-saffron stops it
+",2026-12-27T13:36:08,25,,,success,,,,,,1,15273,330,406515,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,26,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session zippy-zephyr; omar down -s zippy-zephyr stops it
+",2026-12-27T13:50:25,25,,,success,,,,,,1,15221,330,406255,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,27,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session mighty-heron; omar down -s mighty-heron stops it
+",2026-12-27T13:58:21,24,,,success,,,,,,1,15245,330,406375,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,28,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session clever-tulip; omar down -s clever-tulip stops it
+",2026-12-27T14:11:42,24,,,success,,,,,,1,15273,330,406515,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,29,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session rapid-tiger; omar down -s rapid-tiger stops it
+",2026-12-27T14:20:43,28,,,success,,,,,,1,15237,330,406335,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,philosophers,30,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session golden-pixel; omar down -s golden-pixel stops it
+",2026-12-27T14:25:06,30,,,success,,,,,,1,15253,342,406403,0,,gpt-6-luna,5/5,,30,30,

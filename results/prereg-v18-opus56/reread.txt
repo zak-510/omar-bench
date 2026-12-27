@@ -1,0 +1,14 @@
+model              job                       arm     runs  failed  failed, reread
+claude-opus-5-6    banking                   dsl       20       0               0
+claude-opus-5-6    banking-matched           bare      20       0               0
+claude-opus-5-6    banking-matched           remind    20       0               0
+claude-opus-5-6    boundedbuffer             dsl       20       0               0
+claude-opus-5-6    boundedbuffer-matched     bare      20       0               0
+claude-opus-5-6    boundedbuffer-matched     remind    20       0               0
+claude-opus-5-6    philosophers              dsl       20       0               0
+claude-opus-5-6    philosophers-matched      bare      20       0               0
+claude-opus-5-6    philosophers-matched      remind    20       0               0
+claude-opus-5-6 bare vs dsl, the 30-round jobs, as registered: 0/60 vs 0/60, one-sided exact p = 1
+claude-opus-5-6 bare vs dsl, the 30-round jobs, reread: 0/60 vs 0/60, one-sided exact p = 1
+claude-opus-5-6 remind vs dsl, the 30-round jobs, as registered: 0/60 vs 0/60, one-sided exact p = 1
+claude-opus-5-6 remind vs dsl, the 30-round jobs, reread: 0/60 vs 0/60, one-sided exact p = 1

@@ -1,0 +1,25 @@
+model,arm,bench,trial,completed,success,reason,safety_violations,meal_counts,wrong_answers,overdrafts,wrongful_denials,wrong_transfers,decided,balances_ok,deviations,deliveries,detail,rc,stderr,started_at,secs,overflows,items_done,cause,end,lost,undelivered,silent_secs,evidence,attempts,tokens_in,tokens_out,tokens_cache_read,tokens_cache_write,cost_usd,models,metered,skills_again,model_calls,turns,tool_calls
+gpt-6.1-sol,dsl,philosophers-90,1,True,True,,0,"18,18,18,18,18",0,,,,,,0,,,0,"Started session happy-toast; omar down -s happy-toast stops it
+",2026-12-22T12:49:20,88,,,success,,,,,,1,27632,990,1406554,0,,gpt-6.1-sol,5/5,,90,90,
+gpt-6.1-sol,dsl,philosophers-90,2,True,True,,0,"18,18,18,18,18",0,,,,,,0,,,0,"Started session daring-falcon; omar down -s daring-falcon stops it
+",2026-12-22T13:41:59,127,,,success,,,,,,1,27684,990,1407438,0,,gpt-6.1-sol,5/5,,90,90,
+gpt-6.1-sol,dsl,philosophers-90,3,True,True,,0,"18,18,18,18,18",0,,,,,,0,,,0,"Started session swift-willow; omar down -s swift-willow stops it
+",2026-12-22T17:16:35,135,,,success,,,,,,1,27692,990,1407574,0,,gpt-6.1-sol,5/5,,90,90,
+gpt-6.1-sol,dsl,philosophers-90,4,True,True,,0,"18,18,18,18,18",0,,,,,,0,,,0,"Started session clever-zebra; omar down -s clever-zebra stops it
+",2026-12-22T20:50:18,108,,,success,,,,,,1,27684,990,1407438,0,,gpt-6.1-sol,5/5,,90,90,
+gpt-6.1-sol,dsl,philosophers-90,5,True,True,,0,"18,18,18,18,18",0,,,,,,0,,,0,"Started session daring-bagel; omar down -s daring-bagel stops it
+",2026-12-22T22:54:31,145,,,success,,,,,,1,27680,990,1407370,0,,gpt-6.1-sol,5/5,,90,90,
+gpt-6.1-sol,dsl,philosophers-90,6,True,True,,0,"18,18,18,18,18",0,,,,,,0,,,0,"Started session wise-violet; omar down -s wise-violet stops it
+",2026-12-23T01:02:46,166,,,success,,,,,,1,27724,990,1408118,0,,gpt-6.1-sol,5/5,,90,90,
+gpt-6.1-sol,dsl,philosophers-90,7,True,True,,0,"18,18,18,18,18",0,,,,,,0,,,0,"Started session calm-zephyr; omar down -s calm-zephyr stops it
+",2026-12-23T04:34:46,114,,,success,,,,,,1,27660,990,1407030,0,,gpt-6.1-sol,5/5,,90,90,
+gpt-6.1-sol,dsl,philosophers-90,8,True,True,,0,"18,18,18,18,18",0,,,,,,0,,,0,"Started session happy-cricket; omar down -s happy-cricket stops it
+",2026-12-27T00:59:50,256,,,success,,,,,,1,27676,990,1407302,0,,gpt-6.1-sol,5/5,,90,90,
+gpt-6.1-sol,dsl,philosophers-90,9,True,True,,0,"18,18,18,18,18",0,,,,,,0,,,0,"Started session brisk-zephyr; omar down -s brisk-zephyr stops it
+",2026-12-27T01:45:56,120,,,success,,,,,,1,27696,990,1407642,0,,gpt-6.1-sol,5/5,,90,90,
+gpt-6.1-sol,dsl,philosophers-90,10,True,True,,0,"18,18,18,18,18",0,,,,,,0,,,0,"Started session daring-willow; omar down -s daring-willow stops it
+",2026-12-27T04:19:25,117,,,success,,,,,,1,27680,990,1407370,0,,gpt-6.1-sol,5/5,,90,90,
+gpt-6.1-sol,dsl,philosophers-90,11,True,True,,0,"18,18,18,18,18",0,,,,,,0,,,0,"Started session shiny-beacon; omar down -s shiny-beacon stops it
+",2026-12-27T06:24:11,86,,,success,,,,,,1,27668,990,1407166,0,,gpt-6.1-sol,5/5,,90,90,
+gpt-6.1-sol,dsl,philosophers-90,12,True,True,,0,"18,18,18,18,18",0,,,,,,0,,,0,"Started session nimble-comet; omar down -s nimble-comet stops it
+",2026-12-27T07:56:28,171,,,success,,,,,,1,27672,990,1407234,0,,gpt-6.1-sol,5/5,,90,90,

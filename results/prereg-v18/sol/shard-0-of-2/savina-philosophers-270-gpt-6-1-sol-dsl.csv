@@ -1,0 +1,21 @@
+model,arm,bench,trial,completed,success,reason,safety_violations,meal_counts,wrong_answers,overdrafts,wrongful_denials,wrong_transfers,decided,balances_ok,deviations,deliveries,detail,rc,stderr,started_at,secs,overflows,items_done,cause,end,lost,undelivered,silent_secs,evidence,attempts,tokens_in,tokens_out,tokens_cache_read,tokens_cache_write,cost_usd,models,metered,skills_again,model_calls,turns,tool_calls
+gpt-6.1-sol,dsl,philosophers-270,1,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session mellow-zinnia; omar down -s mellow-zinnia stops it
+",2026-12-22T20:12:31,381,,,success,,,,,,1,64204,2970,5212082,0,,gpt-6.1-sol,5/5,,270,270,
+gpt-6.1-sol,dsl,philosophers-270,2,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session golden-harbor; omar down -s golden-harbor stops it
+",2026-12-22T23:24:47,412,,,success,,,,,,1,64220,2970,5212930,0,,gpt-6.1-sol,5/5,,270,270,
+gpt-6.1-sol,dsl,philosophers-270,3,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session snappy-pebble; omar down -s snappy-pebble stops it
+",2026-12-23T04:25:51,389,,,success,,,,,,1,64236,2970,5213778,0,,gpt-6.1-sol,5/5,,270,270,
+gpt-6.1-sol,dsl,philosophers-270,4,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session witty-yak; omar down -s witty-yak stops it
+",2026-12-23T04:51:30,415,,,success,,,,,,1,64184,2970,5211022,0,,gpt-6.1-sol,5/5,,270,270,
+gpt-6.1-sol,dsl,philosophers-270,5,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session fancy-harbor; omar down -s fancy-harbor stops it
+",2026-12-27T05:56:45,261,,,success,,,,,,1,64236,2970,5213778,0,,gpt-6.1-sol,5/5,,270,270,
+gpt-6.1-sol,dsl,philosophers-270,6,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session lively-orbit; omar down -s lively-orbit stops it
+",2026-12-27T08:20:02,289,,,success,,,,,,1,64224,2970,5213142,0,,gpt-6.1-sol,5/5,,270,270,
+gpt-6.1-sol,dsl,philosophers-270,7,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session noble-violet; omar down -s noble-violet stops it
+",2026-12-27T10:07:20,327,,,success,,,,,,1,64196,2970,5211658,0,,gpt-6.1-sol,5/5,,270,270,
+gpt-6.1-sol,dsl,philosophers-270,8,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session silent-orbit; omar down -s silent-orbit stops it
+",2026-12-27T10:16:27,389,,,success,,,,,,1,64176,2970,5210598,0,,gpt-6.1-sol,5/5,,270,270,
+gpt-6.1-sol,dsl,philosophers-270,9,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session rapid-willow; omar down -s rapid-willow stops it
+",2026-12-27T10:34:57,422,,,success,,,,,,1,64208,2970,5212294,0,,gpt-6.1-sol,5/5,,270,270,
+gpt-6.1-sol,dsl,philosophers-270,10,True,True,,0,"54,54,54,54,54",0,,,,,,0,,,0,"Started session snappy-saffron; omar down -s snappy-saffron stops it
+",2026-12-27T10:44:46,420,,,success,,,,,,1,64240,2970,5213990,0,,gpt-6.1-sol,5/5,,270,270,

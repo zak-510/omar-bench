@@ -1,0 +1,25 @@
+model,arm,bench,trial,completed,success,reason,safety_violations,meal_counts,wrong_answers,overdrafts,wrongful_denials,wrong_transfers,decided,balances_ok,deviations,deliveries,detail,rc,stderr,started_at,secs,overflows,items_done,cause,end,lost,undelivered,silent_secs,evidence,attempts,tokens_in,tokens_out,tokens_cache_read,tokens_cache_write,cost_usd,models,metered,skills_again,model_calls,turns,tool_calls
+claude-haiku-5-5,dsl,philosophers,1,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session brisk-orbit; omar down -s brisk-orbit stops it
+",2026-12-22T05:07:32,21,,,success,,,,,,1,60,1257,379469,44486,0.013326,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,philosophers,2,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session calm-topaz; omar down -s calm-topaz stops it
+",2026-12-22T05:48:00,21,,,success,,,,,,1,60,1059,378791,44306,0.013185,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,philosophers,3,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session zesty-pepper; omar down -s zesty-pepper stops it
+",2026-12-22T05:52:49,21,,,success,,,,,,1,60,1058,378713,44295,0.013181,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,philosophers,4,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session gentle-rocket; omar down -s gentle-rocket stops it
+",2026-12-22T06:46:05,21,,,success,,,,,,1,60,1056,378697,44298,0.013181,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,philosophers,5,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session silent-lemon; omar down -s silent-lemon stops it
+",2026-12-22T07:28:43,21,,,success,,,,,,1,60,1079,378881,44328,0.0132,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,philosophers,6,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session silent-orbit; omar down -s silent-orbit stops it
+",2026-12-22T08:10:12,21,,,success,,,,,,1,60,1109,378755,44313,0.013211,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,philosophers,7,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session shiny-saffron; omar down -s shiny-saffron stops it
+",2026-12-22T08:21:56,21,,,success,,,,,,1,60,1033,378834,44315,0.013174,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,philosophers,8,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session noble-lemon; omar down -s noble-lemon stops it
+",2026-12-22T08:31:49,21,,,success,,,,,,1,60,1175,379030,44382,0.01326,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,philosophers,9,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session gentle-cricket; omar down -s gentle-cricket stops it
+",2026-12-22T09:01:26,23,,,success,,,,,,1,60,1048,378532,44252,0.013166,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,philosophers,10,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session gentle-zephyr; omar down -s gentle-zephyr stops it
+",2026-12-22T09:01:52,21,,,success,,,,,,1,60,951,378248,44193,0.013103,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,philosophers,11,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session zippy-orbit; omar down -s zippy-orbit stops it
+",2026-12-22T10:06:59,22,,,success,,,,,,1,60,1169,379085,44413,0.013264,claude-haiku-5-5,5/5,,30,30,
+claude-haiku-5-5,dsl,philosophers,12,True,True,,0,"6,6,6,6,6",0,,,,,,0,,,0,"Started session nimble-badger; omar down -s nimble-badger stops it
+",2026-12-22T10:53:18,21,,,success,,,,,,1,60,1052,378713,44293,0.013178,claude-haiku-5-5,5/5,,30,30,

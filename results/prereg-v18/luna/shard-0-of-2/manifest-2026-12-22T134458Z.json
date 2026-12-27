@@ -1,0 +1,32 @@
+{
+ "started": "2026-12-22T13:44:58Z",
+ "tier": "luna",
+ "argv": [
+  "--tier",
+  "luna",
+  "--units",
+  "banking:dsl,boundedbuffer:dsl,philosophers:dsl,philosophers-90:dsl,philosophers-270:dsl,banking-matched,boundedbuffer-matched,philosophers-matched,philosophers-90-matched,philosophers-270-matched",
+  "--arms",
+  "bare,remind,dsl",
+  "--max-agents",
+  "6",
+  "--shard",
+  "0/2",
+  "--until",
+  "2026-12-28T00:00"
+ ],
+ "revision": "e01f84611b08e4e22eabeb310b19a65192266cf4 tag:prereg-v18",
+ "seed": 20261119,
+ "instance-type": "m7i-flex.large",
+ "ami-id": "ami-06013a79bb46505e8",
+ "versions": "# Every version the study runs on. bootstrap.sh installs exactly these and\n# refuses a download whose checksum differs. Changing any line after the\n# pre-registration tag needs a new tag.\n# OMAR is its main branch at one commit, built from source with the patch named\n# here (its checksum too). The version it reports is still its last release's.\nOMAR_VERSION=0.4.4\nOMAR_COMMIT=77ceb8ed5b7422a8907fc6563ce31a5a21280448\nOMAR_PATCH=infra/omar-reply-hand-in.patch\nOMAR_PATCH_SHA256=da29d9a22a57e7d0f45cb8223f1d8c0c3134dd365d2b6496b9cb44f43190156c\nNODE_VERSION=22.23.3\nNODE_SHA256=df450af89261115ef9f9e3830c3eeb2cc9213b63c720b1af623cb5dcbe2e02de\nCODEX_CLI_VERSION=0.162.0\nCLAUDE_CODE_VERSION=2.1.326\nRUST_VERSION=1.100.0\nUBUNTU_AMI_PARAM=/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id\n# The image that parameter named on 2026-11-20, which every counted machine runs.\nUBUNTU_AMI=ami-06013a79bb46505e8\n# m7i-flex.large stands in for cells with at most 6 agents (PREREGISTRATION.md).\nINSTANCE_TYPE=m7i-flex.2xlarge\nREGION=us-east-2\nCODEX_MODEL=gpt-6.1-sol\nCLAUDE_MODEL=claude-haiku-5-5\n",
+ "omar": "omar 0.4.4",
+ "omar_commit": "77ceb8ed5b7422a8907fc6563ce31a5a21280448 patch da29d9a22a57e7d0f45cb8223f1d8c0c3134dd365d2b6496b9cb44f43190156c",
+ "codex": "codex-cli 0.162.0",
+ "codex_model": "gpt-6-luna",
+ "codex_plugins": "off",
+ "claude_model": "claude-haiku-5-5",
+ "claude": "2.1.326 (Claude Code)",
+ "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+ "kernel": "7.0.0-1018-aws"
+}

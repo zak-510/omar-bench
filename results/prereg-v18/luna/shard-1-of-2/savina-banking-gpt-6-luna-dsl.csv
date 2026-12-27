@@ -1,0 +1,69 @@
+model,arm,bench,trial,completed,success,reason,safety_violations,meal_counts,wrong_answers,overdrafts,wrongful_denials,wrong_transfers,decided,balances_ok,deviations,deliveries,detail,rc,stderr,started_at,secs,overflows,items_done,cause,end,lost,undelivered,silent_secs,evidence,attempts,tokens_in,tokens_out,tokens_cache_read,tokens_cache_write,cost_usd,models,metered,skills_again,model_calls,turns,tool_calls
+gpt-6-luna,dsl,banking,1,True,True,,,,,0,0,0,30,True,0,,,0,"Started session witty-quartz; omar down -s witty-quartz stops it
+",2026-12-22T14:22:11,104,,,success,,,,,,1,16431,971,422432,0,,gpt-6-luna,5/5,,31,31,
+gpt-6-luna,dsl,banking,2,True,True,,,,,0,0,0,30,True,0,,,0,"Started session lucky-walnut; omar down -s lucky-walnut stops it
+",2026-12-22T14:27:34,67,,,success,,,,,,1,16341,926,408403,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,3,True,True,,,,,0,0,0,30,True,0,,,0,"Started session plucky-falcon; omar down -s plucky-falcon stops it
+",2026-12-22T14:50:56,77,,,success,,,,,,1,16271,890,408174,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,4,True,True,,,,,0,0,0,30,True,0,,,0,"Started session keen-quartz; omar down -s keen-quartz stops it
+",2026-12-22T15:07:07,68,,,success,,,,,,1,16300,859,408486,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,5,True,True,,,,,0,0,0,30,True,0,,,0,"Started session tidy-quartz; omar down -s tidy-quartz stops it
+",2026-12-22T15:34:10,69,,,success,,,,,,1,16334,887,408472,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,6,True,True,,,,,0,0,0,30,True,0,,,0,"Started session golden-topaz; omar down -s golden-topaz stops it
+",2026-12-22T15:41:54,69,,,success,,,,,,1,16316,925,408311,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,7,True,True,,,,,0,0,0,30,True,0,,,0,"Started session humble-zinnia; omar down -s humble-zinnia stops it
+",2026-12-22T16:18:13,85,,,success,,,,,,1,16391,967,408625,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,8,True,True,,,,,0,0,0,30,True,0,,,0,"Started session witty-zephyr; omar down -s witty-zephyr stops it
+",2026-12-22T16:51:00,61,,,success,,,,,,1,16315,898,408336,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,9,True,True,,,,,0,0,0,30,True,0,,,0,"Started session zesty-heron; omar down -s zesty-heron stops it
+",2026-12-22T17:27:08,62,,,success,,,,,,1,16312,904,408414,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,10,True,True,,,,,0,0,0,30,True,0,,,0,"Started session sunny-lantern; omar down -s sunny-lantern stops it
+",2026-12-22T17:28:10,97,,,success,,,,,,1,16332,913,408440,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,11,True,True,,,,,0,0,0,30,True,0,,,0,"Started session happy-turtle; omar down -s happy-turtle stops it
+",2026-12-22T17:29:50,67,,,success,,,,,,1,16282,856,408309,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,12,True,True,,,,,0,0,0,30,True,0,,,0,"Started session silent-bagel; omar down -s silent-bagel stops it
+",2026-12-22T17:53:00,70,,,success,,,,,,1,16336,904,408487,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,13,True,True,,,,,0,0,0,30,True,0,,,0,"Started session mighty-topaz; omar down -s mighty-topaz stops it
+",2026-12-22T20:15:24,73,,,success,,,,,,1,16388,942,408626,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,14,True,True,,,,,0,0,0,30,True,0,,,0,"Started session golden-olive; omar down -s golden-olive stops it
+",2026-12-22T22:44:58,65,,,success,,,,,,1,16425,942,422466,0,,gpt-6-luna,5/5,,31,31,
+gpt-6-luna,dsl,banking,15,True,True,,,,,0,0,0,30,True,0,,,0,"Started session jolly-topaz; omar down -s jolly-topaz stops it
+",2026-12-22T23:40:38,64,,,success,,,,,,1,16306,917,408327,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,16,True,True,,,,,0,0,0,30,True,0,,,0,"Started session noble-pepper; omar down -s noble-pepper stops it
+",2026-12-22T23:55:02,66,,,success,,,,,,1,16331,932,408406,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,17,True,True,,,,,0,0,0,30,True,0,,,0,"Started session daring-otter; omar down -s daring-otter stops it
+",2026-12-23T00:00:35,49,,,success,,,,,,1,16289,873,408260,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,18,True,True,,,,,0,0,0,30,True,0,,,0,"Started session calm-pixel; omar down -s calm-pixel stops it
+",2026-12-23T00:01:53,103,,,success,,,,,,1,16323,899,408449,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,19,True,True,,,,,0,0,0,30,True,0,,,0,"Started session zesty-sparrow; omar down -s zesty-sparrow stops it
+",2026-12-23T00:10:55,48,,,success,,,,,,1,16369,938,408594,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,20,True,True,,,,,0,0,0,30,True,0,,,0,"Started session crisp-walnut; omar down -s crisp-walnut stops it
+",2026-12-23T00:34:11,65,,,success,,,,,,1,16335,903,408462,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,21,True,True,,,,,0,0,0,30,True,0,,,0,"Started session wise-willow; omar down -s wise-willow stops it
+",2026-12-23T02:26:02,82,,,success,,,,,,1,16555,1108,422440,0,,gpt-6-luna,5/5,,31,31,
+gpt-6-luna,dsl,banking,22,True,True,,,,,0,0,0,30,True,0,,,0,"Started session swift-olive; omar down -s swift-olive stops it
+",2026-12-23T02:47:28,63,,,success,,,,,,1,16334,920,408491,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,23,True,True,,,,,0,0,0,30,True,0,,,0,"Started session silent-quartz; omar down -s silent-quartz stops it
+",2026-12-23T03:15:57,91,,,success,,,,,,1,16350,942,408556,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,24,True,True,,,,,0,0,0,30,True,0,,,0,"Started session fancy-noodle; omar down -s fancy-noodle stops it
+",2026-12-23T04:57:00,90,,,success,,,,,,1,16416,947,422150,0,,gpt-6-luna,5/5,,31,31,
+gpt-6-luna,dsl,banking,25,True,True,,,,,0,0,0,30,True,0,,,0,"Started session happy-zebra; omar down -s happy-zebra stops it
+",2026-12-23T05:16:07,61,,,success,,,,,,1,16464,972,422811,0,,gpt-6-luna,5/5,,31,31,
+gpt-6-luna,dsl,banking,26,True,True,,,,,0,0,0,30,True,0,,,0,"Started session crisp-lemon; omar down -s crisp-lemon stops it
+",2026-12-27T02:36:26,70,,,success,,,,,,1,15668,898,408937,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,27,True,True,,,,,0,0,0,30,True,0,,,0,"Started session mighty-quartz; omar down -s mighty-quartz stops it
+",2026-12-27T02:41:26,99,,,success,,,,,,1,15647,892,408871,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,28,True,True,,,,,0,0,0,30,True,0,,,0,"Started session mighty-violet; omar down -s mighty-violet stops it
+",2026-12-27T03:01:39,70,,,success,,,,,,1,15660,859,408966,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,29,True,True,,,,,0,0,0,30,True,0,,,0,"Started session clever-saffron; omar down -s clever-saffron stops it
+",2026-12-27T03:21:27,77,,,success,,,,,,1,16012,1115,437251,0,,gpt-6-luna,5/5,,32,32,
+gpt-6-luna,dsl,banking,30,True,True,,,,,0,0,0,30,True,0,,,0,"Started session rosy-orbit; omar down -s rosy-orbit stops it
+",2026-12-27T03:50:00,74,,,success,,,,,,1,15646,817,409096,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,31,True,True,,,,,0,0,0,30,True,0,,,0,"Started session cosmic-saffron; omar down -s cosmic-saffron stops it
+",2026-12-27T03:56:57,62,,,success,,,,,,1,15722,895,409211,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,32,True,True,,,,,0,0,0,30,True,0,,,0,"Started session zesty-olive; omar down -s zesty-olive stops it
+",2026-12-27T04:27:24,67,,,success,,,,,,1,15676,911,408992,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,33,True,True,,,,,0,0,0,30,True,0,,,0,"Started session daring-zephyr; omar down -s daring-zephyr stops it
+",2026-12-27T04:55:29,72,,,success,,,,,,1,15678,902,409015,0,,gpt-6-luna,5/5,,30,30,
+gpt-6-luna,dsl,banking,34,True,True,,,,,0,0,0,30,True,0,,,0,"Started session tidy-beacon; omar down -s tidy-beacon stops it
+",2026-12-27T07:20:52,67,,,success,,,,,,1,15805,989,423052,0,,gpt-6-luna,5/5,,31,31,

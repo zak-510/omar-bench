@@ -1,0 +1,47 @@
+model,arm,bench,trial,completed,success,reason,safety_violations,meal_counts,wrong_answers,overdrafts,wrongful_denials,wrong_transfers,decided,balances_ok,deviations,deliveries,detail,rc,stderr,started_at,secs,overflows,items_done,cause,end,lost,undelivered,silent_secs,evidence,attempts,tokens_in,tokens_out,tokens_cache_read,tokens_cache_write,cost_usd,models,metered,skills_again,model_calls,turns,tool_calls
+gpt-6.1-sol,dsl,boundedbuffer,1,True,True,,0,,0,,,,,,0,,,0,"Started session clever-lantern; omar down -s clever-lantern stops it
+",2026-12-22T14:47:48,48,0,30,success,,,,,,1,24827,1050,912903,0,,gpt-6.1-sol,5/5,,60,60,
+gpt-6.1-sol,dsl,boundedbuffer,2,True,True,,0,,0,,,,,,0,,,0,"Started session lively-badger; omar down -s lively-badger stops it
+",2026-12-22T14:48:44,52,0,30,success,,,,,,1,24843,1050,913047,0,,gpt-6.1-sol,5/5,,60,60,
+gpt-6.1-sol,dsl,boundedbuffer,3,True,True,,0,,0,,,,,,0,,,0,"Started session gentle-orbit; omar down -s gentle-orbit stops it
+",2026-12-22T14:50:49,76,0,30,success,,,,,,1,24823,1050,912887,0,,gpt-6.1-sol,5/5,,60,60,
+gpt-6.1-sol,dsl,boundedbuffer,4,True,True,,0,,0,,,,,,0,,,0,"Started session amber-cricket; omar down -s amber-cricket stops it
+",2026-12-22T15:59:55,87,0,30,success,,,,,,1,24831,1050,912959,0,,gpt-6.1-sol,5/5,,60,60,
+gpt-6.1-sol,dsl,boundedbuffer,5,True,True,,0,,0,,,,,,0,,,0,"Started session mighty-orbit; omar down -s mighty-orbit stops it
+",2026-12-22T17:45:52,76,0,30,success,,,,,,1,24815,1050,912675,0,,gpt-6.1-sol,5/5,,60,60,
+gpt-6.1-sol,dsl,boundedbuffer,6,True,True,,0,,0,,,,,,0,,,0,"Started session mellow-pixel; omar down -s mellow-pixel stops it
+",2026-12-22T18:01:20,74,0,30,success,,,,,,1,24859,1050,913251,0,,gpt-6.1-sol,5/5,,60,60,
+gpt-6.1-sol,dsl,boundedbuffer,7,True,True,,0,,0,,,,,,0,,,0,"Started session vivid-saffron; omar down -s vivid-saffron stops it
+",2026-12-22T19:57:29,64,0,30,success,,,,,,1,24863,1050,913247,0,,gpt-6.1-sol,5/5,,60,60,
+gpt-6.1-sol,dsl,boundedbuffer,8,True,True,,0,,0,,,,,,0,,,0,"Started session jolly-badger; omar down -s jolly-badger stops it
+",2026-12-22T20:32:38,65,0,30,success,,,,,,1,24827,1050,912943,0,,gpt-6.1-sol,5/5,,60,60,
+gpt-6.1-sol,dsl,boundedbuffer,9,True,True,,0,,0,,,,,,0,,,0,"Started session lively-topaz; omar down -s lively-topaz stops it
+",2026-12-22T20:33:43,68,0,30,success,,,,,,1,24851,1050,913179,0,,gpt-6.1-sol,5/5,,60,60,
+gpt-6.1-sol,dsl,boundedbuffer,10,True,True,,0,,0,,,,,,0,,,0,"Started session brisk-maple; omar down -s brisk-maple stops it
+",2026-12-22T21:06:59,64,0,30,success,,,,,,1,24859,1050,913271,0,,gpt-6.1-sol,5/5,,60,60,
+gpt-6.1-sol,dsl,boundedbuffer,11,True,True,,0,,0,,,,,,0,,,0,"Started session warm-bagel; omar down -s warm-bagel stops it
+",2026-12-22T23:31:40,63,0,30,success,,,,,,1,24863,1050,913287,0,,gpt-6.1-sol,5/5,,60,60,
+gpt-6.1-sol,dsl,boundedbuffer,12,True,True,,0,,0,,,,,,0,,,0,"Started session merry-orbit; omar down -s merry-orbit stops it
+",2026-12-23T00:36:21,62,0,30,success,,,,,,1,24835,1050,912935,0,,gpt-6.1-sol,5/5,,60,60,
+gpt-6.1-sol,dsl,boundedbuffer,13,True,True,,0,,0,,,,,,0,,,0,"Started session witty-sparrow; omar down -s witty-sparrow stops it
+",2026-12-27T02:41:11,63,0,30,success,,,,,,1,24875,1050,913455,0,,gpt-6.1-sol,5/5,,60,60,
+gpt-6.1-sol,dsl,boundedbuffer,14,True,True,,0,,0,,,,,,0,,,0,"Started session tidy-willow; omar down -s tidy-willow stops it
+",2026-12-27T02:42:15,113,0,30,success,,,,,,1,24811,1050,912659,0,,gpt-6.1-sol,5/5,,60,60,
+gpt-6.1-sol,dsl,boundedbuffer,15,True,True,,0,,0,,,,,,0,,,0,"Started session plucky-falcon; omar down -s plucky-falcon stops it
+",2026-12-27T02:45:40,93,0,30,success,,,,,,1,24839,1050,913031,0,,gpt-6.1-sol,5/5,,60,60,
+gpt-6.1-sol,dsl,boundedbuffer,16,True,True,,0,,0,,,,,,0,,,0,"Started session sunny-cricket; omar down -s sunny-cricket stops it
+",2026-12-27T03:28:58,131,0,30,success,,,,,,1,24847,1050,913163,0,,gpt-6.1-sol,5/5,,60,60,
+gpt-6.1-sol,dsl,boundedbuffer,17,True,True,,0,,0,,,,,,0,,,0,"Started session cosmic-harbor; omar down -s cosmic-harbor stops it
+",2026-12-27T04:49:59,88,0,30,success,,,,,,1,24895,1050,913675,0,,gpt-6.1-sol,5/5,,60,60,
+gpt-6.1-sol,dsl,boundedbuffer,18,True,True,,0,,0,,,,,,0,,,0,"Started session keen-noodle; omar down -s keen-noodle stops it
+",2026-12-27T04:59:48,59,0,30,success,,,,,,1,24811,1050,912759,0,,gpt-6.1-sol,5/5,,60,60,
+gpt-6.1-sol,dsl,boundedbuffer,19,True,True,,0,,0,,,,,,0,,,0,"Started session amber-fern; omar down -s amber-fern stops it
+",2026-12-27T05:44:59,40,0,30,success,,,,,,1,24843,1050,913007,0,,gpt-6.1-sol,5/5,,60,60,
+gpt-6.1-sol,dsl,boundedbuffer,20,True,True,,0,,0,,,,,,0,,,0,"Started session calm-beacon; omar down -s calm-beacon stops it
+",2026-12-27T06:11:35,48,0,30,success,,,,,,1,24851,1050,913179,0,,gpt-6.1-sol,5/5,,60,60,
+gpt-6.1-sol,dsl,boundedbuffer,21,True,True,,0,,0,,,,,,0,,,0,"Started session vivid-lantern; omar down -s vivid-lantern stops it
+",2026-12-27T06:12:23,52,0,30,success,,,,,,1,24863,1050,913327,0,,gpt-6.1-sol,5/5,,60,60,
+gpt-6.1-sol,dsl,boundedbuffer,22,True,True,,0,,0,,,,,,0,,,0,"Started session daring-olive; omar down -s daring-olive stops it
+",2026-12-27T06:35:13,71,0,30,success,,,,,,1,24843,1050,913027,0,,gpt-6.1-sol,5/5,,60,60,
+gpt-6.1-sol,dsl,boundedbuffer,23,True,True,,0,,0,,,,,,0,,,0,"Started session calm-orbit; omar down -s calm-orbit stops it
+",2026-12-27T08:24:52,67,0,30,success,,,,,,1,24827,1050,913003,0,,gpt-6.1-sol,5/5,,60,60,

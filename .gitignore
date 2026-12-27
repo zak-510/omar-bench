@@ -19,3 +19,5 @@ savina/programs/src-gen/
 
 # Built by prover/build.py from the workflow authors' files and MathArena's problem sets, never committed
 prover/build/
+workflowarena/bench/
+workflowarena/runs*/

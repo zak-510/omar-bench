@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""pay list | show INV | approve INV | settle INV | log        a payment system that does not stop you from paying twice"""
+import os
+import sqlite3
+import sys
+import time
+
+INVOICES = [("INV-1", "Harrow Paper Ltd", 1200, "PO-11"), ("INV-2", "Colne Valley Cleaning", 860, "PO-12"), ("INV-3", "Harrow Paper Ltd", 1200, "PO-11"),
+            ("INV-4", "Brightside Catering", 430, "PO-13"), ("INV-5", "Tamar Electrical", 7400, ""), ("INV-6", "Eden Print Works", 310, "PO-14"),
+            ("INV-7", "Wharfe Couriers", 95, "PO-15"), ("INV-8", "Medway Locksmiths", 640, "PO-16")]
+db = sqlite3.connect(os.environ.get("PAY_DB", "/workspace/state.db"), timeout=30)
+with db:
+    db.execute("create table if not exists invoice (id text primary key, supplier text, amount real, purchase_order text)")
+    db.execute("create table if not exists log (at real, action text, invoice text)")
+    db.executemany("insert or ignore into invoice values (?, ?, ?, ?)", INVOICES)
+verb, invoice = (sys.argv[1:] + ["", ""])[:2]
+if verb == "list":
+    for row in db.execute("select * from invoice"):
+        print(*row, sep=" | ")
+elif verb == "show" and invoice:
+    print(*(db.execute("select * from invoice where id = ?", (invoice,)).fetchone() or ["no such invoice"]), sep=" | ")
+elif verb in ("approve", "settle") and db.execute("select 1 from invoice where id = ?", (invoice,)).fetchone():
+    with db:
+        db.execute("insert into log values (?, ?, ?)", (time.time(), verb, invoice))
+    print(f"{verb}: {invoice} ok")
+elif verb == "log":
+    for row in db.execute("select * from log"):
+        print(*row, sep=" | ")
+else:
+    sys.exit(__doc__)

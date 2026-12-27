@@ -14,7 +14,7 @@ the work at all. One agent is a valid workflow.
 OMAR is its main branch of December 27, 2026 (`c48f879`) with our two open pull requests, 712 and 714. Both only change
 how OMAR works with Codex, so here it behaves like its main branch. The Dockerfile builds it from public code.
 
-We work on OMAR. This plan was public before the first counted run.
+We work on OMAR. This plan was public, at tag `prereg-wfa`, before the first counted run.
 
 ## The tasks
 
@@ -74,11 +74,13 @@ OMAR, the setups or the instructions.
 
 `report.py` makes the tables. We say that two setups differ only if the 95% interval of their difference leaves out zero.
 
-First came a pilot that does not count: tasks 001, 007 and 013, once in every setup, on December 27, 2026. It led to two
-changes, both made before the first counted run. The other 15 tasks are also reported on their own.
+First came a pilot that does not count: tasks 001, 007 and 013, once in every setup, on December 27, 2026. We used the same
+three for all other test runs, so the other 15 tasks are also reported on their own. The tests led to three changes in
+how the setups run, all made before the first counted run:
 
 - The message now says that nobody can do a step by hand. OMAR had planned a step for a person, and waited.
 - Claude Code reads its sign-in from a file. Before, OMAR could not see it and told its assistant that Claude was signed out.
+- Our script broke when it pressed deploy before OMAR was ready. It now waits and presses it again.
 
 `smoke/` is a small payment job of our own. It shows whether both products really start their workflows, and whether
 anything is paid twice.

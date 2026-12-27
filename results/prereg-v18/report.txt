@@ -279,44 +279,96 @@ claude-haiku-5-5   bare   philosophers      dsl saves  62.9% [62.6%, 63.2%] (60 
 claude-haiku-5-5   bare   philosophers-90   dsl saves  64.2% [63.4%, 64.9%] (30 bare and 30 dsl trials)
 claude-haiku-5-5   bare   philosophers-270  dsl saves  70.3% [68.7%, 71.8%] (20 bare and 20 dsl trials)
 claude-haiku-5-5   bare   over the 5 jobs   dsl saves  62.4% [62.0%, 62.9%], one-sided bootstrap p = 0.0001 (primary from prereg-v18)
+                   bare   the same, only over the runs that went right: dsl saves  62.4%
 claude-haiku-5-5   remind banking           dsl saves  58.3% [57.9%, 58.7%] (60 remind and 60 dsl trials)
 claude-haiku-5-5   remind boundedbuffer     dsl saves  73.8% [73.4%, 74.5%] (60 remind and 60 dsl trials)
 claude-haiku-5-5   remind philosophers      dsl saves  68.9% [68.6%, 69.1%] (60 remind and 60 dsl trials)
 claude-haiku-5-5   remind philosophers-90   dsl saves  76.3% [75.9%, 76.7%] (30 remind and 30 dsl trials)
 claude-haiku-5-5   remind philosophers-270  dsl saves  84.5% [83.9%, 85.1%] (20 remind and 20 dsl trials)
 claude-haiku-5-5   remind over the 5 jobs   dsl saves  72.3% [72.1%, 72.6%], one-sided bootstrap p = 0.0001
+                   remind the same, only over the runs that went right: dsl saves  72.3%
 claude-opus-5-5    bare   banking           dsl saves  49.0% [48.9%, 49.1%] (15 bare and 16 dsl trials)
 claude-opus-5-5    bare   boundedbuffer     dsl saves  55.5% [53.9%, 57.1%] (8 bare and 16 dsl trials)
 claude-opus-5-5    bare   philosophers      dsl saves  63.1% [61.8%, 64.3%] (13 bare and 14 dsl trials)
 claude-opus-5-5    bare   over the 3 jobs   dsl saves  55.9% [55.2%, 56.5%], one-sided bootstrap p = 0.0001 (primary from prereg-v18)
+                   bare   the same, only over the runs that went right: dsl saves  55.9%
 claude-opus-5-5    remind banking           dsl saves  55.1% [54.9%, 55.3%] (11 remind and 16 dsl trials)
 claude-opus-5-5    remind boundedbuffer     dsl saves  74.8% [72.9%, 77.2%] (17 remind and 16 dsl trials)
 claude-opus-5-5    remind philosophers      dsl saves  70.8% [70.5%, 71.1%] (17 remind and 14 dsl trials)
 claude-opus-5-5    remind over the 3 jobs   dsl saves  66.9% [66.3%, 67.7%], one-sided bootstrap p = 0.0001
+                   remind the same, only over the runs that went right: dsl saves  66.9%
 gpt-6-luna         bare   banking           dsl saves  53.1% [51.8%, 54.8%] (59 bare and 60 dsl trials)
 gpt-6-luna         bare   boundedbuffer     dsl saves  57.9% [55.3%, 60.0%] (57 bare and 60 dsl trials)
 gpt-6-luna         bare   philosophers      dsl saves  59.4% [57.8%, 60.9%] (60 bare and 60 dsl trials)
 gpt-6-luna         bare   philosophers-90   dsl saves  52.3% [46.2%, 56.7%] (30 bare and 30 dsl trials)
 gpt-6-luna         bare   philosophers-270  dsl saves  47.0% [38.0%, 52.6%] (20 bare and 20 dsl trials)
 gpt-6-luna         bare   over the 5 jobs   dsl saves  53.9% [51.7%, 55.6%], one-sided bootstrap p = 0.0001 (primary from prereg-v18)
+                   bare   the same, only over the runs that went right: dsl saves  57.1%
 gpt-6-luna         remind banking           dsl saves  55.7% [54.8%, 56.8%] (59 remind and 60 dsl trials)
 gpt-6-luna         remind boundedbuffer     dsl saves  65.0% [61.8%, 67.5%] (59 remind and 60 dsl trials)
 gpt-6-luna         remind philosophers      dsl saves  67.8% [65.8%, 69.8%] (60 remind and 60 dsl trials)
 gpt-6-luna         remind philosophers-90   dsl saves  70.3% [67.2%, 73.1%] (30 remind and 30 dsl trials)
 gpt-6-luna         remind philosophers-270  dsl saves  73.9% [70.0%, 76.6%] (20 remind and 20 dsl trials)
 gpt-6-luna         remind over the 5 jobs   dsl saves  66.6% [65.3%, 67.6%], one-sided bootstrap p = 0.0001
+                   remind the same, only over the runs that went right: dsl saves  68.8%
 gpt-6.1-sol        bare   banking           dsl saves  51.0% [51.0%, 51.0%] (60 bare and 60 dsl trials)
 gpt-6.1-sol        bare   boundedbuffer     dsl saves  53.1% [53.1%, 53.1%] (60 bare and 60 dsl trials)
 gpt-6.1-sol        bare   philosophers      dsl saves  57.3% [57.3%, 57.3%] (60 bare and 60 dsl trials)
 gpt-6.1-sol        bare   philosophers-90   dsl saves  51.5% [51.5%, 51.5%] (30 bare and 29 dsl trials)
 gpt-6.1-sol        bare   philosophers-270  dsl saves  46.5% [46.4%, 46.5%] (20 bare and 20 dsl trials)
 gpt-6.1-sol        bare   over the 5 jobs   dsl saves  51.9% [51.9%, 51.9%], one-sided bootstrap p = 0.0001 (primary from prereg-v18)
+                   bare   the same, only over the runs that went right: dsl saves  51.9%
 gpt-6.1-sol        remind banking           dsl saves  54.7% [54.7%, 54.7%] (60 remind and 60 dsl trials)
 gpt-6.1-sol        remind boundedbuffer     dsl saves  66.6% [66.6%, 66.6%] (60 remind and 60 dsl trials)
 gpt-6.1-sol        remind philosophers      dsl saves  63.1% [63.1%, 63.1%] (60 remind and 60 dsl trials)
 gpt-6.1-sol        remind philosophers-90   dsl saves  66.0% [66.0%, 66.0%] (30 remind and 29 dsl trials)
 gpt-6.1-sol        remind philosophers-270  dsl saves  74.4% [74.4%, 74.4%] (20 remind and 20 dsl trials)
 gpt-6.1-sol        remind over the 5 jobs   dsl saves  65.0% [65.0%, 65.0%], one-sided bootstrap p = 0.0001
+                   remind the same, only over the runs that went right: dsl saves  65.0%
+
+COST SAVED, by job and over a model's jobs (the share of a plain arm's cost at list price per trial that the dsl arm saves; 95% interval and test from 10,000 bootstrap resamples of the trials)
+gpt-6-luna         bare   banking           dsl saves  49.4% [47.9%, 51.2%] (59 bare and 60 dsl trials)
+gpt-6-luna         bare   boundedbuffer     dsl saves  55.7% [53.1%, 57.8%] (57 bare and 60 dsl trials)
+gpt-6-luna         bare   philosophers      dsl saves  59.0% [57.3%, 60.4%] (60 bare and 60 dsl trials)
+gpt-6-luna         bare   philosophers-90   dsl saves  53.1% [47.6%, 57.1%] (30 bare and 30 dsl trials)
+gpt-6-luna         bare   philosophers-270  dsl saves  47.4% [38.5%, 52.8%] (20 bare and 20 dsl trials)
+gpt-6-luna         bare   over the 5 jobs   dsl saves  52.9% [50.8%, 54.5%], one-sided bootstrap p = 0.0001
+                   bare   the same, only over the runs that went right: dsl saves  55.8%
+gpt-6-luna         remind banking           dsl saves  53.3% [52.4%, 54.4%] (59 remind and 60 dsl trials)
+gpt-6-luna         remind boundedbuffer     dsl saves  64.5% [61.4%, 66.9%] (59 remind and 60 dsl trials)
+gpt-6-luna         remind philosophers      dsl saves  68.1% [66.3%, 69.8%] (60 remind and 60 dsl trials)
+gpt-6-luna         remind philosophers-90   dsl saves  70.7% [67.9%, 73.2%] (30 remind and 30 dsl trials)
+gpt-6-luna         remind philosophers-270  dsl saves  74.0% [70.4%, 76.6%] (20 remind and 20 dsl trials)
+gpt-6-luna         remind over the 5 jobs   dsl saves  66.1% [65.0%, 67.1%], one-sided bootstrap p = 0.0001
+                   remind the same, only over the runs that went right: dsl saves  68.3%
+gpt-6.1-sol        bare   banking           dsl saves  40.7% [40.5%, 41.1%] (60 bare and 60 dsl trials)
+gpt-6.1-sol        bare   boundedbuffer     dsl saves  45.3% [45.2%, 45.3%] (60 bare and 60 dsl trials)
+gpt-6.1-sol        bare   philosophers      dsl saves  48.7% [48.7%, 48.8%] (60 bare and 60 dsl trials)
+gpt-6.1-sol        bare   philosophers-90   dsl saves  45.8% [45.7%, 45.8%] (30 bare and 29 dsl trials)
+gpt-6.1-sol        bare   philosophers-270  dsl saves  42.6% [42.5%, 42.7%] (20 bare and 20 dsl trials)
+gpt-6.1-sol        bare   over the 5 jobs   dsl saves  44.6% [44.6%, 44.7%], one-sided bootstrap p = 0.0001
+                   bare   the same, only over the runs that went right: dsl saves  44.6%
+gpt-6.1-sol        remind banking           dsl saves  47.6% [47.6%, 47.6%] (60 remind and 60 dsl trials)
+gpt-6.1-sol        remind boundedbuffer     dsl saves  63.7% [63.7%, 63.8%] (60 remind and 60 dsl trials)
+gpt-6.1-sol        remind philosophers      dsl saves  59.9% [59.9%, 59.9%] (60 remind and 60 dsl trials)
+gpt-6.1-sol        remind philosophers-90   dsl saves  64.6% [64.6%, 64.7%] (30 remind and 29 dsl trials)
+gpt-6.1-sol        remind philosophers-270  dsl saves  72.7% [72.7%, 72.7%] (20 remind and 20 dsl trials)
+gpt-6.1-sol        remind over the 5 jobs   dsl saves  61.7% [61.7%, 61.7%], one-sided bootstrap p = 0.0001
+                   remind the same, only over the runs that went right: dsl saves  61.7%
+
+WRONG ANSWERS to meals and items, of those asked for in the counted trials (content, not coordination: no failure)
+claude-haiku-5-5   bare   0 of 11,700
+claude-haiku-5-5   dsl    0 of 11,700
+claude-haiku-5-5   remind 0 of 11,700
+claude-opus-5-5    bare   0 of 630
+claude-opus-5-5    dsl    0 of 900
+claude-opus-5-5    remind 0 of 1,020
+gpt-6-luna         bare   0 of 11,700
+gpt-6-luna         dsl    0 of 11,700
+gpt-6-luna         remind 0 of 11,700
+gpt-6.1-sol        bare   0 of 11,700
+gpt-6.1-sol        dsl    0 of 11,700
+gpt-6.1-sol        remind 0 of 11,700
 
 TOKENS BY LENGTH, Philosophers (the share of a plain arm's tokens per trial that the dsl arm saves; 95% interval and tests from 10,000 bootstrap resamples of the trials)
 claude-haiku-5-5   bare    30 rounds: dsl saves  62.9% [62.6%, 63.2%] (60 bare and 60 dsl trials)

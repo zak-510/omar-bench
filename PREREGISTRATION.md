@@ -1,11 +1,12 @@
 # Pre-registration: coordination reliability
 
 Frozen at tag `prereg-v1` on 2026-11-21 and amended by tag since. The current
-tag is `prereg-v18`, the final run, and the next section describes it on its
-own; `prereg-v18-opus56` puts Opus 5.6 in place of Opus 5.5 in it and adds a
-second count of failures.
+tag is `prereg-v19`, OMAR against two shared message boards, and the next
+section describes it. After it comes `prereg-v18`, the final run, described on its own;
+`prereg-v18-opus56` puts Opus 5.6 in place of Opus 5.5 in it and adds a second
+count of failures.
 The sections after them are how the study got there: where they differ from
-the next one, the next one holds. Every change and its reason is in
+the final run's, the final run's hold. Every change and its reason is in
 [CHANGES.md](CHANGES.md); `prereg-v13` was tagged and not run.
 No counted run starts before its tag. Pilot runs are kept in `results/pilot/`
 and never count.
@@ -13,6 +14,126 @@ and never count.
 This file was shortened at `prereg-v11`. Where it and the text frozen at
 `prereg-v10` differ on a rule that CHANGES.md does not name, the frozen text
 holds (`git show prereg-v10:PREREGISTRATION.md`).
+
+## OMAR against two shared message boards (`prereg-v19`)
+
+A new comparison. It neither replaces nor repairs the final run, whose results
+stand as registered.
+
+**Question.** How does OMAR compare with agents that share one message board:
+the usual kind, and the best we could build? In the final run the agents sent
+each other messages, one at a time, through a coordinator. That run's OMAR also
+carried a larger patch of ours; this one is OMAR's main branch with two open
+pull requests.
+
+**Arms.**
+
+| Arm | Who says who goes next | What an agent is told |
+|---|---|---|
+| `dsl` | an OMAR program | each task in full, every time |
+| `board-named` | one agent, the coordinator | its job and the rules once; then, when it is called, every new post |
+| `board-handoff` | whoever has just done its part | its job and the rules once; then, when it is called, the call and the last state of the job |
+
+- `board-named` is the usual kind: every agent reads every post, and a
+  coordinator hands out the work. Its rules are those of the final run's plain
+  agents, with posts in place of messages and without their opening round,
+  which only costs turns. We did not tune them for the smaller model.
+- `board-handoff` is the strongest board we could build; there may be a
+  stronger one. No turn is spent on coordinating: an agent does its piece of
+  the job, posts the new state of the job and calls whoever goes next. That is
+  one turn for each piece of work (a meal, a transfer, an item made or
+  answered), as many as OMAR uses. We rewrote its rules until we found no more
+  mistakes of the smaller model that we could trace to their wording, in about
+  270 uncounted trials.
+
+Two limits keep this a comparison of who coordinates. The agents write the
+state themselves: if code kept it, that would be a coordinator in code, as OMAR
+is. And no arm does several pieces of work in one turn. That would save tokens
+in any of them, OMAR's programs too. The one exception favours the board: in
+Banking an account settles its own transfers in a row in one post.
+
+Two weaker boards we tried are in the code and are not run.
+
+**How a board runs** (`savina/board.py`). An agent is called when a post names
+it. One agent has the turn at a time, so two never act on the same state. That
+spares the boards mistakes and makes them slower, so times are not compared. A
+post that names nobody calls everybody in `board-named`, and nobody in
+`board-handoff`. If nobody is left to call and the job is not finished, the
+board says so and calls the agents one after the other until one goes on, up to
+five times a run. As in the final run, a call that fails before the model
+answers is made once more, and a run is cut after 300 to 2,200 turns, depending
+on the job.
+
+**OMAR** is its main branch at `c48f879` (2026-12-27) with our pull requests
+712 and 714, which are public and not merged at the time of this tag.
+`infra/omar-prs-712-714.patch` is their code and nothing else. Both concern
+Codex: an agent's reply finishes its task, and a slow account check at startup
+is tried again. The programs OMAR runs are the final run's, unchanged.
+
+**The same as in the final run:** how agents run and are measured, their
+tools, the Codex version, the machines, the jobs, the checker, the time limits
+and the parity check.
+
+**A trial is right** when its job was finished by the rules: every meal eaten
+once with both forks held, every transfer settled in order and correctly, every
+item answered once and never more than three in the buffer. A wrong sum is
+content, not coordination: the report counts those apart. Posts are read by the
+rules of the final run's second count, so a slip of form that the other agents
+understood is no failure. A form we did not foresee can still be missed, which
+would count against a board. We read every failed trial for that, and will name
+any that our reading got wrong.
+
+**Models and trials.** Trials are per arm and job. No Claude model: what makes
+an agent's reply finish its task exists for Codex only.
+
+| | Banking, BoundedBuffer, Philosophers (30 rounds) | Philosophers, 90 rounds | Philosophers, 270 rounds | All |
+|---|---|---|---|---|
+| `gpt-6-luna` | 120 each | 30 | 20 | 1,230 |
+| `gpt-6.1-sol` | 50 each | 20 | 10 | 540 |
+
+The smaller model gets more short jobs, since a small difference in failures
+shows only in many trials. If OMAR never fails, the test finds a board that
+fails 2% of its runs there with a chance of 85%, and one that fails 5% on
+`gpt-6.1-sol` with 87%.
+
+**Tests.** Each model on its own, alpha = 0.05, by the final run's methods. We
+take the same three measures against each board:
+
+1. *Failures* over the three 30-round jobs together: does the board fail more
+   often than OMAR? One-sided, with the 95% interval of the difference.
+2. *Tokens* per trial: the share that OMAR saves, as the mean over the five
+   jobs. One-sided for more than zero, with its 95% interval.
+3. *Cost* per trial at list price: the same.
+
+The three against `board-handoff`, the stronger board, are primary. The three
+against `board-named`, each job by itself and the saving by length are
+secondary. We report all of them, whatever they show; no p-value is adjusted
+for the number of tests. Failed trials count with all they used, and the saving
+over the right trials alone stands beside it. If the interval of the difference
+in failures ends below 5 points, we say that the board does as well as OMAR to
+within 5 points. If the interval of a saving holds zero, we claim no saving
+there, and if it lies below zero, we say that the board uses less.
+
+List prices on 2026-12-27, for a million tokens of input, cached input and
+output: `gpt-6.1-sol` $2.00, $0.10 and $10.00; `gpt-6-luna` $0.10, $0.01 and
+$0.50. Codex reports no cache writes, so none are priced.
+
+**Seen before this tag:** all results of the final run, and uncounted trials.
+With its final rules `board-handoff` got 29 of 30 jobs of 30 rounds right on
+`gpt-6-luna`. `board-named` got 4 of 9, before its agents were told their node
+numbers. On `gpt-6.1-sol` every trial of both was right.
+
+**What we expect.** Against `board-named` OMAR saves about a third of the
+tokens. Against `board-handoff` it saves none: in the uncounted trials the two
+used about as many, and in Banking OMAR used 15% more. At list price OMAR cost
+15% to 20% less over the five jobs, because its agents write less. On
+`gpt-6-luna` a few runs in a hundred go wrong with `board-handoff` and hardly
+any with OMAR. On `gpt-6.1-sol` no arm fails often enough to tell them apart.
+
+**After this tag** nothing changes. Every trial is published, whatever it
+shows.
+
+**Run** on two 8 GiB machines, one a model, until 2027-01-03 00:00 UTC.
 
 ## The final run (`prereg-v18`)
 

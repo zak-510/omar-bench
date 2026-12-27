@@ -915,3 +915,33 @@ arm of the three jobs is scored, metered and at parity there.
 
 *Validated* before the tag: the scheduler's tests and the checkers' tests. The
 pinned Claude Code answers as `claude-opus-5-6`.
+
+**`prereg-v19`, 2026-12-27: OMAR against two shared message boards, on a public OMAR.**
+A new comparison beside the final run, which stands as registered.
+
+1. *`board-named` and `board-handoff`* (`savina/board.py`) are the arms OMAR is
+   set against: plain agents on one shared board, with and without a
+   coordinator. The first has the rules of the final run's plain agents; the
+   second is the strongest board we could build.
+2. *OMAR* is main at `c48f879` with pull requests 712 and 714 as one patch.
+   Applied, it gives the tree `44747f6`, the same as merging the two.
+3. *Two Codex models* and the final run's five jobs. Trials per arm: 120 of each
+   30-round job on `gpt-6-luna`, where a small difference in failures has to
+   show, and 50, 20 and 10 (30, 90 and 270 rounds) on `gpt-6.1-sol`, whose
+   trials hardly vary.
+4. *The report* also tests what OMAR saves of an arm's cost at list price, and
+   prints the saving over the right trials alone, the interval of the
+   difference in failures (boards) and the wrong answers to meals and items,
+   which the plan for the final run promised and the report left out. There were
+   none in any arm. The final run's two report files are made again with these
+   lines; no other line in them changes.
+
+*Run under this tag* (entered before it starts): `gpt-6-luna` on one machine
+and `gpt-6.1-sol` on another, until 2027-01-03 00:00 UTC. A model's counted
+trials start only after one uncounted trial of each arm of the three 30-round
+jobs is scored, metered and at parity there.
+
+*Validated* before the tag: both machines built OMAR from public code with the
+tree named above. The tests of the scheduler, the report and the boards pass.
+Uncounted trials of all three arms were scored and metered on both models. The
+rules of `board-handoff` were written in them, and none of them counts.

@@ -50,6 +50,12 @@ bootstrap interval, and a one-sided bootstrap test that the share is larger at
 the longer of two lengths. The test of 270 rounds against 30 in the bare arm is
 primary for runs from prereg-v15. Where it is given for earlier trials, it was
 found afterwards.
+
+prereg-v19 sets the dsl arm against two arms whose agents share one message
+board (savina/board.py), in the same tests. It adds what the dsl arm saves of
+a plain arm's cost at list price, the saving over the runs that went right,
+the interval of the difference in failures, and the wrong answers, which are
+content and no failure of coordination.
 """
 import collections
 import csv
@@ -76,6 +82,12 @@ def wilson(k, n, z=1.96):
     c = (p + z * z / (2 * n)) / (1 + z * z / n)
     h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
     return max(0.0, c - h), min(1.0, c + h)
+
+
+def apart(fa, na, fd, nd):
+    """The 95% interval of the difference between two shares of failures (Newcombe's, from the two Wilson intervals)."""
+    (a, (al, ah)), (d, (dl, dh)) = ((f / n, wilson(f, n)) for f, n in ((fa, na), (fd, nd)))
+    return a - d - math.hypot(a - al, dh - d), a - d + math.hypot(ah - a, d - dl)
 
 
 def fisher(fa, na, fd, nd):
@@ -146,15 +158,16 @@ def savina(roots, cap=0):
     # Beside a bare arm, the dsl arm runs as many trials as it does.
     for model, bench, arm in list(cells) + list(void):
         if arm in plan.PLAIN and bench in spec.MATCHED:
-            planned[(model, spec.MATCHED[bench], "dsl")] = planned[(bench, arm)]
+            n = plan.BOARD_TRIALS.get((model, spec.MATCHED[bench]), planned[(bench, arm)]) if arm.startswith("board") else planned[(bench, arm)]
+            planned[(model, bench, arm)] = planned[(model, spec.MATCHED[bench], "dsl")] = n
     print("SAVINA")
     print(f"{'model':18} {'benchmark':24} {'arm':6} {'plan':>4} {'run':>4} {'not':>4} {'cnt':>4} "
           + " ".join(f"{h:>10}" for h, _ in HEADINGS) + f"  {'ok/counted (95% CI)':22} {'mean s':>6}")
     for model in sorted({k[0] for k in list(cells) + list(void)}):
-        together = {"agent": [], "bare": [], "remind": []}
+        together = {arm: [] for arm in ("agent", *plan.PLAIN)}
         for bench in sorted({k[1] for k in list(cells) + list(void) if k[0] == model}):
             fails = {}
-            for arm in ("agent", "bare", "remind", "dsl"):
+            for arm in ("agent", *plan.PLAIN, "dsl"):
                 key = (model, bench, arm)
                 n_plan = planned.get(key, planned.get((bench, arm), 0))
                 rows = sorted(cells.get(key, []), key=lambda r: r["started_at"])
@@ -182,7 +195,7 @@ def savina(roots, cap=0):
                 by = collections.Counter(r["cause"] for r in rows)
                 fails["dsl"] = (len(rows) - by["success"], len(rows), by["runtime"], sum(map(broke_a_rule, rows)))
             fd, nd, rd, bd = fails["dsl"]
-            for other in ("agent", "bare", "remind"):  # the arm whose agents coordinate
+            for other in ("agent", *plan.PLAIN):  # the arm whose agents coordinate
                 fa, na, ra, ba = fails[other]
                 if na and nd:
                     print(f"{'':18} {bench:24} failures, {other} vs dsl{' of ' + twin if twin else ''}: "
@@ -194,7 +207,7 @@ def savina(roots, cap=0):
                     if other == "agent" or (twin and spec.PHILOSOPHER_MEALS.get(bench, spec.MEALS) == spec.MEALS):
                         together[other].append((fa, na, ra, fd, nd, rd, ba, bd))
         for other, since in (("agent", "primary from prereg-v11"), ("bare", "primary from prereg-v14"),
-                             ("remind", "secondary")):
+                             ("remind", "secondary"), ("board-handoff", "primary from prereg-v19"), ("board-named", "secondary")):
             if len(together[other]) > 1:
                 fa, na, ra, fd, nd, rd, ba, bd = (sum(column) for column in zip(*together[other]))
                 print(f"{'':18} {'all ' + str(len(together[other])) + ' together':24} failures, {other} vs dsl: "
@@ -203,7 +216,9 @@ def savina(roots, cap=0):
                       f"leaving runtime failures out: {fa - ra}/{na - ra} vs {fd - rd}/{nd - rd}, p = "
                       f"{stratified([(a - r, n - r, d - s, m - s) for a, n, r, d, m, s, _, _ in together[other]]):.3f}; "
                       f"a rule broken: {ba}/{na} vs {bd}/{nd}, p = "
-                      f"{stratified([(x, n, y, m) for _, n, _, _, m, _, x, y in together[other]]):.3f}")
+                      f"{stratified([(x, n, y, m) for _, n, _, _, m, _, x, y in together[other]]):.3f}"
+                      + ("; difference {:+.1f} points [{:+.1f}, {:+.1f}]".format(
+                          *(100 * x for x in (fa / na - fd / nd, *apart(fa, na, fd, nd)))) if other.startswith("board") else ""))
     reasons = collections.Counter((k[0], k[1], k[2], r.split(":")[0]) for k, rs in void.items() for r in rs)
     if reasons:
         print("\nnot counted, and run again:")
@@ -212,6 +227,8 @@ def savina(roots, cap=0):
     tokens(cells, planned)
     calls(cells, planned)
     savings(cells, planned)
+    savings(cells, planned, cost=True)
+    answers(cells, planned)
     lengths(cells, planned)
 
 
@@ -270,6 +287,8 @@ def tokens(cells, planned):
 
 
 JOBS = ("banking", "boundedbuffer", "philosophers", "philosophers-90", "philosophers-270")
+# Dollars at list price for a million tokens of input, cached input and output (2026-12-27): Codex records no cost itself.
+LIST_PRICE = {"gpt-6.1-sol": (2.00, 0.10, 10.00), "gpt-6-luna": (0.10, 0.01, 0.50)}
 DRAWS = 10000  # bootstrap resamples
 SEED = 20261119  # the study's seed (run/schedule.py)
 
@@ -318,32 +337,35 @@ def lengths(cells, planned, draws=DRAWS):
                           + (" (primary from prereg-v15)" if (arm, short, long) == ("bare", 30, 270) else ""))
 
 
-def metered_tokens(cells, planned, model, bench, arm):
-    """All the tokens of each counted trial of a cell whose every agent was metered, failed trials too."""
+def metered_tokens(cells, planned, model, bench, arm, price=(1, 1, 1, 1), right=False):
+    """All the tokens of each counted trial of a cell whose every agent was metered, each kind times its price: of failed
+    trials too, or only of those that went `right`."""
     n_plan = planned.get((model, bench, arm), planned.get((bench, arm), 0))
     counted = sorted(cells.get((model, bench, arm), []), key=lambda r: r["started_at"])[:n_plan or None]
-    return [sum(float(r[k] or 0) for k in ("tokens_out", "tokens_in", "tokens_cache_write", "tokens_cache_read"))
-            for r in counted if every_agent_metered(r)]
+    return [sum(p * float(r[k] or 0) for k, p in zip(("tokens_in", "tokens_cache_read", "tokens_out", "tokens_cache_write"), price))
+            for r in counted if every_agent_metered(r) and (not right or r["cause"] == "success")]
 
 
-def savings(cells, planned, draws=DRAWS):
-    """What the dsl arm saves of each plain arm's tokens per trial, job by job and over a model's jobs (prereg-v18).
-    Over the jobs it is the mean of the jobs' savings, each job weighing the same. Interval and test resample the
-    trials within each arm and job."""
+def savings(cells, planned, draws=DRAWS, cost=False):
+    """What the dsl arm saves of each plain arm's tokens per trial, job by job and over a model's jobs (prereg-v18), or of
+    their cost at list price (prereg-v19). Over the jobs it is the mean of the jobs' savings, each job weighing the same.
+    Interval and test resample the trials within each arm and job."""
     first = True
-    for model in sorted({k[0] for k in cells}):
+    for model in sorted({k[0] for k in cells} & (set(LIST_PRICE) if cost else {k[0] for k in cells})):
+        price = LIST_PRICE[model] if cost else (1, 1, 1, 1)
         for arm in plan.PLAIN:
             have = {}
             for job in JOBS:
-                a, d = (metered_tokens(cells, planned, model, f"{job}-matched", arm), metered_tokens(cells, planned, model, job, "dsl"))
+                a, d = (metered_tokens(cells, planned, model, f"{job}-matched", arm, price), metered_tokens(cells, planned, model, job, "dsl", price))
                 if a and d:
                     have[job] = (a, d)
             if not have:
                 continue
-            rng = random.Random(f"{SEED} savings {model} {arm}")
+            rng = random.Random(f"{SEED} savings {model} {arm}" + " cost" * cost)
             again = {job: [saved(rng.choices(a, k=len(a)), rng.choices(d, k=len(d))) for _ in range(draws)] for job, (a, d) in have.items()}
             if first:
-                print("\nTOKENS SAVED, by job and over a model's jobs (the share of a plain arm's tokens per trial that the dsl arm "
+                print(f"\n{'COST' if cost else 'TOKENS'} SAVED, by job and over a model's jobs (the share of a plain arm's "
+                      f"{'cost at list price' if cost else 'tokens'} per trial that the dsl arm "
                       f"saves; 95% interval and test from {draws:,} bootstrap resamples of the trials)")
                 first = False
             ends = lambda x: tuple(sorted(x)[int(q * (draws - 1))] for q in (0.025, 0.975))  # noqa: E731
@@ -354,7 +376,29 @@ def savings(cells, planned, draws=DRAWS):
             lo, hi = ends(over)
             print(f"{model:18} {arm:6} over the {len(have)} jobs   dsl saves {sum(saved(a, d) for a, d in have.values()) / len(have):6.1%} "
                   f"[{lo:.1%}, {hi:.1%}], one-sided bootstrap p = {(sum(x <= 0 for x in over) + 1) / (draws + 1):.4f}"
-                  + (" (primary from prereg-v18)" if arm == "bare" else ""))
+                  + (" (primary from prereg-v18)" if arm == "bare" and not cost else
+                     " (primary from prereg-v19)" if arm == "board-handoff" and len(have) == len(JOBS) else ""))
+            right = {job: tuple(metered_tokens(cells, planned, model, *cell, price, True) for cell in ((f"{job}-matched", arm), (job, "dsl")))
+                     for job in have}
+            if all(a and d for a, d in right.values()):
+                print(f"{'':18} {arm:6} the same, only over the runs that went right: dsl saves {sum(saved(a, d) for a, d in right.values()) / len(right):6.1%}")
+
+
+def answers(cells, planned):
+    """The wrong answers to meals and items: content, which no arm's coordination decides, and no failure."""
+    asked = {"boundedbuffer": spec.ROUNDS, **{job: spec.N * meals for job, meals in spec.PHILOSOPHER_MEALS.items()}}
+    total = collections.defaultdict(lambda: [0, 0])
+    for (model, bench, arm), trials in cells.items():
+        job = spec.MATCHED.get(bench, bench)
+        if job in asked:
+            n_plan = planned.get((model, bench, arm), planned.get((bench, arm), 0))
+            counted = sorted(trials, key=lambda r: r["started_at"])[:n_plan or None]
+            total[model, arm][0] += sum(int(r.get("wrong_answers") or 0) for r in counted)
+            total[model, arm][1] += asked[job] * len(counted)
+    if total:
+        print("\nWRONG ANSWERS to meals and items, of those asked for in the counted trials (content, not coordination: no failure)")
+    for (model, arm), (wrong, of) in sorted(total.items()):
+        print(f"{model:18} {arm:6} {wrong} of {of:,}")
 
 
 def calls(cells, planned):

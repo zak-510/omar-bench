@@ -39,7 +39,12 @@ PHIL270_DSL = (135, 270)
 # question and answer.
 MATCHED_PHIL, MATCHED_PHIL90, MATCHED_BUFFER, MATCHED_BANK = 10 + 30 * 2, 10 + 90 * 2, 10 + 30 * 4, 1 + 30 * 2
 MATCHED_PHIL270 = 10 + 270 * 2
-PLAIN = ("bare", "remind")  # the arms whose agents are plain sessions
+PLAIN = ("bare", "remind", "board-named", "board-handoff")  # the arms whose agents are plain sessions
+# prereg-v19: the trials an arm of these jobs in a run with a message board. More of the short jobs on the model whose agents
+# fail at times, since a small difference in failures needs them; fewer on the one whose trials hardly vary.
+BOARD_TRIALS = {**{("gpt-6-luna", job): 120 for job in ("banking", "boundedbuffer", "philosophers")},
+                **{("gpt-6.1-sol", job): 50 for job in ("banking", "boundedbuffer", "philosophers")},
+                ("gpt-6.1-sol", "philosophers-90"): 20, ("gpt-6.1-sol", "philosophers-270"): 10}
 # prereg-v15: Philosophers at 30, 90 and 270 rounds, this many trials an arm at each length (`--trials`).
 LENGTH_TRIALS = 20
 LENGTHS = {30: ("philosophers", "philosophers-matched"), 90: ("philosophers-90", "philosophers-90-matched"),
@@ -89,7 +94,9 @@ def units():
 def bare(arm="bare"):
     """The plain arms, where each agent is a plain session: `bare`, and `remind`,
     which is the bare arm with a node's protocol repeated after every later
-    message. Run by `--arms bare,remind,dsl`, beside the dsl arm.
+    message. Run by `--arms bare,remind,dsl`, beside the dsl arm. In
+    `board-handoff` and `board-named` the sessions share one message board
+    (savina/board.py, prereg-v19).
 
     Each runs the jobs in the protocol the dsl arm's coordinator follows: the
     matched jobs, each set against the dsl arm of the job it is a variant of

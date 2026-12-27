@@ -5,7 +5,7 @@ Usage:
   python3 savina/sweep.py --bench philosophers|philosophers-90|philosophers-270|banking|boundedbuffer
                                   |philosophers-matched|philosophers-90-matched|philosophers-270-matched
                                   |boundedbuffer-matched|banking-matched
-                          --arm agent|dsl|bare|remind --tier sol|terra|luna|haiku55|stub|mock
+                          --arm agent|dsl|bare|remind|board|board-named|board-peers|board-handoff --tier sol|terra|luna|haiku55|stub|mock
                           [--trials N] [--timeout SECS]
 
 Two tiers use no model, to try the harness itself: `stub` runs the dsl arm on
@@ -54,6 +54,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "run"))
+import board  # noqa: E402
 import tap  # noqa: E402
 import check  # noqa: E402
 import machine  # noqa: E402
@@ -70,9 +71,11 @@ ARM = flag("--arm", "dsl")
 TIER = flag("--tier", "sol")
 TRIALS = int(flag("--trials", "3"))
 TIMEOUT = int(flag("--timeout", "3600"))
-assert BENCH in spec.FUSE and ARM in ("agent", "dsl", "bare", "remind"), (BENCH, ARM)
+assert BENCH in spec.FUSE and ARM in ("agent", "dsl", "bare", "remind", "board", "board-named", "board-peers", "board-handoff"), (BENCH, ARM)
 assert not (ARM == "dsl" and BENCH in spec.MATCHED), f"the dsl arm of {BENCH} is the dsl arm of {spec.MATCHED.get(BENCH)}"
-PLAIN = ARM in ("bare", "remind")  # each agent a plain session
+BOARD = ARM.startswith("board")  # the plain sessions talk on one shared board (board.py)
+PLAIN = ARM in ("bare", "remind") or BOARD  # each agent a plain session
+assert not BOARD or BENCH in spec.MATCHED, "the board arms play the matched jobs"
 TIERS = {"sol": ("gpt-6.1-sol", "Codex"), "terra": ("gpt-6.1-terra", "Codex"), "luna": ("gpt-6-luna", "Codex"),
          "haiku55": ("claude-haiku-5-5", "Claude"),
          "opus55": ("claude-opus-5-5", "Claude"), "opus56": ("claude-opus-5-6", "Claude"),
@@ -236,6 +239,9 @@ def bare_trial(trial, env):
         "--dir", base, "--calls", calls,
         "--deadline", str(time.time() + TIMEOUT), *(["--remind"] if ARM == "remind" else [])))
     cmd = [runner, "simulate", "--spec", spec_file, "--max-messages", str(FUSE), "--agents", agents]
+    if BOARD:  # its own loop: there are no messages to deliver
+        cmd = [sys.executable, os.path.join(HERE, "board.py"), "--bench", BENCH, "--wake", ARM[6:] or "all",
+               *shlex.split(agents)[2:]]
     rc, out, err, t0, _ = run(cmd, TIMEOUT + GRACE + KILL_AFTER, env)
     try:
         result = json.loads(out[out.index("{"):])
@@ -308,7 +314,7 @@ def main():
         try:
             if PLAIN:
                 result, rc, err, t0, attempts, calls = bare_trial(trial, env)
-                raw = {k: result[k] for k in ("messages", "output", "end", "end_node", "evidence")
+                raw = {k: result[k] for k in ("messages", "posts", "peers", "handoff", "quiets", "output", "end", "end_node", "evidence")
                        if result and k in result}
                 folders, sessions = [], []
             elif ARM == "agent":
@@ -324,7 +330,7 @@ def main():
         # The dsl arm's programs have one agent for each of spec.N workers: the coordinator is the runtime. In the plain
         # arms it is one more agent.
         if folder:
-            used, raw["usage"] = metered(folder, spec.N + PLAIN)
+            used, raw["usage"] = metered(folder, spec.N + (PLAIN and ARM not in ("board-peers", "board-handoff")))
             if PLAIN and BACKEND == "Codex":
                 used["skills_again"] = skills_again(calls)
         else:  # the agent arm, to prereg-v12
@@ -338,7 +344,8 @@ def main():
         with open(RAW, "a") as f:
             f.write(json.dumps({"trial": trial, **raw}) + "\n")
         try:
-            score = (check.agent(BENCH, result, rc, err) if ARM == "agent" or PLAIN
+            score = (board.score(BENCH, result, rc, err) if BOARD and result else
+                     check.agent(BENCH, result, rc, err) if ARM == "agent" or PLAIN
                      else check.dsl(BENCH, outputs, completed, rc, err))
         except Exception as e:  # noqa: BLE001: whatever it is, the trial must not vanish
             score = {"success": False, "cause": "harness", "reason": f"the scorer failed: {e!r}"[:200]}

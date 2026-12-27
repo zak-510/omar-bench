@@ -1,0 +1,728 @@
+diff --git a/lang/spec.md b/lang/spec.md
+index c1c0e59..13380bc 100644
+--- a/lang/spec.md
++++ b/lang/spec.md
+@@ -816,6 +816,13 @@ values, each set as `omar_set_port` sets it, before the completion is checked.
+ One call then finishes a task. A refused value ends the call there, with
+ nothing completed, so the agent reads the refusal and sends it again.
+ 
++Codex agents finish a task without a tool call when their team has no state
++and the task no `check` (those kept in Codex's terminal UI always use the
++tool): the invocation message asks for a reply that is one JSON object, port
++names to values, and OMAR completes the task with it, validated the same way.
++One that is refused or does not parse goes back to the agent with the reason,
++up to three times in a row. Any other reply leaves the task open.
++
+ The invocation message lists the instance's state as it stands, under
+ `state:`, so an agent knows what it may read and set without its prompt saying.
+ The contexts the agent shares (§2.2) are on their own line instead, and left
+diff --git a/src/backend/codex/driver.rs b/src/backend/codex/driver.rs
+index 6cec27b..66eceb4 100644
+--- a/src/backend/codex/driver.rs
++++ b/src/backend/codex/driver.rs
+@@ -96,21 +96,24 @@ impl Codex {
+         // Servers starting together on a new CODEX_HOME race to create its
+         // state database, and the loser exits ("failed to initialize sqlite
+         // state runtime", codex-cli 0.163): the next start finds it made.
+-        let mut engine = start_server("codex", async || {
++        // `account/read` can fail too: it asks OpenAI, for 15 seconds at most.
++        let (mut engine, account) = start_server("codex", async || {
+             let mut engine = Engine::start(&line, config, context)?;
+-            Ok(match engine.rpc("initialize", json!({"clientInfo": {"name": "omar", "title": "omar", "version": env!("CARGO_PKG_VERSION")}})).await {
+-                Ok(_) => Started::Up(engine),
++            let account = async {
++                engine.rpc("initialize", json!({"clientInfo": {"name": "omar", "title": "omar", "version": env!("CARGO_PKG_VERSION")}})).await.context("Codex app-server did not start")?;
++                engine.write(json!({"jsonrpc": "2.0", "method": "initialized", "params": {}})).await?;
++                engine.rpc("account/read", json!({})).await
++            };
++            Ok(match account.await {
++                Ok(account) => Started::Up((engine, account)),
+                 Err(error) => {
+                     let _ = engine.child.kill().await;
+-                    Started::Exited(error.context("Codex app-server did not start"))
++                    Started::Exited(error)
+                 }
+             })
+         })
+         .await?;
+-        engine
+-            .write(json!({"jsonrpc": "2.0", "method": "initialized", "params": {}}))
+-            .await?;
+-        if let Some(error) = signed_out(&engine.rpc("account/read", json!({})).await?) {
++        if let Some(error) = signed_out(&account) {
+             bail!(error);
+         }
+         let saved = sessions.current().await;
+@@ -730,13 +733,29 @@ mod tests {
+     /// again, and the runner goes on to open its thread.
+     #[tokio::test]
+     async fn a_server_that_exits_at_startup_is_started_again() {
++        starts_after("echo 'failed to initialize sqlite state runtime' >&2; exit 1").await;
++    }
++
++    /// So is one that could not look the account up at OpenAI in time.
++    #[tokio::test]
++    async fn a_server_whose_account_check_times_out_is_started_again() {
++        starts_after(
++            r#"read l; echo '{"id":1,"result":{}}'
++read l; read l; echo '{"id":2,"error":{"code":-32603,"message":"workspace routing discovery timed out"}}'
++cat >/dev/null"#,
++        )
++        .await;
++    }
++
++    /// Start a codex whose first server fails as `failure` does.
++    async fn starts_after(failure: &str) {
+         let dir = tempfile::tempdir().unwrap();
+         let lost = dir.path().join("lost");
+         let script = dir.path().join("codex.sh");
+         std::fs::write(
+             &script,
+             format!(
+-                "[ -e '{lost}' ] || {{ touch '{lost}'; echo 'failed to initialize sqlite state runtime' >&2; exit 1; }}
++                "[ -e '{lost}' ] || {{ touch '{lost}'; {failure}; }}
+ read l; echo '{{\"id\":1,\"result\":{{}}}}'
+ read l; read l; echo '{{\"id\":2,\"result\":{{\"account\":null,\"requiresOpenaiAuth\":false}}}}'
+ read l; echo '{{\"id\":3,\"result\":{{\"thread\":{{\"id\":\"t-1\"}}}}}}'
+diff --git a/src/backend/runner.rs b/src/backend/runner.rs
+index 1deca8c..7b16997 100644
+--- a/src/backend/runner.rs
++++ b/src/backend/runner.rs
+@@ -100,6 +100,8 @@ pub(crate) struct TurnIo {
+     pub(crate) asked: std::collections::BTreeMap<String, String>,
+     /// Where each turn's usage goes in the home's ledger (`crate::usage`).
+     pub(crate) usage: Option<crate::usage::Source>,
++    /// The last whole message of the turn: at its end, the agent's reply.
++    pub(crate) reply: Option<String>,
+ }
+ 
+ impl TurnIo {
+@@ -127,6 +129,9 @@ impl TurnIo {
+                     }
+                 }
+             }
++            Event::Message {
++                text, delta: false, ..
++            } => self.reply = Some(text.clone()),
+             _ => {}
+         }
+         if let Ok(mut log) = self.events.lock() {
+@@ -171,6 +176,7 @@ impl TurnIo {
+     /// The turn ended because the operator interrupted it.
+     pub(crate) fn interrupted(&mut self) {
+         println!("[interrupted]");
++        self.reply = None;
+         self.emit(crate::backend::events::Event::status(
+             "idle",
+             Some("interrupted".into()),
+@@ -199,6 +205,7 @@ impl TurnIo {
+                 session: None,
+                 asked: Default::default(),
+                 usage: None,
++                reply: None,
+             },
+             sender,
+             dir,
+@@ -326,7 +333,8 @@ pub(crate) enum Started<T> {
+ /// Start a backend's server with `start`, and start it again when it exits
+ /// before it answers, up to `START_TRIES` times: servers started together on
+ /// a data directory no one has used yet race to set it up, and the losers
+-/// exit at once (codex's state database, opencode's data dir). Any other
++/// exit at once (codex's state database, opencode's data dir). Codex has
++/// answered once it has looked its account up, which can time out. Any other
+ /// error from `start` ends the launch.
+ pub(crate) async fn start_server<T>(
+     name: &str,
+@@ -846,6 +854,10 @@ fn events_path(
+     )
+ }
+ 
++/// How many refused replies in a row go straight back to the agent. After
++/// that its task waits for the runtime, which retries an unanswered one.
++const REPLY_RETRIES: u32 = 3;
++
+ /// Open the inbox and run its messages through `driver`, one turn at a time,
+ /// until the backend exits or a turn fails.
+ async fn serve(
+@@ -868,6 +880,7 @@ async fn serve(
+         session,
+         asked: Default::default(),
+         usage: Some(crate::usage::Source::new(&config.backend, context)),
++        reply: None,
+     };
+     let inlet = Arc::new(Inlet {
+         queue: queue.clone(),
+@@ -901,6 +914,10 @@ async fn serve(
+     );
+     io.emit(Event::status("idle", None));
+     let result = async {
++        let mut refused = 0;
++        // The task OMAR last asked a reply for. A later turn's may finish it:
++        // the agent may have asked something first, or been interrupted.
++        let mut asked = None;
+         loop {
+             let notified = queue.changed.notified();
+             let message = queue.state.lock().await.pending.front().cloned();
+@@ -930,6 +947,8 @@ async fn serve(
+             });
+             io.emit(Event::status("busy", None));
+             *inlet.busy.lock().unwrap_or_else(|e| e.into_inner()) = true;
++            asked = crate::topology::reply_task(&message.text).or(asked);
++            io.reply = None;
+             let outcome = turn(driver, &prompt, sessions, trace.as_mut(), &mut io).await;
+             {
+                 // Controls meant for a turn that ended go unanswered: their
+@@ -944,10 +963,28 @@ async fn serve(
+                 io.emit(Event::status("error", Some(format!("{error:#}"))));
+             }
+             outcome?;
++            // The reply may finish the task. A refused one is asked for again.
++            let again = match (context.topology.clone(), asked, io.reply.take()) {
++                (Some(topology), Some(task), Some(reply)) => {
++                    tokio::task::spawn_blocking(move || {
++                        crate::topology::finish_by_reply(&topology, task, &reply)
++                    })
++                    .await?
++                }
++                _ => None,
++            };
+             io.emit(Event::status("idle", None));
+             println!("\n[OMAR turn complete: {}]", message.id);
+             let mut state = queue.state.lock().await;
+             state.pending.pop_front();
++            match again {
++                Some(text) if refused < REPLY_RETRIES => {
++                    refused += 1;
++                    let id = uuid::Uuid::new_v4().to_string();
++                    state.pending.push_front(Message { id, text, operator: false });
++                }
++                _ => refused = 0,
++            }
+             save(&queue.path, &state)?;
+         }
+     }.await;
+@@ -1066,6 +1103,23 @@ mod protocol_tests {
+         );
+     }
+ 
++    /// What an agent said before its operator stepped in is no answer.
++    #[test]
++    fn a_turns_reply_is_its_last_message_unless_the_operator_interrupted_it() {
++        use crate::backend::events::Event;
++        let (mut io, _control, _dir) = TurnIo::test();
++        for text in ["Looking.", "{}"] {
++            io.emit(Event::Message {
++                id: "m".into(),
++                text: text.into(),
++                delta: false,
++            });
++        }
++        assert_eq!(io.reply.as_deref(), Some("{}"));
++        io.interrupted();
++        assert_eq!(io.reply, None);
++    }
++
+     #[tokio::test]
+     async fn an_oversized_message_is_reported_as_too_large_not_a_broken_pipe() {
+         let dir = tempfile::tempdir().unwrap();
+diff --git a/src/mcp.rs b/src/mcp.rs
+index 2359e64..9bd4360 100644
+--- a/src/mcp.rs
++++ b/src/mcp.rs
+@@ -30,8 +30,9 @@ use crate::tmux::{DeliveryOptions, HealthState, TmuxClient};
+ const JSONRPC_VERSION: &str = "2.0";
+ const PROTOCOL_VERSION: &str = "2024-11-05";
+ const INITIAL_PROMPT_DELIVERY_STATUS_TIMEOUT: Duration = Duration::from_millis(1500);
+-/// Backstop only: a codex launch script gives up on its app-server after 20 s.
+-const SPAWN_READY_TIMEOUT: Duration = Duration::from_secs(30);
++/// Backstop only: codex's runner gives its app-server three tries, of 15 s each
++/// when OpenAI cannot be reached.
++const SPAWN_READY_TIMEOUT: Duration = Duration::from_secs(60);
+ const SERVER_INSTRUCTIONS: &str = concat!(
+     "OMAR provides orchestration tools for OMAR agent and worker sessions. ",
+     "Use these tools for agent delegation, project tracking, scheduled wake-ups, ",
+diff --git a/src/topology.rs b/src/topology.rs
+index 0acabbe..8356c2f 100644
+--- a/src/topology.rs
++++ b/src/topology.rs
+@@ -2447,6 +2447,47 @@ pub(crate) fn mcp_complete(context: &TopologyMcpContext, mut arguments: Value) -
+     send_invocation_command(context, InvocationCommand::Complete(complete))
+ }
+ 
++/// Finish task `task_id`, as `omar_complete` would, if its agent's `reply` is a
++/// JSON object of effects. One that is refused or does not parse returns the
++/// message that says why and asks again. Any other reply leaves the task open,
++/// as a turn that ends without `omar_complete` does: the agent may be asking
++/// the operator something.
++pub(crate) fn finish_by_reply(
++    context: &TopologyMcpContext,
++    task_id: u64,
++    reply: &str,
++) -> Option<String> {
++    // Some models put JSON in a code fence, which may name the language.
++    let reply = reply.trim().trim_matches('`');
++    let label = reply
++        .get(..4)
++        .is_some_and(|l| l.eq_ignore_ascii_case("json"));
++    let reply = if label { &reply[4..] } else { reply }.trim();
++    if !reply.starts_with('{') {
++        return None;
++    }
++    let mut objects = serde_json::Deserializer::from_str(reply).into_iter::<Value>();
++    let object = objects.next()?;
++    let rest = reply[objects.byte_offset()..].trim_start();
++    let error = match object {
++        Ok(effects) if rest.is_empty() => {
++            mcp_complete(context, json!({"task_id": task_id, "effects": effects})).err()?
++        }
++        Ok(_) if rest.starts_with(['{', '}', '[', ']', ',']) => {
++            anyhow::anyhow!("it must be one JSON object and nothing else")
++        }
++        // With words after it, it may be a question, as words alone may be.
++        Ok(_) => return None,
++        Err(error) => error.into(),
++    };
++    // A task that is over needs nothing: its agent may have used the tool.
++    let pending = pending_invocations(context).ok()?;
++    let mut open = pending["pending"].as_array()?.iter();
++    open.any(|task| task["task_id"] == task_id).then(|| format!(
++        "OMAR INVOCATION\ntask_id: {task_id}\n\nOMAR refused your reply, so the task is still open: {error:#}\n\n{REPLY_ASK}"
++    ))
++}
++
+ /// What this agent owes right now, for a panel to draw.
+ ///
+ /// Scoped to the asking agent, so what comes back is what that agent's
+@@ -3185,7 +3226,11 @@ impl AgentReactionExecutor {
+         // and the registry does not care which kind it is waiting on. Nor is
+         // it retried: a person answering it is not stalled.
+         let pane = !self.web.contains(&invocation.agent);
+-        let message = invocation_message(invocation, rendered)?;
++        let by_reply = self
++            .agents
++            .get(&invocation.agent)
++            .is_some_and(|agent| takes_reply(&agent.backend, invocation));
++        let message = invocation_message(invocation, rendered, by_reply)?;
+         let deliver = |text: &str| -> Result<()> {
+             let session = self.client.session_for(&invocation.agent);
+             self.client
+@@ -3239,8 +3284,13 @@ impl AgentReactionExecutor {
+                             "agent '{}' left invocation {task_id} unanswered for {waited}s; telling it again",
+                             invocation.agent
+                         );
++                        let how = if by_reply {
++                            "as it asks"
++                        } else {
++                            "with the OMAR tools"
++                        };
+                         match deliver(&format!(
+-                            "OMAR REMINDER: invocation {task_id} is still unanswered. Finish it and answer it with the OMAR tools; if the work is done, answer now.\n\n{message}"
++                            "OMAR REMINDER: invocation {task_id} is still unanswered. Finish it and answer it {how}; if the work is done, answer now.\n\n{message}"
+                         )) {
+                             Ok(()) => continue,
+                             // A hung worker may not take the reminder either:
+@@ -6071,7 +6121,12 @@ impl AgentLauncher {
+             ),
+             _ => String::new(),
+         };
+-        fs::write(&prompt_file, format!("{AGENT_PROTOCOL}\n\nYour team instance workspace is {workdir}. Put all persistent files and artifacts in this worktree. Use {} only for disposable files; temp is excluded from snapshots. Agents in your instance share this worktree; other instances have separate workspaces. File snapshots do not undo external actions.{}{scoped}\n", temp.display(), self.resumed))?;
++        let reply = if replies(&agent.backend) {
++            REPLY_PROTOCOL
++        } else {
++            ""
++        };
++        fs::write(&prompt_file, format!("{AGENT_PROTOCOL}{reply}\n\nYour team instance workspace is {workdir}. Put all persistent files and artifacts in this worktree. Use {} only for disposable files; temp is excluded from snapshots. Agents in your instance share this worktree; other instances have separate workspaces. File snapshots do not undo external actions.{}{scoped}\n", temp.display(), self.resumed))?;
+         let backend = canonical_backend(&agent.backend);
+         let resolved = crate::backend::resolve(backend).map_err(anyhow::Error::msg)?;
+         let mut base_command = resolved.default_command().to_string();
+@@ -7467,14 +7522,49 @@ fn next_task_id() -> Result<u64> {
+     }
+ }
+ 
++/// How a task's message ends when a reply finishes it.
++const REPLY_ASK: &str = "When you are done, reply with only a JSON object of the effects you choose and their values (null for a signal), by the names above; leave out the others. That reply finishes the task, so call no tool for it. Any other reply leaves it open.";
++
++/// What agents that finish tasks with a reply are told besides `AGENT_PROTOCOL`.
++const REPLY_PROTOCOL: &str =
++    " When an invocation asks for a reply, finish it with that reply and no OMAR tool.";
++
++/// Whether this backend's agents finish tasks with a reply. Codex sends a
++/// tool's answer back to the model, which reads the whole conversation again
++/// just to end its turn.
++fn replies(backend: &str) -> bool {
++    use crate::backend::{by_name, protocol_workflow_agents, Kind};
++    by_name(canonical_backend(backend))
++        .map(|backend| backend.kind())
++        .is_some_and(|kind| kind == Kind::Codex && protocol_workflow_agents(kind))
++}
++
++/// Whether a reply finishes this task. Not one that may set state, which a
++/// reply does not carry, nor one with a check, which its agent retries within
++/// the turn.
++fn takes_reply(backend: &str, invocation: &InvocationSpec) -> bool {
++    replies(backend) && invocation.state_types.is_empty() && invocation.check.is_none()
++}
++
++/// The task `message` asks its agent to finish with a reply, if it does.
++pub(crate) fn reply_task(message: &str) -> Option<u64> {
++    let asked = message.trim_end().strip_suffix(REPLY_ASK)?;
++    let (_, task) = asked.split_once("OMAR INVOCATION\ntask_id: ")?;
++    task.lines().next()?.parse().ok()
++}
++
+ /// The message an agent is handed, with `rendered` as its prompt.
+ ///
+ /// The header is one `key: value` per line up to the first blank line, which
+ /// is what the stub agent parses. Effects are spelled as the program declared
+ /// them, and `types` maps each name used back to the type the runtime checks.
+ /// What the schema said about a type follows the header, where the agent
+-/// reads it as prose.
+-fn invocation_message(invocation: &InvocationSpec, rendered: &str) -> Result<String> {
++/// reads it as prose. `by_reply` is whether a reply finishes the task.
++fn invocation_message(
++    invocation: &InvocationSpec,
++    rendered: &str,
++    by_reply: bool,
++) -> Result<String> {
+     let mut header = format!(
+         "OMAR INVOCATION\ntask_id: {}\ntriggers: {}\neffects: {}\n",
+         invocation.id,
+@@ -7494,6 +7584,9 @@ fn invocation_message(invocation: &InvocationSpec, rendered: &str) -> Result<Str
+         described.push('\n');
+     }
+     header.push_str(&format!("contract: {}\n", invocation.contract));
++    if by_reply {
++        return Ok(format!("{header}\n{described}{rendered}\n\n{REPLY_ASK}"));
++    }
+     let mut state_note = String::new();
+     // A context this agent shares is set out on its own line, with how to
+     // keep it, and not repeated as state.
+@@ -8310,7 +8403,7 @@ mod tests {
+         .unwrap();
+         assert_eq!(spec.effect_names["out"], "B");
+         assert_eq!(spec.types.keys().collect::<Vec<_>>(), vec!["B"]);
+-        let message = invocation_message(&spec, "p").unwrap();
++        let message = invocation_message(&spec, "p", false).unwrap();
+         assert!(message.contains(r#"effects: {"out":"B"}"#), "{message}");
+         assert!(
+             message.contains("Type B is one of \"x\", \"y\". the second."),
+@@ -8355,7 +8448,7 @@ mod tests {
+             workspace: None,
+             tag: Tag::default(),
+         };
+-        let message = invocation_message(&spec, "Decide.").unwrap();
++        let message = invocation_message(&spec, "Decide.", false).unwrap();
+         let header: Vec<&str> = message
+             .lines()
+             .take_while(|line| !line.is_empty())
+@@ -8389,7 +8482,7 @@ mod tests {
+             effect_names: BTreeMap::from([("memo".to_string(), "string".to_string())]),
+             ..spec
+         };
+-        let message = invocation_message(&plain, "Decide.").unwrap();
++        let message = invocation_message(&plain, "Decide.", false).unwrap();
+         assert!(!message.contains("types:"), "{message}");
+         assert!(
+             message.contains(
+@@ -11079,7 +11172,7 @@ mod tests {
+         };
+         let record = invocation_record("Shared", &spec).unwrap();
+         assert_eq!(record.prompt, "Notes: old");
+-        let message = invocation_message(&spec, &record.prompt).unwrap();
++        let message = invocation_message(&spec, &record.prompt, false).unwrap();
+         assert!(
+             message.contains("state: {\"t.notes\":\"old\"}\n"),
+             "{message}"
+@@ -11131,7 +11224,7 @@ mod tests {
+     impl ReactionExecutor for ContextKeepers {
+         fn invoke(&self, invocation: InvocationSpec) -> Result<BTreeMap<String, Value>> {
+             let record = invocation_record("Ctx", &invocation)?;
+-            let message = invocation_message(&invocation, &record.prompt)?;
++            let message = invocation_message(&invocation, &record.prompt, false)?;
+             let completion = self.registry.register(record)?;
+             let agent = invocation.agent.clone();
+             let pending = self
+@@ -11486,6 +11579,90 @@ mod tests {
+         server.registry.remove(&1);
+     }
+ 
++    /// Asked of Codex agents only, and not for a task that may set state or has
++    /// a check. A reminder's reply counts too.
++    #[test]
++    fn a_task_asks_for_a_reply_when_one_can_finish_it() {
++        let mut spec = deadline_spec("memo", None);
++        let message = invocation_message(&spec, "Decide.", true).unwrap();
++        assert!(message.ends_with(REPLY_ASK), "{message}");
++        assert_eq!(reply_task(&message), Some(spec.id));
++        assert_eq!(
++            reply_task(&format!("OMAR REMINDER\n\n{message}")),
++            Some(spec.id)
++        );
++        let message = invocation_message(&spec, "Decide.", false).unwrap();
++        assert_eq!(reply_task(&message), None);
++
++        assert!(takes_reply("Codex", &spec));
++        assert!(!takes_reply("Claude", &spec) && !takes_reply("Stub", &spec));
++        spec.check = Some("true".into());
++        assert!(!takes_reply("Codex", &spec));
++        spec.check = None;
++        spec.state_types.insert("seen".into(), "int".into());
++        assert!(!takes_reply("Codex", &spec));
++    }
++
++    /// A reply finishes its task as `omar_complete` would. A refused one is
++    /// answered with why, and leaves the task open for the next.
++    #[test]
++    fn a_reply_finishes_its_task_and_a_refused_one_is_asked_again() {
++        let server = InvocationServer::start().unwrap();
++        let context = TopologyMcpContext {
++            team: "Recovery".into(),
++            agent: "worker".into(),
++            endpoint: server.endpoint.clone(),
++            token: server.token.clone(),
++            effect_schemas: Default::default(),
++            attempt: None,
++            run: None,
++        };
++        let completion = server
++            .registry
++            .register(InvocationRecord {
++                id: 7,
++                team: "Recovery".into(),
++                agent: "worker".into(),
++                reaction: "reaction.0".into(),
++                contract: "count".into(),
++                allowed_effects: BTreeMap::from([("count".into(), "int".into())]),
++                ..Default::default()
++            })
++            .unwrap();
++
++        // Words are no answer, and are left alone.
++        for reply in [
++            "Seven, OK?",
++            r#"7 or {"count": 8}"#,
++            r#"{"count": 7} Shall I send this?"#,
++        ] {
++            assert_eq!(finish_by_reply(&context, 7, reply), None);
++        }
++        let wrong = r#"{"count": "seven"}"#;
++        for (reply, why) in [
++            (wrong, "expected int"),
++            ("{}", "not satisfied"),
++            (r#"{"count": 7,}"#, "trailing comma"),
++            (r#"{"count": 7"#, "EOF"),
++            (r#"{"count": 7]"#, "expected `,` or `}`"),
++            (r#"{"count": 7}}"#, "one JSON object"),
++            (r#"{"count": 7} {"count""#, "one JSON object"),
++        ] {
++            let again = finish_by_reply(&context, 7, reply).unwrap();
++            assert!(again.contains(why), "{again}");
++            assert_eq!(reply_task(&again), Some(7));
++        }
++        assert!(!server.registry.answered(&7));
++
++        let right = "```JSON\n{\"count\": 7}\n```";
++        assert_eq!(finish_by_reply(&context, 7, right), None);
++        let writes = completion.recv_timeout(Duration::from_secs(1)).unwrap();
++        assert_eq!(writes["count"], json!(7));
++        // Whatever is said after that changes nothing.
++        assert_eq!(finish_by_reply(&context, 7, wrong), None);
++        server.registry.remove(&7);
++    }
++
+     /// One call carries the effects and the completion. A refused value stops
+     /// it before the completion, so the agent reads why and sends it again.
+     #[test]
+diff --git a/tests/ci/codex_invocation_scope.py b/tests/ci/codex_invocation_scope.py
+index ead7c57..40112b4 100644
+--- a/tests/ci/codex_invocation_scope.py
++++ b/tests/ci/codex_invocation_scope.py
+@@ -11,16 +11,22 @@ HOME and CODEX_HOME are new, holding only the model's provider, so no
+ directory is trusted and no prompt was ever answered: the instance
+ workspace is OMAR's fresh git worktree. The model is a local deterministic
+ Responses server, so no credentials are needed: it answers each invocation
+-by calling OMAR's tools, and records every request codex sent it, which is
+-the whole conversation the model was shown.
++with the reply its message asks for, and records every request codex sent it,
++which is the whole conversation the model was shown.
+ 
+-A second scenario runs two coder invocations of one tag under `per tag`, and
+-checks they shared one window, one native conversation and one worker.
++A second scenario runs two coder invocations of one tag under `per tag`,
++finished with OMAR's tools instead, and checks they shared one window, one
++native conversation and one worker. In a third the coder asks something before
++it answers, and is interrupted.
+ 
+ Checked:
+ - every model request came from the app-server OMAR's runner drives: its
+   `originator` is the client name OMAR gives (`omar`), where the TUI sends
+   its own; and no TUI app-server was started for any agent;
++- a reply finishes its task in one model request, and one OMAR refuses goes
++  back to the model;
++- a question leaves the task open, and so does an interrupt; the reply of a
++  later turn finishes it;
+ - the second coder request holds nothing of the first: its sentinel is in
+   the first coder's requests and in none of the second's;
+ - the keeper's second request still holds its first, so the check can tell;
+@@ -33,6 +39,7 @@ import json
+ import os
+ from pathlib import Path
+ import re
++import socket
+ import subprocess
+ import threading
+ import time
+@@ -78,12 +85,26 @@ main Scoped {
+ }
+ '''
+ 
++# The coder asks before it answers.
++ASKS = '''team Pipe[coder : Codex] {
++    input start : string
++    output result : string
++
++    task coder(start) -> result "Ask me first."
++}
++
++main Scoped {
++    p = Pipe()
++}
++'''
++
+ requests = []
+ originators = []
+ 
+ 
+-def turn(request):
+-    """The next tool call answering the latest task codex was handed, one per
++def turn(request, tools):
++    """The answer to the latest task codex was handed: the reply it asks for,
++    after one OMAR refuses for the first step. Or, with `tools`, one call per
+     turn so they run in order: its port, then `omar_complete`, then a closing
+     message."""
+     items = request.get('input', [])
+@@ -91,22 +112,43 @@ def turn(request):
+     last = items[-1] if items else {}
+     done = last.get('call_id', '') if last.get('type') == 'function_call_output' else ''
+     if done.startswith('call_complete'):
+-        return []
++        return 'done'
+     task = int(re.findall(r'task_id: (\d+)', text)[-1])
+     if done.startswith('call_set'):
+         return [('call_complete', 'omar_complete', {'task_id': task})]
+     # The latest task is the one named last.
+-    step = max([m for m in ['Step two', 'Step one', 'Keeper two', 'Keeper one'] if m in text],
+-               key=text.rindex)
++    step = max([m for m in ['Step two', 'Step one', 'Keeper two', 'Keeper one', 'Ask me first']
++                if m in text], key=text.rindex)
++    if step == 'Ask me first' and 'Go on.' not in text:
++        if 'Any news?' in text:
++            send(text='Go on.')
++            send(interrupt=True)
++            return '{"result": "too soon"}'
++        send(text='Any news?')
++        return 'Shall I go on?'
+     port, value = {
+         'Step one': ('mid', 'ok'),
+         'Step two': ('result', 'leaked' if 'SENTINEL' in text else 'fresh'),
+         'Keeper one': ('kmid', 'k'),
+         'Keeper two': ('kept', 'remembered' if 'Keeper one' in text else 'forgot'),
++        'Ask me first': ('result', 'went on'),
+     }[step]
++    if not tools and 'reply with only a JSON object' in text[text.rindex('task_id: '):]:
++        if step == 'Step one' and 'refused your reply' not in text:
++            return '{}'
++        return json.dumps({port: value})
+     return [('call_set', 'omar_set_port', {'task_id': task, 'port': port, 'value': value})]
+ 
+ 
++def send(**request):
++    """What OMAR sends the coder: a message, or an interrupt."""
++    (config,) = [p for p in home.rglob('protocol-*.json') if not p.name.endswith('.inbox.json')]
++    with socket.socket(socket.AF_UNIX) as inbox:
++        inbox.connect(json.loads(config.read_text())['socket'])
++        inbox.sendall(json.dumps(request).encode() + b'\n')
++        inbox.recv(4096)
++
++
+ def tool_names(request):
+     """OMAR's tools as codex offers them to the model: by MCP name, flat or
+     under a namespace, whichever this codex sends."""
+@@ -121,6 +163,8 @@ def tool_names(request):
+ 
+ 
+ class Responses(BaseHTTPRequestHandler):
++    tools = False
++
+     def log_message(self, *_):
+         pass
+ 
+@@ -130,13 +174,13 @@ class Responses(BaseHTTPRequestHandler):
+         originators.append(self.headers.get('originator'))
+         n = len(requests)
+         try:
+-            calls = turn(request)
++            answer = turn(request, self.tools)
+         except (IndexError, ValueError):
+             # Not a task: a title or other side request.
+-            calls = []
++            answer = 'done'
+         tools = tool_names(request)
+         output = []
+-        for kind, name, args in calls:
++        for kind, name, args in [] if isinstance(answer, str) else answer:
+             namespace, full = tools[name]
+             item = {'id': f'fc_{n}', 'type': 'function_call', 'status': 'completed',
+                     'call_id': f'{kind}_{n}', 'name': full, 'arguments': json.dumps(args)}
+@@ -146,7 +190,7 @@ class Responses(BaseHTTPRequestHandler):
+         if not output:
+             output = [{'id': f'msg_{n}', 'type': 'message', 'role': 'assistant',
+                        'status': 'completed',
+-                       'content': [{'type': 'output_text', 'text': 'done', 'annotations': []}]}]
++                       'content': [{'type': 'output_text', 'text': answer, 'annotations': []}]}]
+         response = {'id': f'resp_{n}', 'object': 'response', 'created_at': int(time.time()),
+                     'status': 'completed', 'model': 'scope-test', 'output': output,
+                     'usage': {'input_tokens': 1, 'output_tokens': 1, 'total_tokens': 2,
+@@ -169,6 +213,7 @@ class Responses(BaseHTTPRequestHandler):
+ 
+ 
+ def execute(program_text):
++    global home
+     requests.clear()
+     originators.clear()
+     server = ThreadingHTTPServer(('127.0.0.1', 0), Responses)
+@@ -233,6 +278,9 @@ def per_task():
+     headless(servers)
+     # What the model was shown, per invocation.
+     shown = [json.dumps(r.get('input', [])) for r in requests]
++    # One for each task, and one more for the reply OMAR sent back.
++    tasks = sum('task_id: ' in s for s in shown)
++    assert tasks == 5, f'4 tasks took {tasks} model requests'
+     first = [s for s in shown if 'Step one' in s]
+     second = [s for s in shown if 'Step two' in s]
+     assert first and second, shown
+@@ -254,7 +302,16 @@ def per_task():
+           'keeper kept its own')
+ 
+ 
++def asks():
++    result, _, _ = execute(ASKS)
++    output = result.stdout + result.stderr
++    assert result.returncode == 0 and 'Output p.result = "went on"' in output, output
++    assert 'refused your reply' not in json.dumps(requests), requests
++    print('PASS: an agent asked first, was interrupted, and then finished its task')
++
++
+ def per_tag():
++    Responses.tools = True
+     result, attempts, servers = execute(PER_TAG)
+     output = result.stdout + result.stderr
+     assert result.returncode == 0, output
+@@ -281,6 +338,7 @@ def per_tag():
+ 
+ if __name__ == '__main__':
+     per_task()
++    asks()
+     per_tag()
+     assert_none_left('omar-cx-scope-')
+     print('PASS: no session, daemon or worker of the run is still running')

@@ -59,7 +59,14 @@ claude-opus-5-6    bare   banking           dsl saves  48.8% [48.7%, 48.8%] (20 
 claude-opus-5-6    bare   boundedbuffer     dsl saves  58.5% [57.4%, 59.5%] (20 bare and 20 dsl trials)
 claude-opus-5-6    bare   philosophers      dsl saves  61.1% [61.0%, 61.1%] (20 bare and 20 dsl trials)
 claude-opus-5-6    bare   over the 3 jobs   dsl saves  56.1% [55.7%, 56.5%], one-sided bootstrap p = 0.0001 (primary from prereg-v18)
+                   bare   the same, only over the runs that went right: dsl saves  56.1%
 claude-opus-5-6    remind banking           dsl saves  55.0% [54.9%, 55.0%] (20 remind and 20 dsl trials)
 claude-opus-5-6    remind boundedbuffer     dsl saves  74.0% [73.7%, 74.3%] (20 remind and 20 dsl trials)
 claude-opus-5-6    remind philosophers      dsl saves  69.4% [69.2%, 69.5%] (20 remind and 20 dsl trials)
 claude-opus-5-6    remind over the 3 jobs   dsl saves  66.1% [66.0%, 66.2%], one-sided bootstrap p = 0.0001
+                   remind the same, only over the runs that went right: dsl saves  66.1%
+
+WRONG ANSWERS to meals and items, of those asked for in the counted trials (content, not coordination: no failure)
+claude-opus-5-6    bare   0 of 1,200
+claude-opus-5-6    dsl    0 of 1,200
+claude-opus-5-6    remind 0 of 1,200

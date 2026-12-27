@@ -300,7 +300,7 @@ LENGTHS = ("philosophers:dsl,philosophers-90:dsl,philosophers-270:dsl,"
 rows, excl, code = go(pilot="", units=LENGTHS, more=["--arms", "bare,remind,dsl", "--trials", "20"])
 assert code is None and not excl
 assert cells(rows) == {**{(job, "dsl"): 20 for job, _ in S.plan.LENGTHS.values()},
-                       **{(matched, arm): 20 for _, matched in S.plan.LENGTHS.values() for arm in S.plan.PLAIN}}, cells(rows)
+                       **{(matched, arm): 20 for _, matched in S.plan.LENGTHS.values() for arm in ("bare", "remind")}}, cells(rows)
 assert S.plan.LENGTH_TRIALS == 20 and sorted(S.plan.LENGTHS) == [30, 90, 270]
 # Two machines share the same order, and between them run every trial once.
 both = collections.Counter()
@@ -320,9 +320,28 @@ rows, excl, code = go(tier="sol", pilot="", units=AGAIN, more=["--arms", "bare,r
 want = {"banking": 60, "boundedbuffer": 60, "philosophers": 60, "philosophers-90": 30, "philosophers-270": 20}
 assert code is None and not excl
 assert cells(rows) == {**{(job, "dsl"): n for job, n in want.items()},
-                       **{(job + "-matched", arm): n for job, n in want.items() for arm in S.plan.PLAIN}}, cells(rows)
+                       **{(job + "-matched", arm): n for job, n in want.items() for arm in ("bare", "remind")}}, cells(rows)
 assert len(rows) == 690
 print("the codex runs again: fifteen cells and 690 trials a model, none of the earlier protocols")
+
+# OMAR against two message boards (prereg-v19): the same five jobs in three arms, split over two machines.
+pin("gpt-6-luna")
+passed("abc123 tag:prereg-v8", "luna")
+rows, excl, code = go(tier="luna", pilot="", units=AGAIN, more=["--arms", "board-handoff,board-named,dsl"])
+pin("gpt-6.1-sol")
+assert code is None and not excl and len(rows) == 1230, (code, len(rows))
+want.update(banking=120, boundedbuffer=120, philosophers=120)
+assert cells(rows) == {**{(job, "dsl"): n for job, n in want.items()},
+                       **{(job + "-matched", arm): n for job, n in want.items() for arm in ("board-handoff", "board-named")}}, cells(rows)
+both = collections.Counter()
+for i in (0, 1):
+    rows, excl, code = go(tier="sol", pilot="", units=AGAIN, more=["--arms", "board-handoff,board-named,dsl"], shard=f"{i}/2", fresh=not i)
+    assert code is None and not excl and len(rows) == 270, (code, len(rows))
+    both.update(cells(rows))
+want.update({"banking": 50, "boundedbuffer": 50, "philosophers": 50, "philosophers-90": 20, "philosophers-270": 10})
+assert both == {**{(job, "dsl"): n for job, n in want.items()},
+                **{(job + "-matched", arm): n for job, n in want.items() for arm in ("board-handoff", "board-named")}}, both
+print("omar against two message boards: fifteen cells, 1,230 trials on luna and 540 on sol, split over two machines")
 
 # One scheduler per machine.
 S.machine.lock = lambda: None
@@ -618,6 +637,37 @@ over = [line for line in text.splitlines() if " over the 2 jobs " in line]
 assert len(over) == 1 and "dsl saves   0.0%" in over[0] and 0.2 < float(over[0].split("p = ")[1].split()[0]) < 0.8, over
 assert "m                  banking                  dsl    turns   30.0 (30 to 30), calls   30.1 (30 to 31), 1.00 a turn; tools Bash 1" in text, text
 print("the report: what the dsl arm saves by job and over the jobs; turns and model calls")
+
+# The message board arms go through the same tests as the bare one (prereg-v19).
+boards = os.path.join(tmp, "report-board")
+os.makedirs(boards)
+with open(os.path.join(boards, "savina-test.csv"), "w", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["model", "bench", "arm", "trial", "cause", "started_at", "secs", "tokens_in", "tokens_out", "tokens_cache_read",
+                "tokens_cache_write", "cost_usd", "models", "metered", "wrong_answers"])
+    for job in R.JOBS:
+        for bench, arm, cached, wrote, lost in ((job + "-matched", "board-handoff", 500, 200, 4), (job + "-matched", "board-named", 800, 200, 4), (job, "dsl", 600, 100, 0)):
+            for k in range(60):  # more than planned: the first 50 count, 20 and 10 of the long jobs
+                w.writerow(["gpt-6.1-sol", bench, arm, k + 1, "safety" if k < lost else "success", f"2026-12-29T00:{k:02d}:00", 60, 0, wrote, cached + (k % 5 - 2) * 10, 0,
+                            "", "gpt-6.1-sol", "6/6", int(arm == "board-named" and job == "philosophers" and k == 7)])
+printed = io.StringIO()
+with contextlib.redirect_stdout(printed):
+    R.savina([boards])
+text = printed.getvalue()
+for line in ("banking-matched          board-named   50   60    0   50 ", "philosophers-270-matched board-named   10   60    0   10 ",
+             "failures, board-named vs dsl of banking: 4/50 vs 0/50, one-sided Fisher p = 0.059",
+             "all 3 together           failures, board-handoff vs dsl: 12/150 vs 0/150, one-sided exact test stratified by benchmark (primary from prereg-v19) p = 0.000",
+             "all 3 together           failures, board-named vs dsl: 12/150 vs 0/150, one-sided exact test stratified by benchmark (secondary) p = 0.000",
+             "a rule broken: 12/150 vs 0/150, p = 0.000; difference +8.0 points [+3.8, +13.5]",
+             "board-handoff over the 5 jobs   dsl saves   0.0% [", "board-named over the 5 jobs   dsl saves  30.0% [", "COST SAVED, by job and over a model's jobs",
+             "board-named the same, only over the runs that went right: dsl saves  30.1%",
+             "gpt-6.1-sol        board-named 1 of 7,500\n", "gpt-6.1-sol        dsl    0 of 7,500\n"):
+    assert line in text, (line, text)
+# As many tokens, half of them written: at $0.10 a cached and $10 a written token (a million of each), $2,050 against $1,060.
+over = [line for line in text.splitlines() if " over the 5 jobs " in line]
+assert [("board-handoff" in line, "primary from prereg-v19" in line) for line in over] == [(False, False), (True, True)] * 2, over  # tokens, then cost
+assert "board-handoff over the 5 jobs   dsl saves  48.3% [48.3%, 48.3%]" in over[3], over
+print("the report: the message board arms, in the same tests as the bare one")
 
 # The real lock: held by one, refused to the next, free again once released.
 a = real_lock("test-lock")

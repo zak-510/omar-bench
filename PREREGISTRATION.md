@@ -2,8 +2,8 @@
 
 Frozen at tag `prereg-v1` on 2026-11-21 and amended by tag since. The current
 tag is `prereg-v19`, OMAR against two shared message boards, and the next
-section describes it; `prereg-v19-again` repeats the runs that a fault of our
-board cut short. After it comes `prereg-v18`, the final run, described on its own;
+section describes it; `prereg-v19-again` and `prereg-v19-again-2` repeat the
+runs that two faults of our board spoiled. After it comes `prereg-v18`, the final run, described on its own;
 `prereg-v18-opus56` puts Opus 5.6 in place of Opus 5.5 in it and adds a second
 count of failures.
 The sections after them are how the study got there: where they differ from
@@ -136,11 +136,14 @@ shows.
 
 **Run** on two 8 GiB machines, one a model, until 2027-01-03 00:00 UTC.
 
-**Runs made again (`prereg-v19-again`, written while the run was going).** A
-board is to call its agents again when nobody is left to call. Our code did so
-only once something had been posted, so a `board-named` run ended after one
-turn if its coordinator answered with a wait. When the run is over, each of
-these is made once more with that fixed, on the same model, job and machine. We
+**Runs made again (`prereg-v19-again` and `prereg-v19-again-2`, written while
+the run was going).** Our board had two faults. It is to call its agents again
+when nobody is left to call, but did so only once something had been posted, so
+a `board-named` run ended after one turn if its coordinator answered with a
+wait. And in `board-handoff` it could take an '@' in a list of the state, as in
+'free: @4, @5', for a call, and called that agent for nothing, once until the
+turn limit. When the run is over, each run with either fault is made once more
+with it fixed, however it came out, on the same model, job and machine. We
 report both counts, and quote the one with the new runs in their place, which
 is this plan as written.
 

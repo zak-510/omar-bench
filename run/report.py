@@ -57,10 +57,12 @@ a plain arm's cost at list price, the saving over the runs that went right,
 the interval of the difference in failures, and the wrong answers, which are
 content and no failure of coordination.
 
-  python3 run/report.py --again results/prereg-v19-again results/prereg-v19
+  python3 run/report.py --again results/prereg-v19-again-2 results/prereg-v19
 
---again gives the same report with the runs that a fault of the board ended
-after one turn replaced by those made in their place (prereg-v19-again).
+--again gives the same report with the runs that a fault of our board spoiled
+replaced by those made in their place (prereg-v19-again and -2). They are the
+runs that ended after one turn and those named in that folder's again.csv, the
+list run/again.py makes.
 """
 import collections
 import csv
@@ -163,10 +165,13 @@ def savina(roots, cap=0, again=()):
                         void[key].append(gone.get((r["bench"], r["arm"], r["trial"]), r["cause"]))
                 else:
                     into[key].append(r)
+    named = {tuple(r[k] for k in ("model", "bench", "arm", "trial")) for root in again
+             for path in glob.glob(os.path.join(root, "**", "again.csv"), recursive=True) for r in csv.DictReader(open(path))}
     for key, runs in sorted(made_again.items()):
-        runs, asked = sorted(runs, key=lambda r: r["started_at"]), sum(map(empty_board, cells[key]))
-        print(f"({' '.join(key)}: {min(len(runs), asked)} of the {asked} runs that ended on an empty board are given as made again)\n")
-        cells[key] = [{**runs.pop(0), "started_at": r["started_at"]} if runs and empty_board(r) else r
+        runs, spoiled = sorted(runs, key=lambda r: r["started_at"]), lambda r: empty_board(r) or (*key, r["trial"]) in named
+        asked = sum(map(spoiled, cells[key]))
+        print(f"({' '.join(key)}: {min(len(runs), asked)} of the {asked} runs that our board spoiled are given as made again)\n")
+        cells[key] = [{**runs.pop(0), "started_at": r["started_at"]} if runs and spoiled(r) else r
                       for r in sorted(cells[key], key=lambda r: r["started_at"])]
     if old:
         print(f"({old} rows have no cause: they were written before prereg-v8; see run/audit.py)\n")

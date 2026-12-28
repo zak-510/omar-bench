@@ -967,3 +967,29 @@ that showed them.
 `prereg-v19` ended on an empty board, each on the same model, job and machine,
 until 2027-01-03 00:00 UTC. They start only after uncounted trials are scored,
 metered and at parity there, as before.
+
+**`prereg-v19-again-2`, 2026-12-28: the strongest board's runs in which our code called an agent for nothing.**
+Written while `prereg-v19` was running. Nothing in that run changes. We had
+seen early results by then, so the rule below goes by the fault alone, never by
+how a run came out.
+
+Every post in `board-handoff` ends with the state of the job, such as 'buffer:
+none; free: @4, @5; answered: 22'. Agents are told that a line that starts with
+@K calls node K. Our code also cut this line at the second '@', took the rest
+for a call to node 5, and showed the next agents the state without it. It
+happened in 4 of the first 57 BoundedBuffer runs on `gpt-6-luna` and in no
+other job, board or model. In three it cost one or two calls. In the fourth the
+agents had miscounted and could not stop, and the board then called one of them
+541 times for nothing, until the turn limit. That run used 21 million tokens,
+where others use 0.9 million, which would make OMAR look better than it is.
+
+These runs stay as they are. After the run each is made once more, right or
+wrong, with such a list left whole (`apart` in `savina/board.py`), and
+`run/report.py --again` puts the new ones in their place. `run/again.py` lists
+the runs with either fault. We report both counts and quote the one with the
+new runs.
+
+*Run under this tag* (entered before it starts), in place of the runs
+`prereg-v19-again` names: the runs with either fault, each on the same model,
+job and machine, until 2027-01-03 00:00 UTC. They start only after uncounted
+trials are scored, metered and at parity there, as before.

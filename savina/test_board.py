@@ -473,6 +473,18 @@ def test_a_post_is_understood_as_the_other_agents_understood_it():
     assert board.apart("done meal 1: 5 (called by @1)") == ["done meal 1: 5 (called by @1)"]
 
 
+def test_a_list_in_the_state_calls_nobody():
+    """prereg-v19 took the '@5' of 'free: @4, @5; answered: 22' for a call to node 5, and cut the state there."""
+    for state in ("buffer: none; free: @4, @5; answered: 22", "buffer: none; free: @4 and @5; answered: 22",
+                  "eating: @2, @4; eaten: P1=1, P2=0, P3=1, P4=0, P5=0", "buffer: none; answered: 22; free: @5, @4"):
+        post, _ = board.read(f"<answer>\ndone P1-10: 128\n{state}\n</answer>", "stop")
+        assert board.named(post, 5, True) == [] and board.state_of(post) == state, post
+        assert board.cut_state(post) and not board.cut_state(post.replace("@", "")) and not board.cut_state(post + "\nDecision: STOP")
+    line = "free: @4, @5; answered: 22. @4 take P2-1: what is 1 + 2?"  # a call after the state is still one
+    assert board.apart(line) == ["free: @4, @5; answered: 22", "@4 take P2-1: what is 1 + 2?"]
+    assert board.apart("eating: P2; eaten: P1=1, @2 eat meal 1, @4 eat meal 1") == ["eating: P2; eaten: P1=1", "@2 eat meal 1", "@4 eat meal 1"]
+
+
 def test_a_broken_rule_stays_broken():
     bench = "philosophers-matched"
     good = board.play(Handoff(bench), bench, "handoff", time.time() + 60)

@@ -60,6 +60,7 @@ TAKES = re.compile(r"^\W*(?:i\s+)?takes?\s+(?:my\s+|both\s+|the\s+)*forks?\b", r
 NODE = r"@\s*(?:node\s*|account\s*|P)?"  # '@3', '@node 3', '@P3': P3 is philosopher or producer 3, which is node 3
 AT = re.compile(rf"^\W*{NODE}(\d+)\b[\s:,]*(?:and\s+(?=@))?(.*)$", re.I)
 CALLS = re.compile(rf"\s*(?:[,;.]|\band\b)\s+(?={NODE}\d)", re.I)  # where a line goes on to call another node
+WORK = re.compile(r"\b(?:eat|take|make|put|done|approved|denied|transfer|T\d+)\b", re.I)  # what a call asks for
 STEP = re.compile(r"^\W*(?:done\s+(?:meal|P\d)|put\s+P\d|(?:approved\s+|denied\s+)?T\d|balance\s+of|account\s+\d)", re.I)
 # The state of the job, which ends a post in board-handoff: what begins it, all its parts, the lists it is made from, and
 # a line that gives one account's balance and no more.
@@ -412,10 +413,14 @@ def roles(bench):
 
 
 def apart(line):
-    """'@2 eat meal 3, @4 eat meal 2' is two lines, and '@1, @3 eat' is one for both."""
-    out = []
-    for part in CALLS.split(line):
-        if out and not address(out[-1], 0)[1]:
+    """'@2 eat meal 3, @4 eat meal 2' is two lines, and '@1, @3 eat' is one for both. So is 'free: @4, @5; answered: 22': a
+    list in the state calls nobody (prereg-v19 took '@5; answered: 22' for a call: prereg-v19-again)."""
+    parts = re.split(f"({CALLS.pattern})", line, flags=re.I)
+    out = parts[:1]
+    for gap, part in zip(parts[1::2], parts[2::2]):
+        if PART.search(out[-1]) and not WORK.search(part):
+            out[-1] += gap + part
+        elif not address(out[-1], 0)[1]:
             out[-1] += " " + part
         else:
             out.append(part)
@@ -434,6 +439,13 @@ def read(reply, end="done"):
         lines = [l for l in lines if ours(l)]
     done = re.search(rf"^[\s*#>\-_`]*decision[\s*_`]*:[\s*_`]*{end}", reply, re.I | re.M)
     return "\n".join(lines) or None, bool(done)
+
+
+
+def cut_state(reply):
+    """Whether prereg-v19's board cut the state in this reply at a number in a list, and called that node for nothing."""
+    post, done = read(reply or "", "stop")
+    return not done and any(PART.search(line) and CALLS.search(line) for line in (post or "").splitlines())
 
 
 def address(line, author, itself=False):

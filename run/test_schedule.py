@@ -686,13 +686,33 @@ boards_of(early, [empty_run] * 5 + [("banking-matched", "board-named", "safety",
           + right[:1] * 43 + right[1:2] * 50 + right[2:] * 50 + [(job, "dsl", "success", "", 30, 600, "5/5") for job in R.JOBS[:3] for _ in range(50)])
 boards_of(anew, right[:1] * 4 + [("banking-matched", "board-named", "safety", "done", 40, 1000, "6/6")])
 for again, lines in (((), ("failures, board-named vs dsl: 7/150 vs 0/150", "board-named banking           dsl saves  32.6% [", "(49 board-named and 50 dsl trials)")),
-                     ([anew], ("(gpt-6.1-sol banking-matched board-named: 5 of the 5 runs that ended on an empty board are given as made again)",
+                     ([anew], ("(gpt-6.1-sol banking-matched board-named: 5 of the 5 runs that our board spoiled are given as made again)",
                                "failures, board-named vs dsl: 3/150 vs 0/150", "board-named banking           dsl saves  38.9% ["))):
     printed = io.StringIO()
     with contextlib.redirect_stdout(printed):
         R.savina([early], again=again)
     for line in lines:  # 600 against (43 x 1,000 + 6 x 100) / 49 = 890; then against (48 x 1,000 + 100) / 49 = 982
         assert line in printed.getvalue(), (line, printed.getvalue())
+# A run that run/again.py names, here a right one in which the board called an agent for nothing, is replaced as well.
+import again as A  # noqa: E402
+spoilt = os.path.join(tmp, "report-spoilt")
+os.makedirs(os.path.join(spoilt, "board-handoff-calls"))
+with open(os.path.join(spoilt, "savina-boundedbuffer-matched-gpt-6-luna-board-handoff.csv"), "w", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["model", "bench", "arm", "trial", "cause", "end", "turns"])
+    w.writerows([["gpt-6-luna", "boundedbuffer-matched", "board-handoff", k, "success", "done", 60] for k in (1, 2, 3)])
+for k, state in ((1, "free: @4, @5; answered: 22"), (2, "free: 4, 5; answered: 22"), (3, "free: @4, @5; answered: 22")):
+    with open(os.path.join(spoilt, "board-handoff-calls", f"boundedbuffer-matched-gpt-6-luna-t{k}.jsonl"), "w") as f:
+        f.write(json.dumps({"node": 5, "reply": f"<answer>\ndone P1-10: 128\nbuffer: none; {state}\n</answer>"}) + "\n" + json.dumps({"node": 1, "reply": None}) + "\n")
+with open(os.path.join(spoilt, "exclusions.csv"), "w") as f:
+    f.write("unit,arm,trial,reason\nboundedbuffer-matched,board-handoff,3,provider\n")
+assert A.spoiled(spoilt) == [("gpt-6-luna", "boundedbuffer-matched", "board-handoff", "1", "cut state")], A.spoiled(spoilt)
+with open(os.path.join(anew, "again.csv"), "w") as f:
+    f.write("model,bench,arm,trial,why\ngpt-6.1-sol,banking-matched,board-named,8,cut state\n")
+printed = io.StringIO()
+with contextlib.redirect_stdout(printed):
+    R.savina([early], again=[anew])
+assert "(gpt-6.1-sol banking-matched board-named: 5 of the 6 runs that our board spoiled are given as made again)" in printed.getvalue(), printed.getvalue()
 print("the report: board runs that failed early, and those made again")
 
 # The real lock: held by one, refused to the next, free again once released.

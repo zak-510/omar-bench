@@ -669,6 +669,32 @@ assert [("board-handoff" in line, "primary from prereg-v19" in line) for line in
 assert "board-handoff over the 5 jobs   dsl saves  48.3% [48.3%, 48.3%]" in over[3], over
 print("the report: the message board arms, in the same tests as the bare one")
 
+# A board run that failed before every agent had a turn counts with what it used, but not one whose agent never answered.
+# --again puts the runs made again in the place of those that ended on an empty board, and of no others.
+early, anew = os.path.join(tmp, "report-early"), os.path.join(tmp, "report-early-again")
+def boards_of(folder, runs):  # noqa: E302
+    os.makedirs(folder)
+    with open(os.path.join(folder, "savina-test.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["model", "bench", "arm", "trial", "cause", "end", "turns", "started_at", "secs", "tokens_in", "tokens_out", "tokens_cache_read",
+                    "tokens_cache_write", "cost_usd", "models", "metered"])
+        for k, (bench, arm, cause, end, turns, used, metered) in enumerate(runs):
+            w.writerow(["gpt-6.1-sol", bench, arm, k + 1, cause, end, turns, f"2026-12-29T{k // 60:02d}:{k % 60:02d}:00", 60, 0, 0, used, 0, "", "gpt-6.1-sol", metered])
+empty_run = ("banking-matched", "board-named", "noncompletion", "quiet", 1, 100, "1/6")
+right = [(job + "-matched", "board-named", "success", "done", 40, 1000, "6/6") for job in R.JOBS[:3]]
+boards_of(early, [empty_run] * 5 + [("banking-matched", "board-named", "safety", "done", 9, 100, "4/6"), ("banking-matched", "board-named", "runtime", "no-reply", 1, 100, "1/6")]
+          + right[:1] * 43 + right[1:2] * 50 + right[2:] * 50 + [(job, "dsl", "success", "", 30, 600, "5/5") for job in R.JOBS[:3] for _ in range(50)])
+boards_of(anew, right[:1] * 4 + [("banking-matched", "board-named", "safety", "done", 40, 1000, "6/6")])
+for again, lines in (((), ("failures, board-named vs dsl: 7/150 vs 0/150", "board-named banking           dsl saves  32.6% [", "(49 board-named and 50 dsl trials)")),
+                     ([anew], ("(gpt-6.1-sol banking-matched board-named: 5 of the 5 runs that ended on an empty board are given as made again)",
+                               "failures, board-named vs dsl: 3/150 vs 0/150", "board-named banking           dsl saves  38.9% ["))):
+    printed = io.StringIO()
+    with contextlib.redirect_stdout(printed):
+        R.savina([early], again=again)
+    for line in lines:  # 600 against (43 x 1,000 + 6 x 100) / 49 = 890; then against (48 x 1,000 + 100) / 49 = 982
+        assert line in printed.getvalue(), (line, printed.getvalue())
+print("the report: board runs that failed early, and those made again")
+
 # The real lock: held by one, refused to the next, free again once released.
 a = real_lock("test-lock")
 assert a and real_lock("test-lock") is None

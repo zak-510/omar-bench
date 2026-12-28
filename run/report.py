@@ -56,6 +56,11 @@ board (savina/board.py), in the same tests. It adds what the dsl arm saves of
 a plain arm's cost at list price, the saving over the runs that went right,
 the interval of the difference in failures, and the wrong answers, which are
 content and no failure of coordination.
+
+  python3 run/report.py --again results/prereg-v19-again results/prereg-v19
+
+--again gives the same report with the runs that a fault of the board ended
+after one turn replaced by those made in their place (prereg-v19-again).
 """
 import collections
 import csv
@@ -132,13 +137,19 @@ def broke_a_rule(row):
         "safety_violations", "overflows", "overdrafts", "wrongful_denials", "wrong_transfers"))
 
 
-def savina(roots, cap=0):
+def empty_board(row):
+    """A board run that ended after one turn, in which the agent that starts posted nothing. The plan has the board call
+    its agents again when nobody is left to call; at prereg-v19 its code did so only once something had been posted."""
+    return row["arm"].startswith("board") and row.get("end") == "quiet" and row.get("turns") == "1"
+
+
+def savina(roots, cap=0, again=()):
     planned = {(u.name, u.arm): min(u.trials, cap) if cap else u.trials
                for u in plan.units() + [u for arm in plan.PLAIN for u in plan.bare(arm)]}
-    cells = collections.defaultdict(list)
+    cells, made_again = collections.defaultdict(list), collections.defaultdict(list)
     void = collections.defaultdict(list)
     old = 0
-    for root in roots:
+    for root, into in [(root, cells) for root in roots] + [(root, made_again) for root in again]:
         for path in sorted(glob.glob(os.path.join(root, "**", "savina-*.csv"), recursive=True)):
             if path.endswith("-attempts.csv"):
                 continue
@@ -148,9 +159,15 @@ def savina(roots, cap=0):
                 if not r.get("cause"):
                     old += 1  # written before prereg-v8: run/audit.py reads those
                 elif (r["bench"], r["arm"], r["trial"]) in gone or r["cause"] in ("provider", "harness"):
-                    void[key].append(gone.get((r["bench"], r["arm"], r["trial"]), r["cause"]))
+                    if into is cells:
+                        void[key].append(gone.get((r["bench"], r["arm"], r["trial"]), r["cause"]))
                 else:
-                    cells[key].append(r)
+                    into[key].append(r)
+    for key, runs in sorted(made_again.items()):
+        runs, asked = sorted(runs, key=lambda r: r["started_at"]), sum(map(empty_board, cells[key]))
+        print(f"({' '.join(key)}: {min(len(runs), asked)} of the {asked} runs that ended on an empty board are given as made again)\n")
+        cells[key] = [{**runs.pop(0), "started_at": r["started_at"]} if runs and empty_board(r) else r
+                      for r in sorted(cells[key], key=lambda r: r["started_at"])]
     if old:
         print(f"({old} rows have no cause: they were written before prereg-v8; see run/audit.py)\n")
     if not cells and not void:
@@ -233,8 +250,11 @@ def savina(roots, cap=0):
 
 
 def every_agent_metered(row):
+    """Whether it is known what a trial used. A board run may fail before every agent had a turn: those that had one were
+    metered, and it counts with what they used, as the plan has it for failed trials."""
     have, _, of = (row.get("metered") or "").partition("/")
-    return have.isdigit() and of.isdigit() and int(have) >= int(of) > 0
+    early = row["arm"].startswith("board") and row["cause"] not in ("success", "runtime")
+    return have.isdigit() and of.isdigit() and (int(have) >= int(of) > 0 or early and int(have) > 0)
 
 
 def tokens(cells, planned):
@@ -470,11 +490,12 @@ def probes(roots):
 
 
 if __name__ == "__main__":
-    args, cap = sys.argv[1:], 0
-    if "--trials" in args:
-        at = args.index("--trials")
-        cap = int(args[at + 1])
-        del args[at:at + 2]
+    args, given = sys.argv[1:], {}
+    for name in ("--trials", "--again"):
+        if name in args:
+            at = args.index(name)
+            given[name] = args[at + 1]
+            del args[at:at + 2]
     roots = args or [os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results")]
-    savina(roots, cap)
+    savina(roots, int(given.get("--trials", 0)), [given["--again"]] if "--again" in given else [])
     probes(roots)

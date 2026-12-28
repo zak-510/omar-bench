@@ -482,7 +482,8 @@ def play(turn, bench, wake, deadline, fuse=None):
     unread = lambda i: any(a != i for a, _ in posts[read_to[i]:])  # noqa: E731
     while True:
         if wake in ("named", "handoff"):
-            if not called and quiets < QUIETS and posts and posts[-1][1] != QUIET:  # somebody has posted since the last time
+            # Nobody is left to call, and somebody has posted since the last time, or nobody has at all (prereg-v19-again).
+            if not called and quiets < QUIETS and (not posts or posts[-1][1] != QUIET):
                 quiets += 1
                 posts.append((0, QUIET))
                 called.extend(jobs)

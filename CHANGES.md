@@ -945,3 +945,25 @@ jobs is scored, metered and at parity there.
 tree named above. The tests of the scheduler, the report and the boards pass.
 Uncounted trials of all three arms were scored and metered on both models. The
 rules of `board-handoff` were written in them, and none of them counts.
+
+**`prereg-v19-again`, 2026-12-28: the usual board's runs that our code cut short, and what failed runs used.**
+Written while `prereg-v19` was running. Nothing in that run changes. We found
+both faults while checking the meter, before looking at any result but the runs
+that showed them.
+
+1. *A board that stays empty.* The plan has the board call its agents again
+   when nobody is left to call. The code did so only once something had been
+   posted. A `board-named` run whose coordinator answers its first turn with a
+   wait therefore ended there: 5 of the first 25 Banking runs on `gpt-6-luna`,
+   and no run of another job. `board-handoff` starts with a post, so it cannot
+   happen there. These runs stay, as failures. After the run each is made once
+   more with the board fixed (one condition in `savina/board.py`), and
+   `run/report.py --again` puts the new ones in their place.
+2. *What failed runs used.* The plan counts failed runs with all they used. The
+   report left a board run out if it ended before every agent had a turn. It
+   now takes these in.
+
+*Run under this tag* (entered before it starts): as many `board-named` runs as
+`prereg-v19` ended on an empty board, each on the same model, job and machine,
+until 2027-01-03 00:00 UTC. They start only after uncounted trials are scored,
+metered and at parity there, as before.

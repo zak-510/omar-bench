@@ -343,6 +343,23 @@ def test_a_board_that_goes_quiet_calls_everyone_once():
     assert result["end"] == "quiet" and result["quiets"] == board.QUIETS and len(calls) == 2 + 5 * board.QUIETS, (result["end"], calls)
 
 
+def test_a_coordinator_that_starts_by_waiting_is_called_again():
+    for bench in JOBS:
+        agents, turns, shown = Scripted(bench), [], []
+
+        def late(node, text):  # a session remembers what it was told at first
+            turns.append(node)
+            shown.append(text)
+            return "Decision: WAIT" if len(turns) == 1 else agents(node, shown[0] + "\n\n" + text if len(turns) == 7 else text)
+        result = board.play(late, bench, "named", time.time() + 60)
+        score = board.score(bench, result)
+        assert score["cause"] == "success" and result["quiets"] == 1 and turns[:7] == [BOSS, 1, 2, 3, 4, 5, BOSS], (bench, score, turns[:9])
+        assert shown[6].startswith(f"New posts on the board:\n\nnode 0: {board.QUIET}"), shown[6]
+    turns = []
+    never = board.play(lambda node, text: turns.append(node) or "Decision: WAIT", bench, "named", time.time() + 60)
+    assert never["end"] == "quiet" and turns == [BOSS, *board.NODES], turns  # everyone is asked once, and nobody goes on
+
+
 def test_an_agent_may_call_itself_and_is_shown_that_call():
     shown = []
 

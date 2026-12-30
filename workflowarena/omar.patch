@@ -1721,7 +1721,7 @@ index 5bc5851..f765f71 100644
  /// or beside `omarc` in Lake's layout, as `omarc --prove` looks for it.
  pub fn lean_library() -> std::path::PathBuf {
 diff --git a/src/serve.rs b/src/serve.rs
-index 9fff98e..5ee6cf8 100644
+index 9fff98e..13a7331 100644
 --- a/src/serve.rs
 +++ b/src/serve.rs
 @@ -429,6 +429,9 @@ struct AgentReply {
@@ -1851,17 +1851,24 @@ index 9fff98e..5ee6cf8 100644
      Ok(())
  }
  
-@@ -5925,6 +5965,9 @@ fn agent_reply(context: &Arc<Context_>, body: &[u8]) -> (u16, Value) {
+@@ -5925,6 +5965,16 @@ fn agent_reply(context: &Arc<Context_>, body: &[u8]) -> (u16, Value) {
      if reply.token != *context.agent_token.lock().expect("agent token poisoned") {
          return (403, json!({"error": "forbidden"}));
      }
 +    if reply.closing && !context.awaits_answer() {
 +        return (200, json!({"status": "answered"}));
 +    }
++    // The answer ends the turn, so a file it forgot could not follow it.
++    let links_a_file = reply.text.contains("](file:") || reply.text.contains("](<file:");
++    if links_a_file && reply.files.is_empty() && !reply.progress && !reply.closing {
++        let error =
++            "the text links a file, but none is attached: give its absolute path in `files`";
++        return (400, json!({ "error": error }));
++    }
      let files = match keep_files(context, &reply.files) {
          Ok(files) => files,
          Err(error) => return (400, json!({"error": format!("{error:#}")})),
-@@ -5978,6 +6021,21 @@ fn agent_proposal(context: &Arc<Context_>, body: &[u8]) -> (u16, Value) {
+@@ -5978,6 +6028,21 @@ fn agent_proposal(context: &Arc<Context_>, body: &[u8]) -> (u16, Value) {
          Ok(state) => state,
          Err(error) => return (400, json!({"error": format!("{error:#}")})),
      };
@@ -1883,7 +1890,7 @@ index 9fff98e..5ee6cf8 100644
      // Proved here rather than taken on trust: the operator is shown Lean's
      // verdict on this program, whatever the assistant believed.
      let properties = if proposal.properties.is_empty() {
-@@ -8991,6 +9049,25 @@ mod tests {
+@@ -8991,6 +9056,25 @@ mod tests {
          assert!(!crate::ea::ea_state_dir(0, dir.path()).exists());
      }
  
@@ -1909,7 +1916,7 @@ index 9fff98e..5ee6cf8 100644
      #[test]
      #[ignore = "requires omarc"]
      fn builder_proposals_compile_and_preserve_imported_schema_files() {
-@@ -9711,6 +9788,67 @@ mod tests {
+@@ -9711,6 +9795,67 @@ mod tests {
          next.join().unwrap();
      }
  
@@ -1937,8 +1944,8 @@ index 9fff98e..5ee6cf8 100644
 +
 +        ask("Is it done?");
 +        assert_eq!(say("Looking.", true, false), 202);
-+        assert_eq!(say("It is done.", false, true), 202);
-+        assert_eq!(last().as_deref(), Some("It is done."));
++        assert_eq!(say("It is [done](file:done.txt).", false, true), 202);
++        assert_eq!(last().as_deref(), Some("It is [done](file:done.txt)."));
 +        assert!(!context.chat.lock().unwrap().busy);
 +
 +        ask("Are you sure?");
@@ -1977,7 +1984,7 @@ index 9fff98e..5ee6cf8 100644
      #[test]
      fn removing_chat_preserves_history_blocks_active_work_and_can_be_undone() {
          let server = test_server();
-@@ -11441,7 +11579,7 @@ while True:
+@@ -11441,7 +11586,7 @@ while True:
      #[test]
      fn operator_messages_are_labelled_with_how_to_answer() {
          // Without this the OMAR agent answers in its pane, where nobody is looking.
@@ -1986,7 +1993,7 @@ index 9fff98e..5ee6cf8 100644
          assert!(envelope.starts_with("OMAR MISSION CONTROL"));
          assert!(envelope.contains("omar_reply"));
          assert!(envelope.contains("omar_propose_design"));
-@@ -11451,6 +11589,14 @@ while True:
+@@ -11451,6 +11596,14 @@ while True:
          assert!(envelope.contains("MCP TOOL"));
          assert!(envelope.contains("mcp__omar__omar_reply"));
          assert!(envelope.contains("NOT a shell command"));
@@ -2001,7 +2008,7 @@ index 9fff98e..5ee6cf8 100644
      }
  
      #[test]
-@@ -11461,6 +11607,7 @@ while True:
+@@ -11461,6 +11614,7 @@ while True:
              "give this one a retry",
              &["n1.agent".to_string(), "n1.out".to_string()],
              None,
@@ -2009,7 +2016,7 @@ index 9fff98e..5ee6cf8 100644
          );
  
          assert!(envelope.contains("n1.agent, n1.out"), "{envelope}");
-@@ -11481,7 +11628,7 @@ while True:
+@@ -11481,7 +11635,7 @@ while True:
              status: "running".into(),
              program: PathBuf::from("/state/serve/run-1/Morph.omar"),
          };
@@ -2018,7 +2025,7 @@ index 9fff98e..5ee6cf8 100644
          assert!(envelope.contains("`Morph` is running"), "{envelope}");
          assert!(
              envelope.contains("/state/serve/run-1/Morph.omar"),
-@@ -11489,17 +11636,17 @@ while True:
+@@ -11489,17 +11643,17 @@ while True:
          );
          assert!(envelope.contains("keeping `main Morph`"), "{envelope}");
          assert!(envelope.ends_with("add a keeper"), "{envelope}");
@@ -2040,6 +2047,35 @@ index 9fff98e..5ee6cf8 100644
      }
  
      #[test]
+@@ -12111,6 +12265,28 @@ while True:
+         assert_eq!(body, bytes);
+     }
+ 
++    #[test]
++    fn an_answer_that_links_a_file_has_to_attach_one() {
++        let server = test_server();
++        let dir = tempfile::tempdir().unwrap();
++        let plan = dir.path().join("iOS plan.pdf");
++        fs::write(&plan, "plan").unwrap();
++        let say = |text: &str, progress: bool, files: Value| {
++            let reply = json!({"token": server.agent_token, "text": text, "progress": progress, "files": files});
++            agent_reply(&server.context, reply.to_string().as_bytes())
++        };
++        for link in [
++            "[the plan](file:plan.pdf)",
++            "[the plan](<file:iOS plan.pdf>)",
++        ] {
++            let (status, answer) = say(link, false, json!([]));
++            assert_eq!(status, 400, "{answer}");
++            assert!(answer["error"].as_str().unwrap().contains("`files`"));
++            assert_eq!(say(link, true, json!([])).0, 202, "a note in passing");
++            assert_eq!(say(link, false, json!([plan])).0, 202);
++        }
++    }
++
+     #[test]
+     fn reply_files_must_be_small_regular_files_named_by_absolute_path() {
+         let server = test_server();
 diff --git a/src/serve_recovery.rs b/src/serve_recovery.rs
 index 0230ff3..2c76c5f 100644
 --- a/src/serve_recovery.rs
@@ -2323,7 +2359,7 @@ index de7183e..8980aa7 100644
      fn a_failed_start_shows_this_attempts_last_error() {
          let dir = tempfile::tempdir().unwrap();
 diff --git a/src/supervision.rs b/src/supervision.rs
-index b90ba4e..c3c5627 100644
+index b90ba4e..eb61d1c 100644
 --- a/src/supervision.rs
 +++ b/src/supervision.rs
 @@ -374,6 +374,12 @@ pub fn context_page(root: &Path, ea: u32, actor: &str, offset: usize) -> Result<
@@ -2339,7 +2375,7 @@ index b90ba4e..c3c5627 100644
  pub fn context_message(state: &Value) -> String {
      format!("OMAR COORDINATION STATE (authoritative runtime state, not conversation memory)\n{}\nUse finish_task(task_id, status, result) to return your work; the runtime notifies your parent. Read child results and call acknowledge_task(task_id, result_revision) after incorporating each result. If truncated, use coordination_state(offset=next_offset) to inspect remaining tasks. Running children are owned by the runtime; do not create polling timers. If blocked, finish_task with status=blocked and the concrete reason. Retire acknowledged terminal children with kill_agent. Never infer completion from a quiet terminal.", state)
  }
-@@ -402,9 +408,60 @@ pub fn stop_reason(root: &Path, ea: u32, actor: &str) -> Result<Option<String>>
+@@ -402,9 +408,62 @@ pub fn stop_reason(root: &Path, ea: u32, actor: &str) -> Result<Option<String>>
      })
  }
  
@@ -2364,10 +2400,12 @@ index b90ba4e..c3c5627 100644
 +}
 +
 +/// Whether the chat took what a call gave it: OMAR's answer to it says so. A
-+/// refusal is an error instead, which may hold any word of the program.
++/// refusal is an error instead, which may hold any word of the program. The
++/// answer is a text, or a text in a block, by Claude Code's version.
 +fn delivered(response: &Value) -> bool {
-+    response[0]["text"]
++    response
 +        .as_str()
++        .or_else(|| response[0]["text"].as_str())
 +        .and_then(|answer| serde_json::from_str::<Value>(answer).ok())
 +        .is_some_and(|answer| answer["status"] == "delivered")
 +}
@@ -2402,7 +2440,7 @@ index b90ba4e..c3c5627 100644
      }
      let actor = context.agent_name.as_deref().unwrap_or("ea");
      let event = input["hook_event_name"]
-@@ -412,23 +469,46 @@ pub fn hook_response(context: &crate::manager::McpLaunchContext, input: &Value)
+@@ -412,23 +471,46 @@ pub fn hook_response(context: &crate::manager::McpLaunchContext, input: &Value)
          .context("hook_event_name is required")?;
      if event == "Stop" {
          // One immediate correction per turn, without an unbounded Stop-hook loop.
@@ -2461,7 +2499,7 @@ index b90ba4e..c3c5627 100644
  }
  
  /// Backend wire contracts share one authoritative state and stop predicate.
-@@ -438,7 +518,8 @@ pub fn backend_hook_response(
+@@ -438,7 +520,8 @@ pub fn backend_hook_response(
      input: &Value,
      backend: &str,
  ) -> Result<Value> {
@@ -2471,7 +2509,7 @@ index b90ba4e..c3c5627 100644
          return Ok(json!({}));
      }
      let actor = context.agent_name.as_deref().unwrap_or("ea");
-@@ -1143,6 +1224,130 @@ mod tests {
+@@ -1143,6 +1226,136 @@ mod tests {
          finish(root, 0, "pm", &pm, Status::Completed, json!("combined")).unwrap();
          assert_eq!(hook_response(&context, &stop).unwrap(), json!({}));
      }
@@ -2564,7 +2602,8 @@ index b90ba4e..c3c5627 100644
 +            let batch = json!({"hook_event_name":"PostToolBatch","tool_calls":calls});
 +            hook_response(&context, &batch).unwrap()["continue"] == false
 +        };
-+        let delivered = json!([{"type":"text","text":"{\"status\":\"delivered\"}"}]);
++        let delivered = json!("{\"status\":\"delivered\"}");
++        let in_a_block = json!([{"type":"text","text":delivered}]);
 +        let call = |tool: &str, input: Value, response: &Value| json!({"tool_name":format!("mcp__omar__{tool}"),"tool_input":input,"tool_response":response});
 +        let reply = call("omar_reply", json!({"text":"done"}), &delivered);
 +        let note = call(
@@ -2581,6 +2620,11 @@ index b90ba4e..c3c5627 100644
 +        let bash = json!({"tool_name":"Bash","tool_input":{},"tool_response":"delivered"});
 +
 +        assert!(ends(json!([reply])));
++        assert!(ends(json!([call(
++            "omar_reply",
++            json!({"text":"done"}),
++            &in_a_block
++        )])));
 +        assert!(ends(json!([design])));
 +        assert!(ends(json!([note, design])));
 +        assert!(ends(json!([bash, reply])));
@@ -2602,7 +2646,7 @@ index b90ba4e..c3c5627 100644
      #[test]
      fn dead_supervisor_escalates_its_children_to_a_live_ancestor() {
          let dir = tempfile::tempdir().unwrap();
-@@ -1177,6 +1382,11 @@ mod tests {
+@@ -1177,6 +1390,11 @@ mod tests {
              "default_command":"cat","default_workdir":".","health_idle_warning":15
          }))
          .unwrap();

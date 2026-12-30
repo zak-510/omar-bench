@@ -17,6 +17,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 BENCH = HERE / "bench/benchmark/tasks"
 SMOKE = HERE / "smoke"
 BASE = "python:3.12-slim"  # what the benchmark's Dockerfiles start from
+TOOLS = ["Dockerfile", "build_omar.sh", "omar.patch", "claude.json", "claude.sh", "omar_chat.py", "record.py"]  # what every setup's image is made of
 LIMIT = 14400  # the benchmark's own limit for a task, in seconds
 
 EFFORT, VERSION = "medium", "2.1.355"  # the models' own default effort; Claude Code's version in the Dockerfile
@@ -47,9 +48,14 @@ def folder(task):
 
 
 def build(task):
-    sh("docker", "build", "-q", "--provenance=false", "-t", "wfa-tools", HERE)  # without it every build has another id
-    sh("docker", "build", "-q", "--provenance=false", "--build-context", f"{BASE}=docker-image://wfa-tools", "-t", task.lower(), folder(task) / "environment")
-    return task.lower()
+    """The tools' image and the task's, both named after the files of the first: it is built once a machine, and the
+    first run's images are never taken for these."""
+    made = hashlib.sha256(b"".join((HERE / f).read_bytes() for f in TOOLS)).hexdigest()[:12]
+    tools, image = f"wfa-tools:{made}", f"{task.lower()}:{made}"
+    if not sh("docker", "images", "-q", tools):
+        sh("docker", "build", "-q", "--provenance=false", "-t", tools, HERE)  # without it every build has another id
+    sh("docker", "build", "-q", "--provenance=false", "--build-context", f"{BASE}=docker-image://{tools}", "-t", image, folder(task) / "environment")
+    return image
 
 
 def gate():

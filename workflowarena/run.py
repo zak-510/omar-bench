@@ -2,7 +2,7 @@
 """Runs one task once in one setup, in the benchmark's own container, and keeps the two things the benchmark scores
 (state.db and submission/) with the time and tokens it took. Nothing is scored here: the answers are never on this machine.
 
-usage: CLAUDE_CODE_OAUTH_TOKEN=... run.py <WFA-OPS-001> <agent|workflow|omar> <trial> <model> <out folder> [seconds]
+usage: CLAUDE_CODE_OAUTH_TOKEN=... run.py <WFA-OPS-001> <agent|workflow|omar|omar-before> <trial> <model> <out folder> [seconds]
 needs docker and, in bench/, the public folders of the benchmark (see README.md)"""
 import hashlib
 import json
@@ -24,12 +24,14 @@ EFFORT, VERSION = "medium", "2.1.355"  # the models' own default effort; Claude 
 CLAUDE = "claude -p --dangerously-skip-permissions --output-format json"
 ALONE = "\n\nI cannot answer questions, and nobody is at this computer to do a step by hand."
 WORKFLOW = ALONE + " Use a workflow for this task. You decide whether to split the work and into how many agents; one is fine."
+OMAR = WORKFLOW + " I will deploy the workflow you propose as it is."
+CHAT = "omar up -s bench --port 4300 --workdir /workspace >/tmp/up.txt 2>&1 && python3 /opt/bench/omar_chat.py 4300 {limit}"
 SETUPS = {
     # setup: (what is added to the benchmark's instruction, how it is started)
     "agent": (ALONE, f"{CLAUDE} --disallowedTools Agent,Workflow"),
     "workflow": (WORKFLOW, CLAUDE),
-    "omar": (WORKFLOW + " I will deploy the workflow you propose as it is.",
-             "omar up -s bench --port 4300 --workdir /workspace >/tmp/up.txt 2>&1 && python3 /opt/bench/omar_chat.py 4300 {limit}"),
+    "omar": (OMAR, CHAT),
+    "omar-before": (OMAR, CHAT),  # the OMAR of the first run
 }
 
 
@@ -101,6 +103,9 @@ def run(task, setup, trial, model, out, limit=LIMIT):
     gate()
     sh("docker", "run", "-d", "--init", "--name", name, "--network", "wfa-in", "--cpus", "2", "--memory", "4g",
        "-e", "HTTPS_PROXY=http://wfa-gate:8888", "-e", "NO_PROXY=127.0.0.1,localhost", image, "sleep", "infinity")
+    # The image holds both versions of OMAR. The container keeps one, in the same place either way.
+    keep = "cp -a /opt/omar-before/. /usr/local/ && " if setup == "omar-before" else ""
+    sh("docker", "exec", "-u", "root", name, "sh", "-c", keep + "rm -r /opt/omar-before")
     row = {"task": task, "setup": setup, "trial": trial, "model": model, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "code": sh("git", "-C", HERE, "describe", "--always", "--dirty", "--exclude", "*", check=False), "image": sh("docker", "image", "inspect", "-f", "{{.Id}}", image),
            "omar_tree": sh("docker", "exec", name, "cat", "/usr/local/omar.tree"),
@@ -122,13 +127,13 @@ def run(task, setup, trial, model, out, limit=LIMIT):
         seen = json.loads(sh("docker", "exec", name, "python3", "/opt/bench/record.py", "/home/agent", "/workspace/state.db"))
         said = json.loads(row["said"]) if row["said"].startswith("{") else {}
         row.update(seen, workflows=seen["workflows"] + said.get("workflows", []), sent_back=said.get("sent_back", []),
-                   reported=seen["omar_says"] if setup == "omar" else claude_says(said))
+                   reported=seen["omar_says"] if setup.startswith("omar") else claude_says(said))
         row["seconds"] = round(row["seconds"] - said.get("idle", 0), 1)
         if row["exit"] == 124 or said.get("ended") == "time limit":
             row["exit"] = "time limit"
         elif said.get("ended", "completed") not in ("completed", "no finished run"):
             row["exit"] = said["ended"]
-        elif setup == "omar" and "Traceback" in row.get("stderr", ""):
+        elif setup.startswith("omar") and "Traceback" in row.get("stderr", ""):
             raise RuntimeError(f"omar_chat.py broke: {row['stderr']}")
         row["deviations"] = deviations(row)
         for path in ("/workspace/state.db", "/workspace/submission"):

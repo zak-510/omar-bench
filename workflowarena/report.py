@@ -7,7 +7,8 @@ import random
 import statistics
 import sys
 
-SETUPS = ("agent", "workflow", "omar")
+SETUPS = ("agent", "workflow", "omar", "omar-before")
+MARGIN = 5  # points of the benchmark's score, out of 100
 SEEN = {"WFA-OPS-001", "WFA-OPS-007", "WFA-OPS-013"}  # used while building the harness; the other 15 were not
 
 
@@ -23,8 +24,8 @@ def read(folder):
 
 def whole_rounds(rows):
     """Only rounds in which every task ran once in every setup; the rest is listed, not counted."""
-    size = collections.Counter(r["trial"] for r in rows)
-    return [r for r in rows if size[r["trial"]] == 18 * len(SETUPS)]
+    size, setups = collections.Counter(r["trial"] for r in rows), {r["setup"] for r in rows}
+    return [r for r in rows if size[r["trial"]] == 18 * len(setups)]
 
 
 def table(rows):
@@ -52,6 +53,12 @@ def gap(rows, a, b, value, draws=10000):
     return statistics.mean(each), means[int(0.025 * draws)], means[int(0.975 * draws)]
 
 
+def holds(rows):
+    """Is OMAR as good as before? Yes, if the interval leaves out a loss of MARGIN points or more."""
+    middle, low, high = gap([r for r in rows if r["task"] not in SEEN], "omar", "omar-before", lambda r: r["score"])
+    return low > -MARGIN, middle, low, high
+
+
 if __name__ == "__main__":
     every = read(sys.argv[1])
     rows = whole_rounds(every) if "--all" not in sys.argv else every
@@ -61,10 +68,15 @@ if __name__ == "__main__":
         print(f"| {setup} | {t['solved']} of {t['runs']} | {t['solved_unseen'][0]} of {t['solved_unseen'][1]} | {t['score']:.1f} | {t['minutes']:.1f} | {t['tokens'] / 1e6:.2f}M | ${t['dollars']:.2f} |")
     if len({r["task"] for r in rows}) > 1:
         print("\nDifferences, mean over the tasks, with 95% intervals:")
-        for a, b in (("omar", "workflow"), ("omar", "agent"), ("workflow", "agent")):
+        for a, b in (("omar", "omar-before"), ("omar", "workflow"), ("omar", "agent"), ("workflow", "agent")):
+            if not {a, b} <= {r["setup"] for r in rows}:
+                continue
             for name, value in (("solved, in points", lambda r: 100 * r["solved"]), ("score", lambda r: r["score"]), ("minutes", lambda r: r["seconds"] / 60),
                                 ("million tokens", lambda r: r["used"]["tokens"] / 1e6), ("dollars", lambda r: r["used"]["dollars"])):
                 print("- {} minus {}, {}: {:+.2f} ({:+.2f} to {:+.2f})".format(a, b, name, *gap(rows, a, b, value)))
+    if "omar-before" in {r["setup"] for r in rows}:
+        passed, middle, low, high = holds(rows)
+        print(f"\nThe test, on the 15 tasks not used for building: omar minus omar-before, score {middle:+.2f} ({low:+.2f} to {high:+.2f}): {'passed' if passed else 'not passed'}")
     print("\nNot as planned:")
     for r in every:
         for what in r.get("deviations", []) + ([f"done or asked twice: {r['repeated']}"] if r.get("repeated") else []):

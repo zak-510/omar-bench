@@ -11,13 +11,14 @@ import sys
 import run
 
 TASKS = [f"WFA-OPS-{n:03}" for n in range(1, 19)]
+SETUPS = {"claude-haiku-5-5": ("agent", "workflow", "omar", "omar-before"), "claude-opus-5-6": ("agent", "workflow", "omar")}
 
 
-def order(tasks, rounds):
+def order(tasks, rounds, setups):
     """Round by round: every task once in every setup, mixed, so that no setup gets a better hour of the day."""
-    mixed, out = random.Random(20261227), []
+    mixed, out = random.Random(20261230), []
     for trial in range(1, rounds + 1):
-        block = [(task, setup, trial) for task in tasks for setup in run.SETUPS]
+        block = [(task, setup, trial) for task in tasks for setup in setups]
         mixed.shuffle(block)
         out += block
     return out
@@ -35,7 +36,7 @@ def fault(row):
 
 if __name__ == "__main__":
     model, rounds, i, n, out = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), pathlib.Path(sys.argv[5])
-    for task, setup, trial in share(order(TASKS, rounds), i, n):
+    for task, setup, trial in share(order(TASKS, rounds, SETUPS[model]), i, n):
         folder = out / f"{task}-{setup}-{trial}"
         if (folder / "run.json").exists():
             continue

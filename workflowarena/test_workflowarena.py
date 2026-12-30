@@ -167,13 +167,15 @@ def test_every_way_a_run_can_differ_from_the_plan_is_named():
 
 
 def test_the_setups_are_told_the_same_up_to_the_workflow():
-    agent, workflow, omar = (run.SETUPS[s][0] for s in ("agent", "workflow", "omar"))
+    agent, workflow, omar, before = (run.SETUPS[s][0] for s in ("agent", "workflow", "omar", "omar-before"))
     assert workflow.startswith(agent) and omar.startswith(workflow) and "workflow" not in agent
+    assert omar == before and run.SETUPS["omar-before"] == run.SETUPS["omar"]
 
 
 def test_the_order_holds_every_run_once_and_shares_do_not_overlap():
-    order = batch.order(["A", "B"], 3)
-    assert len(order) == len(set(order)) == 2 * 3 * 3 and order == batch.order(["A", "B"], 3)
+    order = batch.order(["A", "B"], 3, ("agent", "omar"))
+    assert len(order) == len(set(order)) == 2 * 3 * 2 and order == batch.order(["A", "B"], 3, ("agent", "omar"))
+    assert set(sum(batch.SETUPS.values(), ())) == set(run.SETUPS)
     shares = [batch.share(order, i, 4) for i in range(4)]
     assert sorted(sum(shares, [])) == sorted(order)
 
@@ -195,5 +197,15 @@ def test_the_report_counts_by_task(tmp_path):
 
 
 def test_only_whole_rounds_count():
-    rows = [{"task": t, "setup": s, "trial": n} for n in (1, 2) for t in batch.TASKS for s in report.SETUPS]
-    assert len(report.whole_rounds(rows)) == 108 and len(report.whole_rounds(rows[:-1])) == 54
+    for setups in batch.SETUPS.values():
+        rows = [{"task": t, "setup": s, "trial": n} for n in (1, 2) for t in batch.TASKS for s in setups]
+        assert len(report.whole_rounds(rows)) == len(rows) and len(report.whole_rounds(rows[:-1])) == len(rows) / 2
+
+
+def test_quality_holds_only_if_a_loss_of_the_margin_is_ruled_out():
+    def rows(loss, noise):
+        return [{"task": t, "setup": s, "score": 40 - (loss + (noise if n % 2 else -noise)) * (s == "omar")} for n, t in enumerate(batch.TASKS) for s in ("omar", "omar-before")]
+    assert report.holds(rows(0, 1))[0] and report.holds(rows(-9, 1))[0]
+    assert not report.holds(rows(6, 1))[0] and not report.holds(rows(0, 30))[0]  # worse, or too uneven to tell
+    seen = [{"task": t, "setup": s, "score": 90 * (s == "omar-before")} for t in report.SEEN for s in ("omar", "omar-before")]
+    assert report.holds([r for r in rows(0, 1) if r["task"] not in report.SEEN] + seen)[0]  # the three tasks used for building do not count

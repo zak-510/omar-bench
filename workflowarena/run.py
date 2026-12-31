@@ -134,7 +134,7 @@ def run(task, setup, trial, model, out, limit=LIMIT):
         said = json.loads(row["said"]) if row["said"].startswith("{") else {}
         row.update(seen, workflows=seen["workflows"] + said.get("workflows", []), sent_back=said.get("sent_back", []),
                    reported=seen["omar_says"] if setup.startswith("omar") else claude_says(said))
-        row["seconds"] = round(row["seconds"] - said.get("idle", 0), 1)
+        row["seconds"] = round(row["seconds"] - said.get("idle", 0) - seen["waited"], 1)
         if row["exit"] == 124 or said.get("ended") == "time limit":
             row["exit"] = "time limit"
         elif said.get("ended", "completed") not in ("completed", "no finished run"):

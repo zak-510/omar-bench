@@ -3,6 +3,7 @@
 every model call once with the tokens the model's server reported, the model settings it ran on, the workflows that were
 started, and what was done or asked twice. usage: record.py <home folder> <state.db>"""
 import collections
+import datetime
 import glob
 import json
 import sqlite3
@@ -56,6 +57,22 @@ def workflows(home):
     return out
 
 
+def waited(home):
+    """Seconds in which nobody worked, because Claude Code waited for a wake-up its agent had set itself."""
+    seen = []
+    for path in glob.glob(f"{home}/.claude/projects/**/*.jsonl", recursive=True):
+        for line in open(path, errors="replace"):
+            try:
+                entry = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(entry, dict) and entry.get("message") and entry.get("timestamp"):
+                at = datetime.datetime.fromisoformat(entry["timestamp"].replace("Z", "+00:00")).timestamp()
+                seen.append((at, entry.get("turnOrigin") == "scheduled"))
+    seen.sort()
+    return round(sum(now - before for (before, _), (now, woken) in zip(seen, seen[1:]) if woken), 1)
+
+
 def omar_says(home):
     """OMAR's own count, written when an agent's turn ends."""
     lines = [json.loads(line) for path in glob.glob(f"{home}/.omar/sessions/*/usage/*.jsonl") for line in open(path)]
@@ -87,7 +104,7 @@ def read(home, db):
             dollars += sum(n * p for n, p in zip(kinds, price)) / 1e6 if price else float("nan")
     return {"used": {**{k: used[k] for k in KINDS}, "tokens": sum(used.values()), "dollars": round(dollars, 4), "calls": sum(settings.values())},
             "settings": dict(settings), "refused": [r for a in who for r in a["refused"]],
-            "agents": [{**a, "calls": len(a["calls"])} for a in who], "workflows": workflows(home), "omar_says": omar_says(home), "repeated": repeated(db)}
+            "agents": [{**a, "calls": len(a["calls"])} for a in who], "workflows": workflows(home), "waited": waited(home), "omar_says": omar_says(home), "repeated": repeated(db)}
 
 
 if __name__ == "__main__":

@@ -134,6 +134,15 @@ def home(tmp_path, files, log=()):
     return record.read(str(tmp_path), str(db))
 
 
+def test_waiting_for_a_wake_up_the_agent_set_itself_is_not_its_time(tmp_path):
+    def at(when, **more):
+        return json.dumps({"type": "user", "timestamp": f"2026-12-31T02:{when}Z", "message": {"content": "x"}, **more})
+    got = home(tmp_path, {"-workspace/s.jsonl": [at("45:00.000"), at("45:34.000"), json.dumps({"type": "queue-operation", "timestamp": "2026-12-31T02:59:00.000Z"}),
+                                                 at("59:00.500", turnOrigin="scheduled"), at("59:04.000")],
+                          "-workspace/s/subagents/workflows/wf_1/agent-1.jsonl": [at("45:40.500")]})
+    assert got["waited"] == 800
+
+
 def test_each_call_is_counted_once_with_its_final_numbers_for_every_agent(tmp_path):
     got = home(tmp_path, {"-workspace/s.jsonl": [line("a", out=1), line("a", out=10), "not json", json.dumps({"type": "user", "message": {}}), line("x", model="<synthetic>", isApiErrorMessage=True)],
                           "-workspace/s/subagents/workflows/wf_1/agent-1.jsonl": [line("b", model="claude-opus-5-6")]})

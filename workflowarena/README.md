@@ -68,7 +68,7 @@ links to its language reference on GitHub, which the closed network blocks; the 
    same tasks.
 3. Tasks solved, by the benchmark's own rule, and the score. A task nobody touched already scores 7 on average.
 4. Tokens, dollars at list price, and minutes. Planning counts too. OMAR's time leaves out the last minute, in which our
-   script makes sure that OMAR is done.
+   script makes sure that OMAR is done. Claude Code's leaves out waiting for a wake-up call that its agent set itself.
 5. Every failure, and every run that did not go as planned: no workflow started, a plan that was refused or failed, other
    model settings, the same thing done or asked twice. In our test runs with Haiku, OMAR's assistant sometimes did steps
    of the task while it was still planning, and the workflow then did them again.

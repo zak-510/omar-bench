@@ -150,7 +150,7 @@ index d1cb160..87cb795 100644
  /-- What is checked is Lean's to decide; this runs Lean, as `omarc` does. -/
  def runLean (file : System.FilePath) (source : String) : IO (UInt32 × String) := do
 diff --git a/lang/spec.md b/lang/spec.md
-index 13380bc..7914fe5 100644
+index 13380bc..b879a84 100644
 --- a/lang/spec.md
 +++ b/lang/spec.md
 @@ -65,7 +65,8 @@ duration    = natural, unit ;
@@ -173,7 +173,16 @@ index 13380bc..7914fe5 100644
  - `(a | b)` requires exactly one effect.
  - `a?` makes an effect optional.
  - `a = value` supplies a constant effect.
-@@ -823,6 +825,13 @@ names to values, and OMAR completes the task with it, validated the same way.
+@@ -816,13 +818,20 @@ values, each set as `omar_set_port` sets it, before the completion is checked.
+ One call then finishes a task. A refused value ends the call there, with
+ nothing completed, so the agent reads the refusal and sends it again.
+ 
+-Codex agents finish a task without a tool call when their team has no state
+-and the task no `check` (those kept in Codex's terminal UI always use the
++Codex and Claude agents finish a task without a tool call when their team has
++no state and the task no `check` (those kept in the terminal UI always use the
+ tool): the invocation message asks for a reply that is one JSON object, port
+ names to values, and OMAR completes the task with it, validated the same way.
  One that is refused or does not parse goes back to the agent with the reason,
  up to three times in a row. Any other reply leaves the task open.
  
@@ -2359,7 +2368,7 @@ index de7183e..8980aa7 100644
      fn a_failed_start_shows_this_attempts_last_error() {
          let dir = tempfile::tempdir().unwrap();
 diff --git a/src/supervision.rs b/src/supervision.rs
-index b90ba4e..eb61d1c 100644
+index b90ba4e..80ce941 100644
 --- a/src/supervision.rs
 +++ b/src/supervision.rs
 @@ -374,6 +374,12 @@ pub fn context_page(root: &Path, ea: u32, actor: &str, offset: usize) -> Result<
@@ -2375,7 +2384,7 @@ index b90ba4e..eb61d1c 100644
  pub fn context_message(state: &Value) -> String {
      format!("OMAR COORDINATION STATE (authoritative runtime state, not conversation memory)\n{}\nUse finish_task(task_id, status, result) to return your work; the runtime notifies your parent. Read child results and call acknowledge_task(task_id, result_revision) after incorporating each result. If truncated, use coordination_state(offset=next_offset) to inspect remaining tasks. Running children are owned by the runtime; do not create polling timers. If blocked, finish_task with status=blocked and the concrete reason. Retire acknowledged terminal children with kill_agent. Never infer completion from a quiet terminal.", state)
  }
-@@ -402,9 +408,62 @@ pub fn stop_reason(root: &Path, ea: u32, actor: &str) -> Result<Option<String>>
+@@ -402,9 +408,68 @@ pub fn stop_reason(root: &Path, ea: u32, actor: &str) -> Result<Option<String>>
      })
  }
  
@@ -2422,7 +2431,13 @@ index b90ba4e..eb61d1c 100644
 +        return None;
 +    }
 +    let owed = crate::topology::pending_invocations(topology).ok()?;
-+    let task = owed["pending"].as_array()?.first()?["task_id"].as_u64()?;
++    let owed = owed["pending"].as_array()?.first()?;
++    // A reply that finishes the task is handed in once the turn is over.
++    let words = input["last_assistant_message"].as_str().unwrap_or("");
++    if owed["by_reply"] == true && crate::topology::without_fence(words).starts_with('{') {
++        return None;
++    }
++    let task = owed["task_id"].as_u64()?;
 +    Some(format!(
 +        "OMAR REMINDER: invocation {task} is still unanswered, and nobody reads what you write \
 +         outside the OMAR tools. Finish it and answer it with them; if the work is done, answer now."
@@ -2440,7 +2455,7 @@ index b90ba4e..eb61d1c 100644
      }
      let actor = context.agent_name.as_deref().unwrap_or("ea");
      let event = input["hook_event_name"]
-@@ -412,23 +471,46 @@ pub fn hook_response(context: &crate::manager::McpLaunchContext, input: &Value)
+@@ -412,23 +477,46 @@ pub fn hook_response(context: &crate::manager::McpLaunchContext, input: &Value)
          .context("hook_event_name is required")?;
      if event == "Stop" {
          // One immediate correction per turn, without an unbounded Stop-hook loop.
@@ -2499,7 +2514,7 @@ index b90ba4e..eb61d1c 100644
  }
  
  /// Backend wire contracts share one authoritative state and stop predicate.
-@@ -438,7 +520,8 @@ pub fn backend_hook_response(
+@@ -438,7 +526,8 @@ pub fn backend_hook_response(
      input: &Value,
      backend: &str,
  ) -> Result<Value> {
@@ -2509,7 +2524,7 @@ index b90ba4e..eb61d1c 100644
          return Ok(json!({}));
      }
      let actor = context.agent_name.as_deref().unwrap_or("ea");
-@@ -1143,6 +1226,136 @@ mod tests {
+@@ -1143,6 +1232,142 @@ mod tests {
          finish(root, 0, "pm", &pm, Status::Completed, json!("combined")).unwrap();
          assert_eq!(hook_response(&context, &stop).unwrap(), json!({}));
      }
@@ -2525,7 +2540,8 @@ index b90ba4e..eb61d1c 100644
 +        }))
 +        .unwrap();
 +        std::thread::spawn(move || {
-+            for owed in [json!([{"task_id":4}]), json!([])] {
++            let owed = json!([{"task_id":4,"by_reply":true}]);
++            for owed in [owed.clone(), owed, json!([{"task_id":4}]), json!([])] {
 +                let (mut stream, _) = runner.accept().unwrap();
 +                let mut asked = String::new();
 +                BufReader::new(stream.try_clone().unwrap())
@@ -2544,10 +2560,15 @@ index b90ba4e..eb61d1c 100644
 +        ] {
 +            assert_eq!(answer(quiet), json!({}));
 +        }
-+        let stop = json!({"hook_event_name":"Stop","stop_hook_active":false,"background_tasks":[]});
++        let mut stop =
++            json!({"hook_event_name":"Stop","stop_hook_active":false,"background_tasks":[]});
 +        let told = answer(stop.clone());
 +        assert_eq!(told["decision"], "block");
 +        assert!(told["reason"].as_str().unwrap().contains("invocation 4 "));
++        // Its reply is left alone, but only where one finishes the task.
++        stop["last_assistant_message"] = json!("```json\n{\"done\":null}\n```");
++        assert_eq!(answer(stop.clone()), json!({}));
++        assert_eq!(answer(stop.clone())["decision"], "block");
 +        // Nothing owed, and then no runner to ask.
 +        assert_eq!(answer(stop.clone()), json!({}));
 +        assert_eq!(answer(stop), json!({}));
@@ -2646,7 +2667,7 @@ index b90ba4e..eb61d1c 100644
      #[test]
      fn dead_supervisor_escalates_its_children_to_a_live_ancestor() {
          let dir = tempfile::tempdir().unwrap();
-@@ -1177,6 +1390,11 @@ mod tests {
+@@ -1177,6 +1402,11 @@ mod tests {
              "default_command":"cat","default_workdir":".","health_idle_warning":15
          }))
          .unwrap();
@@ -2689,7 +2710,7 @@ index ce6bcb4..dbbe668 100644
  }
  
 diff --git a/src/topology.rs b/src/topology.rs
-index 8356c2f..a96fc48 100644
+index 8356c2f..40fa56e 100644
 --- a/src/topology.rs
 +++ b/src/topology.rs
 @@ -1666,6 +1666,8 @@ struct InvocationRecord {
@@ -2701,7 +2722,25 @@ index 8356c2f..a96fc48 100644
  }
  
  /// A task's completion check, and where and until when it runs.
-@@ -2166,7 +2168,11 @@ fn release(invocation: &mut InvocationEntry, writes: BTreeMap<String, Value>) ->
+@@ -1708,6 +1710,9 @@ struct PendingInvocation {
+     /// The contexts its agent shares: each one's directive and value.
+     #[serde(default)]
+     contexts: BTreeMap<String, Value>,
++    /// Whether its agent was asked to finish it with a reply.
++    #[serde(default)]
++    by_reply: bool,
+ }
+ 
+ #[derive(Debug, Serialize, Deserialize)]
+@@ -2073,6 +2078,7 @@ impl InvocationRegistry {
+                         state: entry.record.state_values.clone(),
+                         state_types: entry.record.state_types.clone(),
+                         contexts: context_view(&entry.record.contexts, &entry.record.state_values),
++                        by_reply: entry.record.by_reply,
+                     })
+                     .collect();
+                 Ok(json!({ "pending": pending }))
+@@ -2166,7 +2172,11 @@ fn release(invocation: &mut InvocationEntry, writes: BTreeMap<String, Value>) ->
      completion
          .send(writes)
          .map_err(|_| anyhow::anyhow!("invocation is no longer active"))?;
@@ -2714,7 +2753,38 @@ index 8356c2f..a96fc48 100644
  }
  
  /// Run a task's check with the worker's environment (OMAR's own, as the worker
-@@ -3124,6 +3130,7 @@ fn invocation_record(team: &str, invocation: &InvocationSpec) -> Result<Invocati
+@@ -2447,6 +2457,16 @@ pub(crate) fn mcp_complete(context: &TopologyMcpContext, mut arguments: Value) -
+     send_invocation_command(context, InvocationCommand::Complete(complete))
+ }
+ 
++/// A reply without the code fence some models put JSON in, which may name the
++/// language.
++pub(crate) fn without_fence(reply: &str) -> &str {
++    let reply = reply.trim().trim_matches('`');
++    let label = reply
++        .get(..4)
++        .is_some_and(|l| l.eq_ignore_ascii_case("json"));
++    if label { &reply[4..] } else { reply }.trim()
++}
++
+ /// Finish task `task_id`, as `omar_complete` would, if its agent's `reply` is a
+ /// JSON object of effects. One that is refused or does not parse returns the
+ /// message that says why and asks again. Any other reply leaves the task open,
+@@ -2457,12 +2477,7 @@ pub(crate) fn finish_by_reply(
+     task_id: u64,
+     reply: &str,
+ ) -> Option<String> {
+-    // Some models put JSON in a code fence, which may name the language.
+-    let reply = reply.trim().trim_matches('`');
+-    let label = reply
+-        .get(..4)
+-        .is_some_and(|l| l.eq_ignore_ascii_case("json"));
+-    let reply = if label { &reply[4..] } else { reply }.trim();
++    let reply = without_fence(reply);
+     if !reply.starts_with('{') {
+         return None;
+     }
+@@ -3124,6 +3139,7 @@ fn invocation_record(team: &str, invocation: &InvocationSpec) -> Result<Invocati
          check: None,
          attempt: None,
          restarting: false,
@@ -2722,7 +2792,7 @@ index 8356c2f..a96fc48 100644
      })
  }
  
-@@ -3185,6 +3192,7 @@ impl ReactionExecutor for AgentReactionExecutor {
+@@ -3185,6 +3201,7 @@ impl ReactionExecutor for AgentReactionExecutor {
          let mut record = invocation_record(&self.team, &invocation)?;
          record.attempt = attempt.map(|attempt| attempt.key.clone());
          record.check = check;
@@ -2730,7 +2800,7 @@ index 8356c2f..a96fc48 100644
          let rendered = record.prompt.clone();
          let completion = self.registry.register(record)?;
          let answer = |restart: &mut dyn FnMut() -> Result<Option<String>>| {
-@@ -3226,11 +3234,19 @@ impl AgentReactionExecutor {
+@@ -3226,11 +3243,19 @@ impl AgentReactionExecutor {
          // and the registry does not care which kind it is waiting on. Nor is
          // it retried: a person answering it is not stalled.
          let pane = !self.web.contains(&invocation.agent);
@@ -2754,7 +2824,7 @@ index 8356c2f..a96fc48 100644
          let deliver = |text: &str| -> Result<()> {
              let session = self.client.session_for(&invocation.agent);
              self.client
-@@ -3240,7 +3256,7 @@ impl AgentReactionExecutor {
+@@ -3240,7 +3265,7 @@ impl AgentReactionExecutor {
                  .with_context(|| format!("failed to deliver {}", invocation.reaction_id))
          };
          if pane {
@@ -2763,7 +2833,7 @@ index 8356c2f..a96fc48 100644
          }
  
          let deadline = invocation.within.unwrap_or(NEVER);
-@@ -3339,6 +3355,13 @@ impl AgentReactionExecutor {
+@@ -3339,6 +3364,13 @@ impl AgentReactionExecutor {
          }
      }
  
@@ -2777,7 +2847,7 @@ index 8356c2f..a96fc48 100644
      /// Seconds since the agent's pane last showed output, if that was within
      /// the retry period. Every pane backend renders its work there, so this
      /// asks nothing of the backend. tmux keeps the time in whole seconds, so
-@@ -5929,6 +5952,14 @@ fn agent_effect_schemas(state: &VmState, agent: &str) -> BTreeMap<String, Value>
+@@ -5929,6 +5961,14 @@ fn agent_effect_schemas(state: &VmState, agent: &str) -> BTreeMap<String, Value>
          .collect();
      let mut schemas = BTreeMap::new();
      for (name, ty) in &types {
@@ -2792,7 +2862,7 @@ index 8356c2f..a96fc48 100644
          if let Some(schema) = port_json_schema(ty) {
              schemas.insert(name.clone(), schema.clone());
              if let Some((_, short)) = name.rsplit_once('.') {
-@@ -6006,6 +6037,10 @@ struct AgentLauncher {
+@@ -6006,6 +6046,10 @@ struct AgentLauncher {
      workspaces: BTreeMap<String, (PathBuf, PathBuf)>,
      /// What every agent of a resumed run is told; empty for a fresh run.
      resumed: String,
@@ -2803,7 +2873,7 @@ index 8356c2f..a96fc48 100644
      /// Instances with a `setup`, whose workspace may hold Codex hooks.
      setups: BTreeSet<String>,
      /// Codex project trust this run added, removed when the run ends.
-@@ -6076,6 +6111,8 @@ impl AgentLauncher {
+@@ -6076,6 +6120,8 @@ impl AgentLauncher {
                  })
                  .collect(),
              resumed,
@@ -2812,7 +2882,7 @@ index 8356c2f..a96fc48 100644
              setups: state
                  .instances
                  .iter()
-@@ -6126,7 +6163,8 @@ impl AgentLauncher {
+@@ -6126,7 +6172,8 @@ impl AgentLauncher {
          } else {
              ""
          };
@@ -2822,7 +2892,7 @@ index 8356c2f..a96fc48 100644
          let backend = canonical_backend(&agent.backend);
          let resolved = crate::backend::resolve(backend).map_err(anyhow::Error::msg)?;
          let mut base_command = resolved.default_command().to_string();
-@@ -6176,6 +6214,15 @@ impl AgentLauncher {
+@@ -6176,6 +6223,15 @@ impl AgentLauncher {
                  directory.to_string_lossy().into_owned(),
              ));
          }
@@ -2838,7 +2908,7 @@ index 8356c2f..a96fc48 100644
          // So what the attempt leaves running can be found once it stops.
          if let Some(attempt) = attempt {
              environment.push((ATTEMPT_MARKER.into(), attempt.id.clone()));
-@@ -6318,6 +6365,53 @@ fn driven(state: &VmState, port: &str) -> bool {
+@@ -6318,6 +6374,53 @@ fn driven(state: &VmState, port: &str) -> bool {
              .any(|reaction| reaction.effects.iter().any(|effect| effect == port))
  }
  
@@ -2892,7 +2962,7 @@ index 8356c2f..a96fc48 100644
  pub fn parse_inputs(state: &VmState, raw_inputs: &[String]) -> Result<BTreeMap<String, Value>> {
      let mut inputs = BTreeMap::new();
      for raw in raw_inputs {
-@@ -7440,20 +7534,14 @@ fn invocation_spec(
+@@ -7440,20 +7543,14 @@ fn invocation_spec(
          })
          .collect();
      let mut allowed_effects = BTreeMap::new();
@@ -2914,7 +2984,7 @@ index 8356c2f..a96fc48 100644
      let types = types_for_effects(state, &effect_names);
      // Only its own instance's: a body reaches state through `self`, a task
      // through `$(name)` and `omar_set_state`.
-@@ -7522,9 +7610,25 @@ fn next_task_id() -> Result<u64> {
+@@ -7522,21 +7619,39 @@ fn next_task_id() -> Result<u64> {
      }
  }
  
@@ -2940,7 +3010,23 @@ index 8356c2f..a96fc48 100644
  /// What agents that finish tasks with a reply are told besides `AGENT_PROTOCOL`.
  const REPLY_PROTOCOL: &str =
      " When an invocation asks for a reply, finish it with that reply and no OMAR tool.";
-@@ -7546,9 +7650,15 @@ fn takes_reply(backend: &str, invocation: &InvocationSpec) -> bool {
+ 
+ /// Whether this backend's agents finish tasks with a reply. Codex sends a
+ /// tool's answer back to the model, which reads the whole conversation again
+-/// just to end its turn.
++/// just to end its turn, and Claude writes three times as much to call a tool.
+ fn replies(backend: &str) -> bool {
+     use crate::backend::{by_name, protocol_workflow_agents, Kind};
+     by_name(canonical_backend(backend))
+         .map(|backend| backend.kind())
+-        .is_some_and(|kind| kind == Kind::Codex && protocol_workflow_agents(kind))
++        .is_some_and(|kind| {
++            matches!(kind, Kind::Codex | Kind::Claude) && protocol_workflow_agents(kind)
++        })
+ }
+ 
+ /// Whether a reply finishes this task. Not one that may set state, which a
+@@ -7546,9 +7661,15 @@ fn takes_reply(backend: &str, invocation: &InvocationSpec) -> bool {
      replies(backend) && invocation.state_types.is_empty() && invocation.check.is_none()
  }
  
@@ -2957,7 +3043,7 @@ index 8356c2f..a96fc48 100644
      let (_, task) = asked.split_once("OMAR INVOCATION\ntask_id: ")?;
      task.lines().next()?.parse().ok()
  }
-@@ -7565,28 +7675,94 @@ fn invocation_message(
+@@ -7565,28 +7686,94 @@ fn invocation_message(
      rendered: &str,
      by_reply: bool,
  ) -> Result<String> {
@@ -3059,7 +3145,7 @@ index 8356c2f..a96fc48 100644
      let mut state_note = String::new();
      // A context this agent shares is set out on its own line, with how to
      // keep it, and not repeated as state.
-@@ -7613,9 +7789,129 @@ fn invocation_message(
+@@ -7613,9 +7800,129 @@ fn invocation_message(
      } else {
          " Each context above is a note your team keeps between its tasks: before omar_complete, set it to its full updated text with omar_set_state, or pass it in omar_complete's keep list if nothing changed."
      };
@@ -3143,7 +3229,7 @@ index 8356c2f..a96fc48 100644
 +    by_name(canonical_backend(backend))
 +        .map(|backend| backend.kind())
 +        .is_some_and(|kind| {
-+            matches!(kind, Kind::Claude | Kind::Codex | Kind::Opencode | Kind::Pi)
++            matches!(kind, Kind::Codex | Kind::Opencode | Kind::Pi)
 +                && protocol_workflow_agents(kind)
 +        })
 +}
@@ -3192,7 +3278,7 @@ index 8356c2f..a96fc48 100644
  }
  
  /// One line saying what a named type admits and what its schema said.
-@@ -7686,6 +7982,19 @@ fn render_prompt(template: &str, values: &BTreeMap<String, Value>) -> Result<Str
+@@ -7686,6 +7993,19 @@ fn render_prompt(template: &str, values: &BTreeMap<String, Value>) -> Result<Str
      Ok(rendered)
  }
  
@@ -3212,7 +3298,7 @@ index 8356c2f..a96fc48 100644
  fn interpolation_end(expression: &str) -> Option<usize> {
      let bytes = expression.as_bytes();
      let mut depth = 1usize;
-@@ -11183,6 +11492,55 @@ mod tests {
+@@ -11183,6 +11503,55 @@ mod tests {
          );
      }
  
@@ -3268,7 +3354,27 @@ index 8356c2f..a96fc48 100644
      /// Three agents of one instance; `a` and `b` share the context `ops`,
      /// `c` does not. All run at the one tag `go` arrives, in that order.
      fn shared_context_bytecode() -> Bytecode {
-@@ -11603,6 +11961,114 @@ mod tests {
+@@ -11579,8 +11948,8 @@ mod tests {
+         server.registry.remove(&1);
+     }
+ 
+-    /// Asked of Codex agents only, and not for a task that may set state or has
+-    /// a check. A reminder's reply counts too.
++    /// Asked of Codex and Claude agents only, and not for a task that may set
++    /// state or has a check. A reminder's reply counts too.
+     #[test]
+     fn a_task_asks_for_a_reply_when_one_can_finish_it() {
+         let mut spec = deadline_spec("memo", None);
+@@ -11595,7 +11964,7 @@ mod tests {
+         assert_eq!(reply_task(&message), None);
+ 
+         assert!(takes_reply("Codex", &spec));
+-        assert!(!takes_reply("Claude", &spec) && !takes_reply("Stub", &spec));
++        assert!(takes_reply("Claude", &spec) && !takes_reply("Stub", &spec));
+         spec.check = Some("true".into());
+         assert!(!takes_reply("Codex", &spec));
+         spec.check = None;
+@@ -11603,6 +11972,114 @@ mod tests {
          assert!(!takes_reply("Codex", &spec));
      }
  
@@ -3383,7 +3489,7 @@ index 8356c2f..a96fc48 100644
      /// A reply finishes its task as `omar_complete` would. A refused one is
      /// answered with why, and leaves the task open for the next.
      #[test]
-@@ -11663,6 +12129,47 @@ mod tests {
+@@ -11663,6 +12140,47 @@ mod tests {
          server.registry.remove(&7);
      }
  
@@ -3431,7 +3537,7 @@ index 8356c2f..a96fc48 100644
      /// One call carries the effects and the completion. A refused value stops
      /// it before the completion, so the agent reads why and sends it again.
      #[test]
-@@ -11896,6 +12403,10 @@ mod tests {
+@@ -11896,6 +12414,10 @@ mod tests {
          assert_eq!(schemas["a.report"]["maxItems"], 5);
          assert_eq!(schemas["report"], schemas["a.report"]);
          assert!(agent_effect_schemas(&state, "unknown").is_empty());
@@ -3442,7 +3548,7 @@ index 8356c2f..a96fc48 100644
          state
              .ports
              .insert("nested.report".into(), state.ports["a.report"].clone());
-@@ -14096,6 +14607,8 @@ mod tests {
+@@ -14096,6 +14618,8 @@ mod tests {
              effect_schemas: BTreeMap::new(),
              workspaces: BTreeMap::new(),
              resumed: String::new(),

@@ -15,9 +15,10 @@ the OMAR of the first run.
 Nobody wrote a plan for `workflow` or OMAR. The model plans each task itself, in every run, and decides whether to split
 the work at all. One agent is a valid workflow.
 
-`omar` is OMAR's main branch of December 30, 2026 (`e58aea1`) with 11 changes of ours, most of them to use fewer tokens.
-They are in `omar.patch`, and we are proposing them to OMAR as pull requests. `omar-before` is the main branch of December
-27 (`c48f879`) with pull requests 712 and 714. The Dockerfile builds both from public code.
+`omar` is OMAR's main branch of December 30, 2026 (`e58aea1`) with 12 changes of ours, most of them to use fewer tokens.
+They are in `omar.patch`. Three are in OMAR by now (pull requests 747, 749 and 751), and we are proposing the others.
+`omar-before` is the main branch of December 27 (`c48f879`) with pull requests 712 and 714. The Dockerfile builds both from
+public code.
 
 We work on OMAR. This plan was public, at tag `prereg-wfa-2`, before this run's first counted run.
 
@@ -80,7 +81,7 @@ files and compare them with the product's own count.
 Two models, each reported on its own: Claude Haiku 5.5 and Claude Opus 5.6.
 
 A round is every task once in every setup, in a mixed order fixed by `batch.py`. Haiku gets 12 rounds of 72 runs, because the
-same task's score swings by about 14 points from run to run. Opus gets 3 rounds of 54. We stop on January 3, 2027 at 00:00
+same task's score swings by about 14 points from run to run. Opus gets 3 rounds of 54. We stop on January 4, 2027 at 00:00
 UTC, and only whole rounds count.
 
 Every run in them counts, also one that crashes or runs out of time. We repeat a run only when our own code broke or the

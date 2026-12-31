@@ -110,8 +110,8 @@ def run(task, setup, trial, model, out, limit=LIMIT):
     sh("docker", "run", "-d", "--init", "--name", name, "--network", "wfa-in", "--cpus", "2", "--memory", "4g",
        "-e", "HTTPS_PROXY=http://wfa-gate:8888", "-e", "NO_PROXY=127.0.0.1,localhost", image, "sleep", "infinity")
     # The image holds both versions of OMAR. The container keeps one, in the same place either way.
-    keep = "cp -a /opt/omar-before/. /usr/local/ && " if setup == "omar-before" else ""
-    sh("docker", "exec", "-u", "root", name, "sh", "-c", keep + "rm -r /opt/omar-before")
+    swap = "cp -a /opt/omar-before/. /usr/local/ && " if setup == "omar-before" else ""
+    sh("docker", "exec", "-u", "root", name, "sh", "-c", swap + "rm -r /opt/omar-before")
     row = {"task": task, "setup": setup, "trial": trial, "model": model, "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "code": sh("git", "-C", HERE, "describe", "--always", "--dirty", "--exclude", "*", check=False), "image": sh("docker", "image", "inspect", "-f", "{{.Id}}", image),
            "omar_tree": sh("docker", "exec", name, "cat", "/usr/local/omar.tree"),

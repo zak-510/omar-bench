@@ -2710,7 +2710,7 @@ index ce6bcb4..dbbe668 100644
  }
  
 diff --git a/src/topology.rs b/src/topology.rs
-index 8356c2f..40fa56e 100644
+index 8356c2f..ce0c83a 100644
 --- a/src/topology.rs
 +++ b/src/topology.rs
 @@ -1666,6 +1666,8 @@ struct InvocationRecord {
@@ -3145,7 +3145,7 @@ index 8356c2f..40fa56e 100644
      let mut state_note = String::new();
      // A context this agent shares is set out on its own line, with how to
      // keep it, and not repeated as state.
-@@ -7613,9 +7800,129 @@ fn invocation_message(
+@@ -7613,9 +7800,130 @@ fn invocation_message(
      } else {
          " Each context above is a note your team keeps between its tasks: before omar_complete, set it to its full updated text with omar_set_state, or pass it in omar_complete's keep list if nothing changed."
      };
@@ -3223,7 +3223,8 @@ index 8356c2f..40fa56e 100644
 +}
 +
 +/// Whether this backend's agents get OMAR's instructions as their own, which
-+/// they keep through a long conversation.
++/// they keep through a long conversation. Not Claude's: Haiku decides wrong more
++/// often when a task's text is far back in it.
 +fn takes_instructions(backend: &str) -> bool {
 +    use crate::backend::{by_name, protocol_workflow_agents, Kind};
 +    by_name(canonical_backend(backend))
@@ -3278,7 +3279,7 @@ index 8356c2f..40fa56e 100644
  }
  
  /// One line saying what a named type admits and what its schema said.
-@@ -7686,6 +7993,19 @@ fn render_prompt(template: &str, values: &BTreeMap<String, Value>) -> Result<Str
+@@ -7686,6 +7994,19 @@ fn render_prompt(template: &str, values: &BTreeMap<String, Value>) -> Result<Str
      Ok(rendered)
  }
  
@@ -3298,7 +3299,7 @@ index 8356c2f..40fa56e 100644
  fn interpolation_end(expression: &str) -> Option<usize> {
      let bytes = expression.as_bytes();
      let mut depth = 1usize;
-@@ -11183,6 +11503,55 @@ mod tests {
+@@ -11183,6 +11504,55 @@ mod tests {
          );
      }
  
@@ -3354,7 +3355,7 @@ index 8356c2f..40fa56e 100644
      /// Three agents of one instance; `a` and `b` share the context `ops`,
      /// `c` does not. All run at the one tag `go` arrives, in that order.
      fn shared_context_bytecode() -> Bytecode {
-@@ -11579,8 +11948,8 @@ mod tests {
+@@ -11579,8 +11949,8 @@ mod tests {
          server.registry.remove(&1);
      }
  
@@ -3365,7 +3366,7 @@ index 8356c2f..40fa56e 100644
      #[test]
      fn a_task_asks_for_a_reply_when_one_can_finish_it() {
          let mut spec = deadline_spec("memo", None);
-@@ -11595,7 +11964,7 @@ mod tests {
+@@ -11595,7 +11965,7 @@ mod tests {
          assert_eq!(reply_task(&message), None);
  
          assert!(takes_reply("Codex", &spec));
@@ -3374,7 +3375,7 @@ index 8356c2f..40fa56e 100644
          spec.check = Some("true".into());
          assert!(!takes_reply("Codex", &spec));
          spec.check = None;
-@@ -11603,6 +11972,114 @@ mod tests {
+@@ -11603,6 +11973,116 @@ mod tests {
          assert!(!takes_reply("Codex", &spec));
      }
  
@@ -3428,11 +3429,13 @@ index 8356c2f..40fa56e 100644
 +        }
 +        assert!(!asked.text.contains("Say hello."), "{}", asked.text);
 +        // One whose tools finish its tasks is told how, once.
-+        assert!(standing_tasks(&standing_program("Claude"))["w.b"]
++        assert!(standing_tasks(&standing_program("Opencode"))["w.b"]
 +            .text
 +            .ends_with("For a signal effect, set its value to null."));
 +        // The stub reads each message's header, so it gets every task in full.
-+        assert!(standing_tasks(&standing_program("Stub")).is_empty());
++        for full in ["Claude", "Stub"] {
++            assert!(standing_tasks(&standing_program(full)).is_empty());
++        }
 +    }
 +
 +    /// An agent with two tasks, or with one on a cycle, may need its context
@@ -3489,7 +3492,7 @@ index 8356c2f..40fa56e 100644
      /// A reply finishes its task as `omar_complete` would. A refused one is
      /// answered with why, and leaves the task open for the next.
      #[test]
-@@ -11663,6 +12140,47 @@ mod tests {
+@@ -11663,6 +12143,47 @@ mod tests {
          server.registry.remove(&7);
      }
  
@@ -3537,7 +3540,7 @@ index 8356c2f..40fa56e 100644
      /// One call carries the effects and the completion. A refused value stops
      /// it before the completion, so the agent reads why and sends it again.
      #[test]
-@@ -11896,6 +12414,10 @@ mod tests {
+@@ -11896,6 +12417,10 @@ mod tests {
          assert_eq!(schemas["a.report"]["maxItems"], 5);
          assert_eq!(schemas["report"], schemas["a.report"]);
          assert!(agent_effect_schemas(&state, "unknown").is_empty());
@@ -3548,7 +3551,7 @@ index 8356c2f..40fa56e 100644
          state
              .ports
              .insert("nested.report".into(), state.ports["a.report"].clone());
-@@ -14096,6 +14618,8 @@ mod tests {
+@@ -14096,6 +14621,8 @@ mod tests {
              effect_schemas: BTreeMap::new(),
              workspaces: BTreeMap::new(),
              resumed: String::new(),
